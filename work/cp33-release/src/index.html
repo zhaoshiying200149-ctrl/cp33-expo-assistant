@@ -33,7 +33,7 @@
 </header>
 <main>
 <aside>
-  <button class="grabList" aria-label="展开心愿单面板" aria-expanded="false" type="button"><span></span></button>
+  <button class="grabList" aria-label="上拉展开列表，查看更多摊位" aria-expanded="false" type="button"><span></span><em>上拉看更多</em></button>
   <div id="viewModes" role="group" aria-label="展示模式" hidden>
     <button id="asRoute" aria-pressed="false"><img data-skin src="bunny/route.svg" alt="">场馆内路线规划</button>
     <button id="asWish" aria-pressed="false"><img data-skin src="bunny/wish.svg" alt="">心愿单展示</button>
@@ -56,6 +56,7 @@
     <div id="sortRow"><label id="strategyBox" class="select"><select id="strategy" aria-label="路线策略"></select><i data-i="ChevronDown"></i></label><div id="sortHint"></div></div>
   </div>
   <div id="list" aria-label="排序后的心愿单"></div>
+  <div id="undoBox" hidden><span role="status" id="undoText"></span><button id="undoDelete">撤销删除</button></div>
   <div class="sidefoot"><div class="flex progressRow"><span id="progress"></span><button type="button" id="offlineState" data-do="offline" class="offlineState" aria-label="本机保存与离线使用"><span data-offline-label>检查离线</span></button><button class="link" id="historyBtn" data-do="history" hidden>已逛记录</button></div><div class="track"><div id="bar"></div></div>
   <button type="button" id="planNow" class="btn primary"><i data-i="Route"></i>路线规划</button></div>
 </aside>
@@ -104,6 +105,5 @@
 <dialog id="dlg" aria-labelledby="dtitle"><div id="inner"></div></dialog>
 
 <div id="toast" role="status" hidden></div>
-<div id="undoBox" hidden><span role="status" id="undoText"></span><button id="undoDelete">撤销删除</button></div>
 <div class="sr" aria-live="polite" id="shiftStatus"></div>
 </body></html>

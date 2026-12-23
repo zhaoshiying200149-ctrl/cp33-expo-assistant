@@ -18,6 +18,9 @@
   color: var(--ink);
   background: #f2f5f8;
   border-radius: 9px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
 }
 .hallToggle:hover { background: #eaf0f6 }
 .hallToggle .ico { width: 16px; height: 16px; color: #53647b; stroke-width: 2.4 }
@@ -44,8 +47,8 @@
 }
 #list.manual .treeEntry.visited { grid-template-columns: minmax(0,1fr) }
 .treeEntry .workLine {
-  grid-template-columns: minmax(26px,auto) minmax(0,1fr) 34px;
-  gap: 7px;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  gap: 4px;
   align-items: start;
 }
 .treeEntry .workLine + .workLine { padding-top: 5px; margin-top: 5px; align-items: center }
@@ -53,9 +56,14 @@
 .treeEntry .rowtitle { font-size: 14px; margin: 1px 0; line-height: 1.45 }
 .treeEntry .meta { font-size: 12px; margin-top: 1px }
 .treeEntry .meta span:only-child { max-width: 100% }
-.treeEntry .cardact { gap: 0; align-self: center }
-.treeEntry .cardact button { width: 34px; height: 32px }
+.treeEntry .cardact { gap: 0; align-self: center; position: relative }
+.treeEntry .cardact .moreAct { width: 44px; height: 44px; color: #5a6e86; border-radius: 10px; display: grid; place-items: center }
 .treeEntry .cardact .ico { width: 16px; height: 16px }
+.treeEntry .rowMore { position: absolute; right: 0; top: 44px; z-index: 6; display: grid; gap: 4px; min-width: 108px; padding: 6px; background: #fff; border: 1px solid #d9e1ea; border-radius: 12px; box-shadow: 0 8px 20px #20334e1f }
+.treeEntry .rowMore[hidden] { display: none }
+.treeEntry .rowMore button { min-height: 44px; width: 100%; justify-content: flex-start; gap: 8px; padding: 0 10px; border-radius: 8px; color: #31445c }
+.treeEntry .rowMore [data-do=remove] { color: #bc4253 }
+.treeEntry .boothCode { font-size: 17px; font-weight: 800 }
 .treeEntry .idrow {
   gap: 4px 6px;
   font-size: 16px;
@@ -66,39 +74,56 @@
 .treeEntry .idrow .tag { padding: 0 5px; font-size: 12px }
 .treeEntry .treeStatus {
   background: #ffedf0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 1px 6px;
+  padding: 0 5px;
   border-radius: 6px;
 }
 .treeEntry.wishStop .idrow { color: #c02848 }
+.treeEntry.wishStop.visited { opacity: .62 }
 .treeEntry.wishStop.visited .idrow { color: #006b55 }
 .treeEntry.wishStop.visited .treeStatus { background: #d6f5e8 }
 .treeEntry .visit {
-  min-width: 24px;
-  width: fit-content;
-  height: 24px;
-  min-height: 24px;
-  margin-top: 1px;
-  padding: 0 4px;
-  border-radius: 15px;
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
 }
-.treeEntry.wishStop .visit[aria-checked=false] { border: 1.7px solid #ec5970 }
+.treeEntry .visit .visitMark,
+.treeEntry .visit b,
+.treeEntry .visit .ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.treeEntry.wishStop .visit[aria-checked=false] .visitMark { border: 1.7px solid #ec5970 }
+.treeEntry .visit[aria-checked=true] .ico,
 .treeEntry .visit[aria-checked=true] {
-  background: var(--teal);
   color: #fff;
-  border-color: var(--teal);
+}
+.treeEntry .visit[aria-checked=true] .ico {
+  background: var(--teal);
+  border: 1.7px solid var(--teal);
 }
 .treeEntry .checkedWork .rowtitle { color: #33655b; text-decoration: none }
 .treeEntry .visit .ico { stroke-width: 3 }
-.treeEntry.plannedStop .visit {
+.treeEntry.plannedStop .visit b {
   border: 1px solid #ffd4dc;
   background: #fff0f3;
   color: #c42746;
 }
-.treeEntry.firstStop .visit { background: var(--rose); color: white; border-color: var(--rose) }
+.treeEntry.firstStop .visit b { background: var(--rose); color: white; border-color: var(--rose) }
 .treeEntry .visit:hover { box-shadow: 0 0 0 3px #2b5f8e15 }
 .treeEntry .grip { border-radius: 8px }
 .treeEntry .works .cancelLater { font-size: 13px; min-height: 28px }
@@ -108,7 +133,7 @@
   #list { padding-inline: 9px }
   .hallRows { margin-left: 12px; padding-left: 5px }
   .hallToggle { min-height: 38px }
-  .treeEntry .cardact button { height: 34px }
-  .treeEntry .visit { min-width: 26px; min-height: 26px; margin-top: 0 }
+  .treeEntry .cardact .moreAct { width: 44px; height: 44px }
+  .treeEntry .visit { min-width: 44px; min-height: 44px; margin-top: 0 }
   #list.manual .treeEntry:not(.visited), .treeEntry.drag-ghost { grid-template-columns: 30px minmax(0,1fr) }
 }

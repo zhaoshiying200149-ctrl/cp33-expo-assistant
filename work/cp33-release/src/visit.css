@@ -50,7 +50,7 @@
 /* Keep a booth together when the visitor drags it. */
 #list .entry,.entry.drag-ghost{grid-template-columns:minmax(0,1fr);align-items:stretch}
 #list.manual .entry,.entry.drag-ghost{grid-template-columns:32px minmax(0,1fr);gap:8px}
-.workLine{display:grid;align-items:start;grid-template-columns:26px minmax(0,1fr) 34px;gap:9px}
+.workLine{display:grid;align-items:start;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
 .workLine+.workLine{border-top:1px dashed #dde5ee;margin-top:9px;padding-top:9px}
 .works{min-width:0}
 .cppSteps strong{white-space:nowrap}
@@ -81,7 +81,7 @@
 .finishPlan{border:1px solid #d9e5f5;padding:12px;border-radius:14px;overflow-wrap:anywhere;margin:10px 0}
 #bubble .stopHead{gap:6px;align-items:center}
 #bubble .stopHead b{margin-right:auto;min-width:0;overflow-wrap:anywhere}
-#bubble .stopTool{flex:none;min-width:35px;min-height:36px;margin:0}
+#bubble .stopTool{flex:none;min-width:44px;min-height:44px;margin:0}
 #bubble .stopTool .ico{width:18px;height:18px}
 #bubble .stopActions,.finishPlan .stopActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 0}
 .finishPlan .stopActions{padding:0;position:static;border:0}
@@ -103,8 +103,8 @@
 @media(max-width:930px){
  #dock #sortHint .rankAI{min-height:40px}
  #dock #list.manual .entry,.entry.drag-ghost{grid-template-columns:34px minmax(0,1fr)}
- #dock #list .workLine,.drag-ghost .workLine{grid-template-columns:26px minmax(0,1fr) 36px;gap:8px}
- .docked[data-panel=home] body>#toast,.docked #bigMap #toast{bottom:auto;top:calc(65px + env(safe-area-inset-top))}
+ #dock #list .workLine,.drag-ghost .workLine{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+ .docked[data-panel=home] body>#toast,.docked #bigMap #toast{top:auto;bottom:calc(62px + env(safe-area-inset-bottom))}
 }
 @media(max-width:370px){
  #bubble .stopActions .btn,.finishPlan .stopActions .btn{font-size:14px;gap:3px}

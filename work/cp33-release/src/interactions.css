@@ -84,6 +84,7 @@ aside #modes button .ico{width:15px;height:15px}
 #routebar .followChoice{padding:8px;margin:0;gap:6px;background:none;font-size:14px}
 #routebar .followChoice small,#routebar .followChoice .ico{display:none}
 #routebar .followChoice input{width:17px;height:17px}
+#routebar .followShort{display:none}
 .toolOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .toolOptions .btn{justify-content:flex-start;min-height:48px;gap:10px;font-size:15px}
 .toolOptions .ico{color:#587189}
@@ -145,8 +146,9 @@ aside #modes button .ico{width:15px;height:15px}
  body>main #workspace #stage{flex:none;height:var(--map-height);max-height:100vw}
  body>main>aside{flex:1 1 0;border-radius:18px 18px 0 0;box-shadow:0 -5px 18px #193d6212;margin-top:-6px;position:relative}
  body>main{background:#eff3f6}
- .grabList{display:grid;place-items:center;height:19px;flex:none;width:100%;touch-action:none}
- .grabList span{display:block;width:44px;height:4px;background:#b2bfcb;border-radius:3px}
+ .grabList{display:grid;place-items:center;align-content:center;gap:2px;height:28px;flex:none;width:100%;touch-action:none;color:#5b6d82;font-size:11px;font-weight:650}
+ .grabList span{display:block;width:56px;height:6px;background:#8ea0b3;border-radius:4px}
+ .grabList em{font-style:normal;line-height:1}
  #layerSwitch{left:8px;top:6px;max-width:calc(100% - 124px)}
  #layerSwitch #mapInfo{padding:0 8px;font-size:12px;height:27px;box-shadow:none;border:0;background:#ffffffcd;gap:4px}
  #layerSwitch #mapInfo small{font-size:11px;margin:0;padding-left:6px}
@@ -156,8 +158,9 @@ aside #modes button .ico{width:15px;height:15px}
  #openMap .ico{width:14px}
  #workspace #compass{top:42px;right:10px;font-size:10px}
  #workspace #compass svg{width:15px;height:17px}
- #workspace #maptools{width:31px;border-radius:9px;right:7px;bottom:14px}
- #workspace #maptools button{height:32px;font-size:14px}
+ #workspace #maptools{display:flex;width:auto;border-radius:12px;right:7px;bottom:8px;overflow:hidden}
+ #workspace #maptools button{height:44px;width:44px;font-size:16px;border-bottom:0;border-right:1px solid #e7eaed}
+ #workspace #maptools button:last-child{border-right:0}
  #workspace #stage #mapkey{bottom:6px;left:8px;padding:0;background:#ffffffef}
  #workspace #stage #mapkey button{min-height:28px;height:28px;font-size:12px}
  #workspace #stage #mapkey .lineKey{display:none}
@@ -174,28 +177,47 @@ aside #modes button .ico{width:15px;height:15px}
  .sidefoot{padding:9px 14px calc(9px + env(safe-area-inset-bottom))}
  #planNow{margin-top:9px;font-size:15px;min-height:43px}
  .track{margin-top:6px;height:5px}
- #sortTools{padding:7px 13px 1px}
+ #sortTools{padding:4px 13px 0}
+ [data-screen=route] #sortTools #modes button{min-height:32px;height:32px}
+ [data-screen=route] #sortHint{min-height:24px;padding:2px 1px}
  #sortHint{font-size:12px}
- #workspace #routebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 4px;min-height:52px;padding:9px 12px 12px;border-bottom:1px solid #e4eaf1}
- #routebar #nextSpot{gap:5px}
- #routebar #nextSpot img{height:28px;width:28px}
- #routebar #nextSpot b{font-size:16px}
+ #workspace #routebar{display:flex;align-items:center;gap:6px;min-height:48px;padding:4px 10px;border-bottom:1px solid #e4eaf1}
+ #routebar #nextSpot{gap:5px;flex:1 1 auto}
+ #routebar #nextSpot img{height:24px;width:24px}
+ #routebar #nextSpot b{font-size:15px}
  #routebar #nextSpot small{font-size:11px;margin:0}
- #routebar .nextActions{grid-column:2;grid-row:1 / span 2;gap:6px}
- #routebar .nextActions .btn{font-size:13px;min-height:40px;padding:0 10px;gap:2px}
- #routebar .followChoice{grid-column:1;padding:3px 2px 1px;gap:5px;font-size:12px}
- #routebar .followChoice input{width:15px;height:15px}
+ #routebar .nextActions{gap:6px;flex:none}
+ #routebar .nextActions .btn{font-size:13px;min-height:44px;padding:0 10px;gap:2px}
+ #routebar .followChoice{position:relative;flex:none;min-width:44px;min-height:44px;padding:0 4px;gap:4px;font-size:12px}
+ #routebar .followChoice input{width:18px;height:18px}
+ #routebar .followChoice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #routebar .followShort{display:inline;font-size:12px;font-weight:700;color:#155bb0}
  [data-screen=route] body>main>aside{border-radius:0;box-shadow:none;margin-top:0}
- [data-screen=route] body{--map-height:clamp(218px,35dvh,365px)}
+ [data-screen=route] body{--map-height:clamp(124px,16dvh,148px)}
+ [data-screen=route] #list .treeEntry{padding-block:0}
+ [data-screen=route] .hallToggle{min-height:28px;padding-block:1px}
+ [data-screen=route] .treeEntry .rowtitle{margin:0;line-height:1.25}
+ [data-screen=route] .treeEntry .stopTime{min-height:20px;font-size:12px}
+ [data-screen=route] .treeEntry .meta{display:none}
+ [data-screen=route] .sidehead{padding-top:0}
+ [data-screen=route] #viewModes{margin-bottom:2px}
+ [data-screen=route] #viewModes button{min-height:32px}
+ [data-screen=route] .grabList{height:24px}
+ [data-screen=wish] body, [data-screen=initial] body{--map-height:clamp(168px,26dvh,240px)}
  .tallList body>main #workspace #stage{height:152px}
  .tallList #workspace #stage :is(#maptools,#mapkey,#compass,#layerSwitch),.tallList #workspace #stage #pins :is(.pin,.gate)>span{display:none}
  .tallList #workspace #stage #pins :is(.pin,.gate) strong{min-width:17px;height:17px;padding:0 2px;font-size:10px;border-width:1px}
  .tallList #workspace #stage #pins :is(.pin,.gate) strong svg{width:12px;height:12px}
  .tallList .grabList span{background:#70889e}
- #toast{top:calc(var(--head) + 6px);bottom:auto!important;font-size:13px;padding:9px 13px}
- #undoBox{bottom:calc(58px + env(safe-area-inset-bottom))}
+ #toast{top:auto!important;bottom:calc(62px + env(safe-area-inset-bottom))!important;font-size:13px;padding:9px 13px;z-index:20}
+ #undoBox{margin:6px 10px}
  .toolOptions{gap:8px}
  .toolOptions .btn{font-size:14px;padding:0 10px}
+ body>main>#workspace{overflow:visible}
+ body>main #workspace #stage{overflow:visible}
+ #workspace #bubble{top:4px;bottom:auto;max-height:none;overflow:auto;z-index:12;max-width:calc(100% - 16px);left:50%;padding:8px 10px}
+ #workspace #bubble .followChoice{display:none}
+ #workspace #bubble .stopHead{min-height:44px}
 }
 @media(max-width:374px){
  body>header{gap:4px;padding:0 7px}
@@ -216,3 +238,12 @@ aside #modes button .ico{width:15px;height:15px}
  body>main>#workspace{min-height:285px}
 }
 
+
+@media(max-width:800px){
+ aside>#toast{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;display:block;width:auto;min-width:0;max-width:none;margin:4px 12px;text-align:center}
+ html[data-screen=route]:has(#sortTools:not([hidden])) body>main #workspace #stage{height:112px}
+ html[data-screen=route] #sortTools:not([hidden]){display:flex;align-items:center;gap:6px;padding:2px 10px}
+ html[data-screen=route] #sortTools:not([hidden]) #modes{flex:1;min-width:0}
+ html[data-screen=route] #sortTools:not([hidden]) #modes button{min-height:30px;height:30px;font-size:12px;padding:0 4px}
+ html[data-screen=route] #sortTools:not([hidden]) #sortRow{flex:none}
+}

@@ -75,7 +75,7 @@ function present(){
 }
 function renderNext(){
   const block=$('routebar'),first=trip[0];
-  block.parentElement.hidden=!isRouteView()||!!S.boothsOnly;
+  block.parentElement.hidden=!isRouteView();
   if(block.parentElement.hidden){block.replaceChildren();return}
   if(!first){
     block.innerHTML=!groups.length?'暂无待逛摊位，切换到心愿单添加。':
@@ -114,9 +114,10 @@ function switchCanvasOnly(){
   dismiss();S.boothsOnly=!S.boothsOnly;setDisplayStops();BoothView.apply();present();save()
 }
 function toggleGate(open){
-  const el=$('gatePanel');
+  const el=$('gatePanel'),was=el.hidden;
   $('chooseGate').setAttribute('aria-expanded',String(open));el.hidden=!open;
-  if(!open)return;
+  if(!open){if(!was)forgetSheet('gate');return}
+  if(was)rememberSheet('gate',()=>toggleGate(false));
   const dirs=['东南侧','东北侧','东侧','东侧','北侧'];
   const option=(id,name,detail)=>{
     const selected=id===S.gate&&!start?.booth;
