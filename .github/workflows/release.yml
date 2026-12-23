@@ -1,0 +1,85 @@
+name: CP33 自动打包
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:browser
+      - name: 校验发布包并只收集指定文件
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          for name in CP33-CloudBase CP33-XHS CP33-XHS-Review; do
+            file="outputs/$name.zip"
+            unzip -tq "$file"
+            unzip -p "$file" index.html > /dev/null
+            cp "$file" release/
+          done
+          cp 'outputs/CP33-今日行程本地版.html' release/CP33-Offline.html
+          cp 'outputs/CP33-Excel导入助手.html' release/CP33-Excel.html
+          cd release
+          test -s CP33-Offline.html
+          test -s CP33-Excel.html
+          sha256sum *.zip *.html > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cp33-packages
+          path: release/
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: cp33-publish
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cp33-packages
+          path: release
+      - name: 上传至 GitHub Releases
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "main 已更新，跳过旧提交，避免覆盖新版下载链接。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          short="${GITHUB_SHA:0:7}"
+          tag="cp33-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT-$short"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "逛本地图 · 第 $GITHUB_RUN_NUMBER 次构建 · $short" \
+            --notes "提交 $short 已通过测试。腾讯云请下载 CP33-CloudBase.zip，小红书送审请下载 CP33-XHS-Review.zip。请保留 ZIP 原样上传。此版本仅提供下载，尚未部署。" \
+            CP33-CloudBase.zip CP33-XHS.zip CP33-XHS-Review.zip \
+            CP33-Offline.html CP33-Excel.html SHA256SUMS.txt
+          echo "[查看下载包]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

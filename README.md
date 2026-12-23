@@ -2,6 +2,31 @@
 
 从 CPP 心愿单生成逛展路线。可以按摊位合并展品、标记必买、安排休息时间，并在打卡后重新排序。当前版本无需登录，清单和进度保存在当前设备上。换浏览器或清除网站数据前，请先导出备份。
 
+## 下载最新发布包
+
+[腾讯云网页版 ZIP](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/latest/download/CP33-CloudBase.zip) · [小红书送审版 ZIP](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/latest/download/CP33-XHS-Review.zip) · [全部下载及历史版本](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases)
+
+向 `main` 推送代码后，[GitHub Actions](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/actions/workflows/release.yml) 会运行测试、构建并检查压缩包。通过后，GitHub Releases 会提供新版本下载。工作流不会部署网站或提交小红书审核。
+
+发布前请核对版本标题末尾的提交编号。若本次构建失败，下载链接仍指向上次成功的版本。腾讯云静态托管请直接上传 `CP33-CloudBase.zip`，保留压缩格式。`Code → Download ZIP` 下载的是源码。
+
+## 协作更新
+
+协作者接受仓库邀请后，用自己的 GitHub 账号操作。在干净的工作区切换到 `main`，先执行 `git pull --ff-only origin main`。修改后运行下面的命令，逐项检查并暂存本次改动。
+
+```sh
+npm ci
+npm test
+npm run build
+git status --short
+git add -p
+git diff --cached
+git commit -m "简述本次修改"
+git push origin main
+```
+
+新增的源码文件需要另用 `git add 文件路径` 加入提交。遇到推送冲突时先同步并解决冲突，避免强制推送。只提交源码、依赖清单和必要资源，发布包由 GitHub 生成。
+
 ## 本地运行
 
 使用 Node.js 22 或更高版本和 npm，已在 Node.js 24 上验证。首次安装依赖需要联网。
