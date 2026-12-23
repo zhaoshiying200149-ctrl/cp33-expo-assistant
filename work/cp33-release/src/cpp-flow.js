@@ -67,7 +67,7 @@ function paste(value=''){
   if(matchMedia('(hover:hover) and (pointer:fine)').matches)box.focus()
 }
 // SHARED_CPP_FLOW
-function preview({items,event,skipped=0,duplicates=0,issues=[],days=[],cpp=false,table=false,expected=0,back=null,joinedFields=false,filename=''}){
+function preview({items,event,skipped=0,duplicates=0,issues=[],days=[],cpp=false,table=false,expected=0,exhibits=0,back=null,joinedFields=false,filename=''}){
   const normalized=items.map(mk),usable=normalized.filter(a=>valid(a.booth));
   if(!usable.length)throw Error('没有找到有效摊位号。请在 CPP 选择 CP33 并确认摊位已公布，或手动添加。');
   const list=combinedRows([],usable);
@@ -77,14 +77,15 @@ function preview({items,event,skipped=0,duplicates=0,issues=[],days=[],cpp=false
   const merge=!!(!S.demo&&S.items.length);
   const added=merge?combinedRows(S.items,list).length-S.items.length:list.length;
   const same=list.length-added;
+  const recognized=exhibits||list.length;
   const wrongEvent=event&&event.split('、').some(v=>!/^(?:COMICUP|CP)\s*33(?!\d)/i.test(v));
   const dayNote=days.length?'参展日 '+esc(days.join('、'))+'，请与门票核对。':'请核对展会和日期，同一摊位两天可能不同。';
   const reason=invalid?'跳过 '+invalid+' 条缺少摊位号或无法识别的记录':'';
   const warning=(wrongEvent?'<p class="cppNotice">含其他展会，请返回 CPP 核对。内置示意图仅适用于 CP33。</p>':'')+
     (joinedFields?'<p class="cppNotice">部分原作和社团之间没有分隔，已留空。</p>':'')+
-    (expected&&list.length!==expected?'<p class="cppNotice">原文标有 '+expected+' 件，共识别并去重 '+list.length+' 件，请核对有无漏选。</p>':'')+
-    (issues.length?'<details class="cppNotice"><summary>'+esc(reason)+'</summary>'+issues.map(x=>'<div>'+esc(x)+'</div>').join('')+
-      (invalid>issues.length?'<div>仅列前 '+issues.length+' 条。</div>':'')+'<div>'+(back?'点「返回修改」补上摊位号，或稍后手动添加。':'可在表格中补上摊位号后重新导入，或稍后手动添加。')+'</div></details>':
+    (expected&&recognized!==expected?'<p class="cppNotice">原文标有 '+expected+' 件，共识别并去重 '+recognized+' 件，请核对有无漏选。</p>':'')+
+    (issues.length?'<div class="cppNotice"><div>'+esc(reason||('有 '+issues.length+' 行没有认出来'))+'</div>'+issues.map(x=>'<div>'+esc(x)+'</div>').join('')+
+      (invalid>issues.length?'<div>仅列前 '+issues.length+' 条。</div>':'')+'<div>'+(back?'点「返回修改」补上摊位号，或稍后手动添加。':'可在表格中补上摊位号后重新导入，或稍后手动添加。')+'</div></div>':
       invalid?'<p class="cppNotice">'+esc(reason)+'，请补全后重新导入。</p>':'');
   const review=list.slice(0,120).map(a=>{
     const attrs=[a.type,a.status,a.original,a.circle].filter(Boolean).join(' · ');
@@ -185,13 +186,13 @@ function parseWishLines(raw){
     let token=first;
     const boxed=body.match(/^[【\[]([^】\]]+)[】\]]/);
     if(boxed)token=boxed[0];
-    const code=CPPReader.booth(token);
-    if(!code&&body.includes('\t')){
+    const codes=CPPReader.booths?CPPReader.booths(token):(CPPReader.booth(token)?[CPPReader.booth(token)]:[]);
+    if(!codes.length&&body.includes('\t')){
       const parts=body.split('\t').map(v=>v.trim());
-      const right=CPPReader.booth(parts[1]);
-      if(parts.length===2&&parts[0]&&right){items.push({booth:right,title:parts[0].slice(0,240)});continue}
+      const right=CPPReader.booths?CPPReader.booths(parts[1]):(CPPReader.booth(parts[1])?[CPPReader.booth(parts[1])]:[]);
+      if(parts.length===2&&parts[0]&&right.length){for(const booth of right)items.push({booth,title:parts[0].slice(0,240)});continue}
     }
-    if(!code){note(i,'未识别到摊位号');continue}
+    if(!codes.length){note(i,/^(?:待定|未定|暂无|未公布)/.test(token)?'摊位号待定':'未识别到摊位号');continue}
     let rest=body.slice(token.length).replace(/^[\s,，;；|｜:：]+/,'');
     if(!rest&&i+1<lines.length){
       const next=lines[i+1].trim();
@@ -205,9 +206,11 @@ function parseWishLines(raw){
       values.push(...tail)
     }
     while(i+1<lines.length&&marker.test(lines[i+1].trim()))values.push(lines[++i].trim());
-    const parsed=CPPReader.parseLines(values,{booth:code});
-    if(parsed)items.push(parsed.item);
-    else items.push({booth:code,title:code})
+    for(const code of codes){
+      const parsed=CPPReader.parseLines(values,{booth:code});
+      if(parsed)items.push(parsed.item);
+      else items.push({booth:code,title:code})
+    }
   }
   return data
 }
@@ -227,7 +230,10 @@ function readWishText(raw){
   }
   if(!data)data=parseWishLines(text);
   if(data.otherOnly)throw Error('请在 CPP 选择 COMICUP 33 后重新复制。');
-  if(!data.items.length)throw Error(data.table?'只识别到表头，请连同展品一起复制。':'没找到有效摊位号。请连同摊位号一起复制，或每行输入「摊位号 作品名」。');
+  if(!data.items.length){
+    const detail=(data.issues||[]).slice(0,3).join('；');
+    throw Error((data.table?'只识别到表头，请连同展品一起复制。':'没找到有效摊位号。请连同摊位号一起复制，或每行输入「摊位号 作品名」。')+(detail?' '+detail:''));
+  }
   if(data.items.length>2000)throw Error('请分批粘贴，每次最多 2,000 件。');
   return data
 }

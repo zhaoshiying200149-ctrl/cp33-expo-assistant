@@ -36,7 +36,12 @@
 .pasteBox .field{margin:0}
 .pasteBox .field textarea{font-size:16px;line-height:1.55;min-height:112px;height:clamp(112px,22dvh,216px);tab-size:2;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .pasteInfo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:6px;font-size:14px;color:var(--sub);line-height:1.55}
-.pasteInfo .btn{min-height:42px;font-size:14px;padding:0 10px;color:#035d51;border:1px solid #b2ded6;background:#ebf7f3;flex:none}
+.pasteInfo .btn{min-height:44px;font-size:14px;padding:0 10px;color:#035d51;border:1px solid #b2ded6;background:#ebf7f3;flex:none}
+.cppExcelHelp{margin:10px 0 12px;padding:10px 12px;background:#f4f8fb;border-radius:12px;color:#31445c}
+.cppExcelHelp strong{display:block;margin-bottom:6px;color:#035d51}
+.cppExcelHelp ol{margin:0;padding-left:1.3em}
+.cppExcelHelp li+li{margin-top:6px}
+.cppExcelHelp p{margin:8px 0 0;font-size:.9rem;line-height:1.55}
 .pasteInfo .btn[hidden]{display:none}
 .pasteInfo .matched{font-weight:650;color:#036657}
 .cppPhone .pasteNote{font-size:13px}

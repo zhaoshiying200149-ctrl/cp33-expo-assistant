@@ -49,13 +49,30 @@
     if (!s || s.length>48 || !/\d/.test(s) || /[<>{}=#%\u0000-\u001f]/.test(s) || /^(?:待定|未定|暂无|无摊位|没有摊位|待公布)/.test(s)) return '';
     return s;
   }
+  function pendingBooth(v) {
+    return /^(?:待定|未定|暂无|无摊位|没有摊位|待公布|未公布|暂未公布)/.test(text(v));
+  }
+  function boothCodes(raw,clipboard=false) {
+    const reader=root.CPPReader;
+    if(reader?.booths){
+      const list=reader.booths(raw);
+      if(list.length)return list;
+    }else if(reader?.booth){
+      const one=reader.booth(raw);
+      if(one)return [one];
+    }
+    if(clipboard)return [];
+    const one=booth(raw);
+    return one?[one]:[];
+  }
   function collect(clipboard=false) {
-    let skipped=0,duplicates=0,found=false;
+    let skipped=0,duplicates=0,found=false,exhibits=0;
     const events=new Set(),unique=new Map(),issues=[],days=new Set();
     const eventName=v=>text(v).slice(0,250).match(/(?:COMICUP\s*\d+|CP[A-Z]{0,4}\s*\d+)(?:[-\s]*第?[一二三四五六七八九十0-9]+期|\s*D[1-9])?/i)?.[0].toUpperCase().replace(/\s+/g,' ')||'';
     return {
-      sheet(rows,name='') {
-        let keys=null, event=eventName(name);
+      sheet(rows,name='',preset=null) {
+        let keys=preset, event=eventName(name);
+        if(keys)found=true;
         for(const [i,row] of rows.entries()) {
           if(!row.some(v=>text(v))) continue;
           if(!keys) {
@@ -68,11 +85,13 @@
             found=true; keys=candidate;if (event) events.add(event);continue;
           }
           const get=(key,limit=240)=>text(row[keys[key]]).slice(0,limit);
-          const raw=get('booth',100),code=clipboard?root.CPPReader.booth(raw):booth(raw);
-          if(!code||/^(?:CP|DAY|ID|UID)\d+$/.test(code)||/^\d{8,}$/.test(code)) {
-            if(!names.booth.includes(header(raw)) && !/^(总计|合计|小计|共\s*\d+\s*件)/.test(text(row[0]))) {
+          const raw=get('booth',100);
+          const codes=boothCodes(raw,clipboard).filter(code=>code&&!/^(?:CP|DAY|ID|UID)\d+$/.test(code)&&!/^\d{8,}$/.test(code));
+          if(!codes.length) {
+            if(!names.booth.includes(header(raw)) && !/^(总计|合计|小计|共\s*\d+\s*件)/.test(text(row[0]||raw))) {
               skipped++;
-              if(issues.length<12)issues.push((name?name.slice(0,40)+' · ':'')+'第 '+(row.lineNumber||i+1)+' 行，'+(raw?'摊位号无法识别':'缺少摊位号')+(get('title')?' · '+get('title',40):''));
+              const reason=!raw?'缺少摊位号':pendingBooth(raw)?'摊位号待定':'摊位号无法识别';
+              if(issues.length<12)issues.push((name?name.slice(0,40)+' · ':'')+'第 '+(row.lineNumber||i+1)+' 行，'+reason+(raw?' · '+raw:'')+(get('title')?' · '+get('title',40):''));
             }
             continue;
           }
@@ -80,22 +99,29 @@
           if(rowEvent)events.add(rowEvent);
           if(day&&!/^\d{5}(?:\.\d+)?$/.test(day))days.add(day);
           const title=get('title'),circle=get('circle',150);
-          const item={booth:code,title:title||circle||code,heat:number(get('heat')),circle,status:get('status',60),original:get('original',120),type:get('type',60),price:number(get('price'),true)};
-          const id=JSON.stringify([code,norm(title),norm(circle)]);
-          if (unique.has(id)) {
-            const prev=unique.get(id);
-            if(item.heat!==null&&(prev.heat===null||item.heat>prev.heat))prev.heat=item.heat;
-            if(prev.price===null)prev.price=item.price;
-            duplicates++;skipped++;continue;
+          let added=false;
+          for(const code of codes){
+            const item={booth:code,title:title||circle||code,heat:number(get('heat')),circle,status:get('status',60),original:get('original',120),type:get('type',60),price:number(get('price'),true)};
+            const id=JSON.stringify([code,norm(title),norm(circle)]);
+            if (unique.has(id)) {
+              const prev=unique.get(id);
+              if(item.heat!==null&&(prev.heat===null||item.heat>prev.heat))prev.heat=item.heat;
+              if(prev.price===null)prev.price=item.price;
+              duplicates++;skipped++;continue;
+            }
+            unique.set(id,item);added=true;
+            if(unique.size>MAXITEMS)fail('一次最多导入 2,000 项，请拆分清单后再试。');
           }
-          unique.set(id,item);
-          if(unique.size>MAXITEMS)fail('一次最多导入 2,000 项，请拆分清单后再试。');
+          if(added)exhibits++;
         }
+      },
+      state() {
+        return {items:Array.from(unique.values()),event:[...events].slice(0,8).join('、'),skipped,duplicates,issues,days:[...days].slice(0,5),exhibits,found};
       },
       result() {
         if(!found)fail('没找到「摊位号」列，请上传 CPP 导出的心愿单，或把对应列命名为「摊位号」。');
         if(!unique.size)fail('没有找到有效摊位号，请确认表格中已有公布的摊位号。');
-        return {items:Array.from(unique.values()),event:[...events].slice(0,8).join('、'),skipped,duplicates,issues,days:[...days].slice(0,5)};
+        return this.state();
       }
     };
   }
@@ -157,6 +183,11 @@
     }
     let rows;
     if(!delim){
+      const lines=sample.filter(line=>line.trim());
+      const tabs=lines.filter(line=>line.includes('\t')).length;
+      if(tabs&&tabs>=Math.ceil(lines.length*0.5))delim='\t';
+    }
+    if(!delim){
       // Accept a simple space-separated table only when its labels and
       // boundaries are unambiguous. Rich CPP mobile tables use fromTable().
       const headerRow=sample.findIndex(line=>{
@@ -175,19 +206,49 @@
       })
     }else rows=csvRows(raw,delim);
     const headerAt=rows.findIndex(row=>layout(row).booth!==undefined);
-    if(headerAt===-1)return null;
+    const count=raw.match(/共\s*([\d,]+)\s*件展品/);
+    const expected=count?Number(count[1].replace(/,/g,'')):0;
+    if(headerAt===-1){
+      const inferred=inferHeaderless(rows);
+      if(!inferred)return null;
+      const data=collect(true);
+      data.sheet(rows,'',inferred);
+      const parsed=data.state();
+      return {...parsed,table:true,expected};
+    }
     const template=layout(rows[headerAt]);
     // Some CPP mobile views give each field its own physical line.
     // Only use that specialized reader when a full table row did not survive.
     if(template.status!==undefined&&template.circle!==undefined&&
-       rows.slice(headerAt+1).some(row=>row.length===1&&root.CPPReader.booth(row[0]))){
+       rows.slice(headerAt+1).some(row=>row.length===1&&(root.CPPReader.booths?root.CPPReader.booths(row[0]).length:!!root.CPPReader.booth(row[0])))){
       const wrapped=root.CPPReader.fromTable(raw);
       if(wrapped?.items.length)return wrapped;
     }
     const data=collect(true);
     data.sheet(rows);
-    const count=raw.match(/共\s*([\d,]+)\s*件展品/);
-    return {...data.result(),table:true,expected:count?Number(count[1].replace(/,/g,'')):0}
+    const parsed=data.state();
+    if(!parsed.found)data.result();
+    return {...parsed,table:true,expected}
+  }
+  function inferHeaderless(rows) {
+    const dataRows=rows.filter(row=>row.some(v=>text(v)));
+    if(!dataRows.length)return null;
+    const tabular=dataRows.filter(row=>row.length>=2);
+    if(tabular.length<Math.max(1,Math.ceil(dataRows.length*0.5)))return null;
+    const boothAt=index=>{
+      let hits=0;
+      for(const row of tabular){
+        const cell=text(row[index]);
+        if(boothCodes(cell,true).length||pendingBooth(cell))hits++;
+      }
+      return hits;
+    };
+    const first=boothAt(0),second=boothAt(1);
+    if(first<Math.ceil(tabular.length*0.5)&&second<Math.ceil(tabular.length*0.5))return null;
+    const boothCol=first>=second?0:1, titleCol=boothCol===0?1:0;
+    const width=Math.max(...tabular.map(row=>row.length));
+    if(width>=7&&boothCol===0)return {booth:0,title:1,type:2,heat:3,status:4,original:5,circle:6};
+    return {booth:boothCol,title:titleCol};
   }
   // Decode only the visible sheets and shared strings. Bound declared and actual inflation separately.
   function zip(data) {

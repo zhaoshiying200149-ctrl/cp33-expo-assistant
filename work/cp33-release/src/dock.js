@@ -21,7 +21,7 @@ function expandList(on){
     widePreview:()=>phoneWidth()&&!M,
     show:which=>{if(which==='home')expandList(false)},
     expose:()=>expandList(false),
-    focusStop:g=>{if(phoneWidth()&&!bigMap.open){expandList(false);openBigMap(g.x,g.y)}}
+    focusStop:g=>{if(phoneWidth()&&!bigMap.open)expandList(false)}
   };
   actions.manageList=manageWish;
   on('planNow',startPlanning);
