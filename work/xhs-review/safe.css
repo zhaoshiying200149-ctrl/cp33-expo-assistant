@@ -1,0 +1,46 @@
+/* Safe areas and reduced WebView fallbacks. */
+:root{--mini-safe-top:var(--safe-area-inset-top,0px);--mini-safe-bottom:var(--safe-area-inset-bottom,0px);--mini-vh:100vh}
+@supports(padding-top:env(safe-area-inset-top)){
+ :root{--mini-safe-top:var(--safe-area-inset-top,env(safe-area-inset-top));--mini-safe-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom))}
+}
+html body{padding-top:var(--mini-safe-top)}
+html body>main{height:calc(var(--mini-vh) - var(--head) - var(--mini-safe-top))}
+html #dlg{max-height:calc(var(--mini-vh) - var(--mini-safe-top) - var(--mini-safe-bottom) - 20px)!important;top:var(--mini-safe-top);bottom:var(--mini-safe-bottom)}
+html #bigMap{padding-top:var(--mini-safe-top);padding-bottom:var(--mini-safe-bottom);height:var(--mini-vh)}
+#bigMap .bigHead,#bigMap #bigFoot{padding-top:8px;padding-bottom:8px}
+html #view,html #base,html #pins,html #wire{top:0;left:0;right:0;bottom:0}
+#inner textarea,#inner input[type=text]{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#sheetPreview .btn{margin-top:7px}
+@media(max-width:800px){
+ html #gatePanel{top:calc(var(--mini-safe-top) + var(--head) + min(var(--map-height),100vw) + 4px);max-height:calc(var(--mini-vh) - var(--mini-safe-top) - var(--head) - min(var(--map-height),100vw) - 16px - var(--mini-safe-bottom))}
+ html .sidefoot{padding-bottom:calc(9px + var(--mini-safe-bottom))}
+ html #toast{top:calc(var(--mini-safe-top) + var(--head) + 6px)}
+}
+@media(max-width:800px) and (max-height:740px){
+ body,[data-screen=route] body{--map-height:28vh}
+}
+@media(max-width:800px) and (max-height:650px){
+ body,[data-screen=route] body{--map-height:24vh}
+ body>main #workspace #stage,.tallList body>main #workspace #stage{height:var(--map-height)}
+}
+@supports not (height:1dvh){
+ body>main{grid-template-columns:390px minmax(0,1fr)}
+ #dlg{width:92vw;max-width:485px}
+ #bigMap{top:0;bottom:0;left:0;right:0}
+ #gatePanel{max-height:75vh}
+ #viewModes button{min-height:35px}
+ #gateCaption{overflow:hidden;text-overflow:ellipsis}
+ @media(max-width:800px){
+  body,[data-screen=route] body{--map-height:33vh}
+  #chooseGate{max-width:30vw}
+  html #gatePanel{top:calc(var(--mini-safe-top) + var(--head) + var(--map-height) + 4px);max-height:calc(var(--mini-vh) - var(--mini-safe-top) - var(--head) - var(--map-height) - 16px - var(--mini-safe-bottom))}
+  .tallList body>main #workspace #stage{height:152px}
+ }
+}
+.needFlexSpace .btn .ico,.needFlexSpace .brand img,.needFlexSpace .nextActions button:first-child,.needFlexSpace #viewModes img,.needFlexSpace #chooseGate{margin-right:5px}
+.needFlexSpace .dfoot button+button,.needFlexSpace #allTools{margin-left:7px}
+.needFlexSpace #sheetNumber{margin:0 10px}
+.needFlexSpace .wishHall+.wishHall,.needFlexSpace .inputChoices .btn+.btn{margin-top:6px}
+.needFlexSpace .toolOptions .btn{min-height:43px}
+#miniLoading{position:fixed;left:0;right:0;top:45%;padding:12px 20px;text-align:center;color:#3e5674;background:white;z-index:50;font-size:15px}
+

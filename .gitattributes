@@ -1,0 +1,6 @@
+* -text
+*.png binary
+*.gz binary
+*.bcmap binary
+*.pfb binary
+*.ttf binary

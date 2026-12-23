@@ -1,0 +1,42 @@
+.cppGuideHead,.cppStats{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.cppOfficial{background:#eff5ff;padding:14px 15px;border-radius:13px;margin-bottom:13px}
+.cppOfficial #officialCPP{display:inline-flex;gap:3px;align-items:center;color:#145cac;text-decoration:none;font-size:15px;font-weight:650}
+#officialCPP .ico{width:16px;height:16px}
+#inner .cppOfficial p{margin:5px 0 0;color:#405b7c;line-height:1.6;font-size:14px}
+.cppFlow .inputChoices{margin-bottom:8px}
+#inner .cppAltHint,#inner .cppLocal,#inner .cppDate,#inner .cppSource{font-size:14px;line-height:1.6}
+#inner .cppAltHint{margin:5px 1px}
+#inner .cppLocal{margin:13px 0 0}
+.cppExtras{display:flex;gap:10px;margin-top:14px}
+.cppExtras .btn{flex:1;min-height:43px;min-width:0;font-size:14px;padding:0 9px}
+.cppFlow .inputChoices small{font-size:13px}
+.cppReview .preview small{display:block;color:var(--sub);font-size:13px}
+.cppReview .preview .cppHeat{color:#a84c13}
+.cppReview .preview .cppGuideHead{margin-bottom:3px}
+.cppReview .preview{max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+.cppStats{margin:5px 0;color:var(--teal)}
+.cppStats span{font-size:14px}
+.cppReview .boxline{font-size:14px;line-height:1.55;margin-top:9px}
+.cppReview .boxline input{flex:none}
+#inner .cppNotice{padding:9px 11px;margin:10px 0;border-radius:10px;background:#fff5e5;color:#905014;line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+.cppNotice summary{cursor:pointer;font-weight:600}
+.cppNotice div{padding-top:5px}
+.cppReview #cppMerge{font-size:14px;color:var(--ink);line-height:1.55}
+.cppPaste .pasteBox .field textarea{display:block;width:100%;margin-top:5px;text-align:left;resize:vertical}
+.cppPaste .pasteInfo{min-height:24px}
+.cppPaste .cppTips{font-size:14px;color:var(--sub);line-height:1.55;margin-top:10px}
+.cppPaste .cppTips summary{color:#145cac;cursor:pointer}
+#inner .cppPaste .cppTips p{margin:6px 0 0;font-size:14px}
+.cppPaste .pasteInfo .error{margin:0}
+.cppPaste .dfoot .btn{min-height:44px}
+.cppReview .preview>div{overflow-wrap:anywhere}
+.cppReview .preview{max-height:34vh;max-height:34dvh}
+@media(max-width:385px){
+ .cppFlow .inputChoices small{font-size:12px}
+ .cppExtras .btn{padding:0 3px}
+ .cppFlow .inputChoices .btn{padding:0 10px;gap:5px}
+}
+@media(max-width:345px){
+ .cppExtras .ico{display:none}
+ .cppOfficial #officialCPP{font-size:14px}
+}

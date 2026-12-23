@@ -1,0 +1,44 @@
+'use strict';
+// Precompile static files with Node and esbuild 0.25.12. No runtime dependencies.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),esbuild=require('esbuild'),vm=require('node:vm');
+const src=path.join(__dirname,'src'),dist=path.join(__dirname,'dist');
+// The transit icon belongs to an earlier design and is not part of either release.
+fs.cpSync(path.join(__dirname,'assets'),dist,{recursive:true,filter:file=>path.basename(file)!=='train.svg'});
+const read=file=>fs.readFileSync(path.join(file.startsWith('vendor/')?dist:src,file),'utf8').replace(/\r\n?/g,'\n');
+const write=(file,data)=>fs.writeFileSync(path.join(dist,file),data);
+const homepage=new URL(process.env.CP33_PUBLIC_URL||'https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/');
+if(homepage.protocol!=='https:'||homepage.search||homepage.hash||!homepage.pathname.endsWith('/'))throw Error('Expected HTTPS site root with a trailing slash');
+const fflate=require('./dist/vendor/fflate.js');
+const helperDir=path.join(__dirname,'../cpp-helper');
+const files=['manifest.json','16.png','32.png','48.png','128.png','popup.css','popup.html','popup.js','read.js','transfer.js','fflate.js','fflate.LICENSE.txt'];
+const ext=Object.fromEntries(files.map(name=>[name,fs.readFileSync(path.join(helperDir,name))]));
+const manifest=JSON.parse(fflate.strFromU8(ext['manifest.json']));
+ext['manifest.json']=fflate.strToU8(JSON.stringify(manifest,null,2));
+const transfer=fflate.strFromU8(ext['transfer.js']).replace(/const homepage='[^']+';/,"const homepage='"+homepage.href+"';");
+if(!transfer.includes(homepage.href))throw Error('Assistant homepage not updated');
+ext['transfer.js']=fflate.strToU8(transfer);
+write('cp33-helper.zip',fflate.zipSync(ext,{level:8,mtime:new Date(2026,11,22)}));
+const images={};
+for(const f of ['mark.svg',...fs.readdirSync(path.join(dist,'bunny')).filter(n=>n.endsWith('.svg')).map(n=>'bunny/'+n)]){
+  images[f]='data:image/svg+xml;base64,'+fs.readFileSync(path.join(dist,f)).toString('base64')+'#/'+f;
+}
+const embed=s=>s.replace(/(?:bunny\/[a-z]+|mark)\.svg\b/g,k=>images[k]||k);
+const code=[],styles=[];
+const html=embed(read('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));return ''})
+  .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*"\s*\/?>/gi,(_,file)=>{styles.push(read(file));return ''})).replace(/\n{3,}/g,'\n');
+if(code.length<25||styles.length<10||/<script\b/.test(html))throw Error('Unexpected asset list');
+const sample=Object.fromEntries(['map','wish','route'].map(k=>[k,images['bunny/'+k+'.svg']]));
+let rawJS='const CP33Look='+JSON.stringify(sample)+';\n'+embed(code.join('\n;\n').replace(/(['"])bunny\/\1\s*\+\s*([A-Za-z_$][\w$.]*)\s*\+\s*(['"])\.svg\3/g,(_,a,key)=>'CP33Look['+key+']'));
+new vm.Script(rawJS);
+const common={charset:'utf8',minify:true,legalComments:'inline',target:['chrome90','safari15','firefox100']};
+const js=esbuild.transformSync(rawJS,{...common,loader:'js'}).code;
+const css=esbuild.transformSync(embed(styles.join('\n')),{...common,loader:'css'}).code;
+const sw=read('worker.template.js');
+const build=crypto.createHash('sha256').update([js,css,html,sw].join('\n')).digest('hex').slice(0,12);
+const script='cp33-'+build+'.js',style='cp33-'+build+'.css';
+const worker=sw.replaceAll('__BUILD__',build).replace('__ASSETS__',JSON.stringify(['./'+script,'./'+style]));
+const page=html.replace('</head>','<meta name="cp33-build" content="'+build+'">\n<link rel="stylesheet" href="'+style+'">\n<script defer src="'+script+'"></script>\n</head>');
+new vm.Script(js);new vm.Script(worker);
+write(script,js);write(style,css);write('index.html',page);write('sw.js',worker);
+for(const name of fs.readdirSync(dist))if(/^cp33-[a-f0-9]{12}\.(js|css)$/.test(name)&&![script,style].includes(name))fs.unlinkSync(path.join(dist,name));
+console.log({build,scripts:code.length,styles:styles.length,bytes:[page,js,css].map(s=>Buffer.byteLength(s)),gzip:[page,js,css].map(s=>require('node:zlib').gzipSync(s).length)});

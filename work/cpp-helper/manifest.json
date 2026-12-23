@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "逛本地图 · CPP 心愿单助手",
+  "version": "1.0.2",
+  "description": "在 CPP 的想看的展品页面，通过工具栏核对并导入当前页的 CP33 展品。非官方工具。",
+  "minimum_chrome_version": "102",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "导入逛本地图",
+    "default_icon": {
+      "16": "16.png",
+      "32": "32.png",
+      "48": "48.png",
+      "128": "128.png"
+    }
+  },
+  "icons": {
+    "16": "16.png",
+    "32": "32.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导入逛本地图</title>
+<link rel="stylesheet" href="popup.css">
+<script src="fflate.js" defer></script>
+<script src="transfer.js" defer></script>
+<script src="popup.js" defer></script>
+</head>
+<body>
+<header><img src="48.png" width="36" height="36" alt=""><strong>逛本地图</strong><span>CP33</span></header>
+<main>
+<h1 id="label">读取当前页</h1>
+<p role="status" id="info">在 CPP「想看的展品」页打开助手。</p>
+<section id="open" hidden><button id="go">打开 CPP 心愿单 ↗</button><p>在官网登录，切换到 COMICUP 33，再点浏览器工具栏里的助手。</p></section>
+<section id="review" hidden>
+<div class="row"><label><input id="all" type="checkbox" checked>全选</label><strong id="count"></strong></div>
+<div id="list"></div>
+<p id="note"></p>
+<button id="send">导入逛本地图 ↗</button>
+<div class="row opts"><button class="quiet" id="export">保存清单文件</button><button class="quiet" id="reload">重新读取</button></div>
+</section>
+<button id="again" hidden>重新读取本页</button>
+<footer>仅读取当前页可见的展品。关闭后清除预览，不修改 CPP 收藏。</footer>
+</main>
+</body></html>

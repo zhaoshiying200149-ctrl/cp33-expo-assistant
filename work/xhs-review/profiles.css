@@ -1,0 +1,10 @@
+#inner .profileCard{border-radius:14px;padding:14px 16px;background:#eff7ff;color:#235996}
+#inner .profileCard strong{font-size:16px;overflow-wrap:anywhere}
+#inner .profileCard p{font-size:14px;color:#2b6199;margin:5px 0 0}
+#inner #clearLocalProfile{margin-right:auto;min-height:42px;font-size:14px;white-space:nowrap}
+#inner .profileButtons{display:flex;margin:15px 0}
+#inner .profileButtons .btn{flex:1;min-height:46px;padding:0 5px}
+#inner .profileButtons .btn+.btn{margin-left:10px}
+#inner .profileNotes p{font-size:14px;line-height:1.65}
+#inner #wishRecord{width:100%;font-size:16px;line-height:1.5;min-height:125px;resize:none;padding:12px;border:1px solid #d5e0ef;border-radius:12px;background:#fafcff;user-select:text;-webkit-user-select:text}
+@media(max-width:350px){#inner .profileButtons .btn{font-size:14px}}

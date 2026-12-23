@@ -1,0 +1,117 @@
+.arrivals{display:flex;align-items:center;gap:9px;padding:12px 16px;background:#fff}
+.arrivals .select,.arrivals select,.planSelect .select,.planSelect select{min-width:0}
+.arrivals .select,.toolbar #strategyBox,.planSelect .select{height:40px;min-height:40px}
+.arrivals .select,.planSelect .select{flex:1}
+.arrivals select,.planSelect select{flex:auto;width:100%;max-width:none;overflow:hidden;text-overflow:ellipsis}
+.arrivals #openPlan,.takeRoute{background:#007768;border-color:#007768;color:white;min-height:40px}
+.arrivals #openPlan:hover,.takeRoute:hover{background:#056257}
+.takeRoute{margin-top:14px;width:100%}
+.takeRoute+.t-actions{margin-top:8px}
+#workspace .toolbar{padding:0 16px 12px;min-height:0;gap:9px;flex-wrap:nowrap}
+#workspace .toolbar .space{display:block}
+#workspace .toolbar #strategyBox{margin-right:0;min-width:0;max-width:240px}
+#workspace .toolbar #strategyBox select{overflow:hidden;text-overflow:ellipsis}
+#workspace .toolbar .btn{min-height:40px}
+#workspace .toolbar #toCustom{color:#495a70}
+.tripFoot{background:white;border-top:1px solid var(--line);min-width:0}
+#arrivalSummary{background:#eaf7f3;color:#075d54}
+#arrivalSummary button{font-weight:600;display:flex;align-items:center;gap:8px;text-align:left;width:100%;font-size:.9rem;padding:9px 18px}
+#arrivalSummary button:hover{background:#daf3eb}
+#arrivalSummary small{margin-left:auto;color:#466960;white-space:nowrap;font-weight:500;font-size:.82rem}
+#arrivalSummary span{flex:auto}
+#routebar{border-top:none;min-height:68px;padding:9px 18px}
+.routeSequence .legStart{display:flex;gap:5px;align-items:center}
+.routeSequence .legStart .ico{color:var(--teal)}
+.routeSequence .legGate{background:#e4f6f0;color:var(--teal)}
+#mapkey:has(span):before{display:none}
+#mapkey span{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#mapkey span:before{content:'';width:18px;border-top:3px dashed var(--rose)}
+#mapkey span:first-child:before{border-color:#007d71}
+.railTag.onRoute,.sourceTag{box-shadow:0 0 0 2px #007768,0 3px 7px #06453d40;z-index:1}
+.railTag.sourceTag{background:#12655d;padding-inline:7px}
+#dlg:has(#itinerary){width:min(550px,95vw);max-height:93dvh;scrollbar-width:thin}
+#dlg:has(#itinerary) .dhead{margin-bottom:15px}
+.planSelect{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.planSelect label{min-width:0}
+.planSelect b{font-size:.875rem;display:block;margin-bottom:5px;color:#4f6074;font-weight:600}
+.planNote{font-size:.87rem;line-height:1.6;color:#486074;background:#edf4f7;padding:10px 12px;border-radius:10px;margin:13px 0 4px}
+.planFlow{padding:15px 0 0}
+.planPart{display:grid;grid-template-columns:36px minmax(0,1fr);position:relative;gap:13px;padding-bottom:16px}
+.planPart:before{content:'';position:absolute;left:17px;top:35px;bottom:0;border-left:2px dashed #9acdc1}
+.planPart:last-child:before{display:none}
+.planPart:last-child{padding-bottom:9px}
+.planPart>span{height:36px;display:grid;place-items:center;border-radius:12px;color:#006e60;background:#e1f5ee;font-size:1.1rem}
+.planPart:last-child>span{color:#c12850;background:#ffecf1}
+.planPart b{display:block;font-size:1.04rem;color:#1b384c;padding:4px 0 3px;overflow-wrap:anywhere}
+.planPart p{color:#425369;font-size:1rem;line-height:1.6}
+.legAction{color:#006b60;display:inline-flex;align-items:center;gap:5px;padding:7px 15px 3px 0;font-size:.9rem}
+.legAction:hover{text-decoration:underline}
+.planStops{padding:0;margin:0;list-style:none}
+.planStops button{display:grid;grid-template-columns:36px minmax(0,1fr) 23px;gap:13px;align-items:center;text-align:left;width:100%;padding:10px 0;border-top:1px solid #e9eef0}
+.planStops button:hover{background:#f8fafb}
+.planStops button>.ico{color:#637d8f}
+.planStops b{font-size:1.02rem;margin-right:10px;overflow-wrap:anywhere}
+.planStops em{color:#29635c;font-size:.88rem;font-style:normal;font-weight:550}
+.planStops small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-size:.9rem;color:#556781}
+.stepNumber{border-radius:50%;width:26px;height:26px;background:#ffedf2;color:#b52245;display:grid;place-items:center;justify-self:center;font-size:.89rem}
+.planStops li:first-child .stepNumber{background:#e7395a;color:white}
+.planRefs{display:flex;gap:18px;padding-top:12px;font-size:.85rem}
+.planRefs a:not(.btn){color:#597287}
+@media(min-width:1220px){
+ #workspace{display:grid;grid-template-areas:"arrive opts" "stage stage" "footer footer";grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
+ #workspace .arrivals{grid-area:arrive;padding:14px 6px 14px 16px;border-bottom:1px solid var(--line)}
+ #workspace .arrivals .select{flex:0 1 160px}
+ #workspace .toolbar{grid-area:opts;padding:14px 16px 14px 4px}
+ #workspace .toolbar .space{display:none}
+ #workspace .toolbar .btn{padding:0 10px}
+ #workspace .toolbar #strategyBox select{width:140px}
+ #stage{grid-area:stage}.tripFoot{grid-area:footer}
+}
+@media(min-width:1220px) and (max-width:1320px){
+ #workspace .select{padding-inline:7px;font-size:.88rem}
+ #workspace .toolbar #strategyBox select{width:125px}
+ #workspace .toolbar .btn{padding:0 7px}
+ #openPlan{padding-inline:10px}
+}
+@media(max-width:1219px){
+ #workspace .arrivals{padding:10px 14px 8px}
+ #workspace .toolbar{padding:0 14px 10px}
+ #workspace .toolbar .select{flex:0 1 203px}
+ #workspace .toolbar .select select{width:100%;min-width:0}
+ #workspace .arrivals .select{flex:1 1 auto;width:35%}
+ #workspace .arrivals #openPlan{flex:0 0 29%}
+ #routebar{gap:12px;padding:7px 14px;min-height:61px}
+}
+@media(max-width:660px){
+ #workspace .arrivals,#workspace .toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.27fr) minmax(0,.92fr);gap:6px}
+ #workspace .arrivals{padding:8px 10px 6px}
+ #workspace .arrivals .select{width:auto}
+ #workspace .toolbar{padding:0 10px 8px;grid-template-columns:minmax(0,1.46fr) repeat(2,minmax(0,1fr))}
+ #workspace .toolbar .space{display:none}
+ #workspace .toolbar #toCustom{font-size:.85rem;gap:3px}
+ #workspace .toolbar .btn,#workspace .arrivals .btn{padding-inline:5px;font-size:.86rem;gap:4px;min-height:37px}
+ #workspace .select,.planSelect .select,#workspace .toolbar #strategyBox{padding:0 6px;gap:4px;min-height:37px;height:37px}
+ #workspace .select select,.planSelect select{padding-right:14px;font-size:.86rem;min-width:0;max-width:none;width:100%}
+ #workspace .select>.ico:last-child,.planSelect .select>.ico:last-child{width:14px;right:4px}
+ .toolbar .select>.ico:first-child,#workspace .toolbar .btn>.ico{display:none}
+ #arrivalSummary button{padding:8px 11px;gap:6px;font-size:.86rem}
+ #arrivalSummary small{display:none}
+ #mapkey{gap:10px}
+ #routebar{font-size:.86rem;padding:6px 10px}
+ #dlg:has(#itinerary) #inner{padding:17px 15px 21px}
+ .planPart,.planStops button{gap:9px}
+ .planPart p{font-size:.96rem}
+ .planNote{font-size:.855rem}
+ .legAction{padding-right:10px}
+}
+@media(max-width:430px){
+ #workspace .arrivals #openPlan .ico{display:none}
+ #workspace .arrivals .select:nth-child(2) .ico:first-child{display:none}
+}
+@media(max-width:385px){
+ #workspace .arrivals .select .ico:first-child,#workspace .toolbar #toCustom .ico{display:none}
+ #workspace .toolbar{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}
+ #workspace .toolbar .btn,#workspace .arrivals .btn{font-size:.83rem}
+ #workspace .toolbar #toCustom{font-size:.81rem}
+ .planSelect .select>.ico:first-child{display:none}
+}

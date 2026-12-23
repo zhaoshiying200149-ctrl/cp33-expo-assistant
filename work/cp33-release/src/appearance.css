@@ -1,0 +1,20 @@
+:root[data-icon-style="simple"] #quick img{filter:none}
+:root[data-icon-style="simple"] #dockNav button:not([aria-current]) img{filter:saturate(.65)}
+#iconChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#iconChoices button{
+ min-width:0;display:grid;gap:14px;padding:18px 9px 13px;
+ border:2px solid #dfe7f2;border-radius:17px;background:#fff;color:#334760
+}
+#iconChoices .lookSample{display:flex;align-items:center;justify-content:center;gap:3%;width:100%;min-width:0}
+#iconChoices img{pointer-events:none;display:block;width:30%;height:auto;aspect-ratio:1;max-width:54px}
+#iconChoices .lookChoice{display:flex;align-items:center;gap:7px;justify-content:center;font-size:16px;font-weight:650}
+#iconChoices i{width:17px;height:17px;border-radius:50%;border:1.5px solid #a9b9cd;display:grid;place-items:center;background:white}
+#iconChoices [aria-pressed=true]{border-color:#216feb;background:#f3f8ff;color:#155cc7}
+#iconChoices [aria-pressed=true] i{border-color:#216feb;background:#216feb}
+#iconChoices [aria-pressed=true] i:before{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+#dlg .lookTip{margin-top:14px;font-size:14px;text-align:center}
+@media(max-width:365px){
+ #iconChoices{gap:7px}
+ #iconChoices button{padding:14px 4px 10px;gap:10px}
+ #iconChoices .lookChoice{font-size:14px}
+}

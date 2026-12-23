@@ -1,0 +1,20 @@
+.boothView .arrivals,.boothView .sorthead,.boothView #customPos,.boothView #strategyBox,.boothView #toCustom,
+.boothView #firstMap,.boothView #arrivalSummary,.boothView #dockOptions,.boothView #toolGrid [data-do=customPos],
+.boothView #wire,.boothView .visit span{display:none!important}
+.boothView #workspace{grid-template-rows:auto minmax(0,1fr) auto}
+html:not(.boothView) #toolGrid [data-do=booths]{display:none}
+.boothView #base>svg path[d^="M97 105"],.boothView #base>svg path[d^="M28 423"]{display:none}
+.boothView #stage #mapkey .legView{color:#1255ad}
+.boothView .visit{border:1px solid #b1c1d5;border-radius:50%;height:25px;width:25px}
+.boothView #stage .pin strong .ico{width:15px;height:15px}
+.boothView .pin strong{font-size:12px}
+.boothView #dockStops .planStops button>.ico:first-child{flex:none;color:#146ce3}
+.boothView #dockStops>.btn{margin-top:12px}
+.boothView #mapkey .legView{background:#eaf4ff}
+#boothView{white-space:nowrap;flex-shrink:0}
+#boothView .ico{flex:none}
+@media(min-width:931px) and (max-width:1200px){
+  .toolbar{flex-wrap:wrap;gap:5px}
+  .toolbar .btn,.toolbar .plain{padding:0 8px;font-size:13px}
+  header .event span,#guide span{display:none}
+}

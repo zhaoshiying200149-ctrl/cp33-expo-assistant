@@ -1,0 +1,34 @@
+/* On the wish map every symbol is a status, never a route number. Shared
+   positions stay together and can display both states at the same time. */
+#stage #pins .pin.allDone strong {background:var(--teal)}
+#stage #pins .pin.notDone strong {background:var(--rose)}
+#stage #pins .pin.mixedVisit strong {
+  background:linear-gradient(to right,var(--teal) 50%,var(--rose) 50%);
+  min-width:46px;
+  justify-content:space-around;
+  padding:0 2px;
+}
+#stage #pins .pin:is(.allDone,.mixedVisit) strong svg {
+  width:16px;
+  height:16px;
+  stroke-width:3;
+}
+#stage #pins .pin:is(.notDone,.mixedVisit) strong i {
+  display:block;
+  border:2px solid currentColor;
+  border-radius:50%;
+  width:11px;
+  height:11px;
+}
+#stage #pins .pin.allDone span,
+#bigStops button.seen,
+#bubble .seen {color:#00715a}
+#stage #pins .pin.allDone.active strong {outline-color:#00786246}
+#stage #pins .pin.notDone span,
+#bigStops button.unseen,
+#bubble .unseen {color:#bf294c}
+#bigStops button.seen {background:#eaf9f4;border-color:#b9e7db}
+#bigStops button.seen.on {border-color:var(--teal)}
+#stage #mapkey:empty {display:none}
+#itinerary .planHall summary {cursor:pointer;font-weight:700;padding:12px 4px;border-bottom:1px solid var(--line)}
+#itinerary .planHall .planStops {margin:0}

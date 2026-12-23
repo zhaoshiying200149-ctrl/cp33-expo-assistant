@@ -1,0 +1,114 @@
+/* Both panels share the same, independently scrollable tree. */
+#list {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px 12px;
+  scroll-padding-block: 8px;
+}
+.wishHall { margin-top: 5px; min-width: 0 }
+.hallToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 11px 4px 8px;
+  font-size: 15px;
+  color: var(--ink);
+  background: #f2f5f8;
+  border-radius: 9px;
+}
+.hallToggle:hover { background: #eaf0f6 }
+.hallToggle .ico { width: 16px; height: 16px; color: #53647b; stroke-width: 2.4 }
+.hallToggle[aria-expanded=false] .ico { transform: rotate(-90deg) }
+.hallToggle small, .hallToggle span {
+  color: #53647b;
+  font-weight: 500;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hallToggle span { margin-left: auto }
+.hallRows { margin-left: 15px; border-left: 1px solid #e4eaf1; padding-left: 7px }
+#list .entry.treeEntry, .treeEntry.drag-ghost {
+  align-items: stretch;
+  padding: 7px 1px 7px 6px;
+  scroll-margin: 0;
+  border-radius: 8px;
+  gap: 4px;
+}
+#list .entry.treeEntry:last-child { border-bottom: none }
+#list.manual .treeEntry:not(.visited), .treeEntry.drag-ghost {
+  grid-template-columns: 28px minmax(0,1fr);
+  padding-left: 0;
+}
+#list.manual .treeEntry.visited { grid-template-columns: minmax(0,1fr) }
+.treeEntry .workLine {
+  grid-template-columns: minmax(26px,auto) minmax(0,1fr) 34px;
+  gap: 7px;
+  align-items: start;
+}
+.treeEntry .workLine + .workLine { padding-top: 5px; margin-top: 5px; align-items: center }
+.treeEntry .workText { min-width: 0; align-self: center }
+.treeEntry .rowtitle { font-size: 14px; margin: 1px 0; line-height: 1.45 }
+.treeEntry .meta { font-size: 12px; margin-top: 1px }
+.treeEntry .meta span:only-child { max-width: 100% }
+.treeEntry .cardact { gap: 0; align-self: center }
+.treeEntry .cardact button { width: 34px; height: 32px }
+.treeEntry .cardact .ico { width: 16px; height: 16px }
+.treeEntry .idrow {
+  gap: 4px 6px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.treeEntry .idrow .placeLevel { font-weight: 500; font-size: 12px; color: #596b80 }
+.treeEntry .idrow .tag { padding: 0 5px; font-size: 12px }
+.treeEntry .treeStatus {
+  background: #ffedf0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.treeEntry.wishStop .idrow { color: #c02848 }
+.treeEntry.wishStop.visited .idrow { color: #006b55 }
+.treeEntry.wishStop.visited .treeStatus { background: #d6f5e8 }
+.treeEntry .visit {
+  min-width: 24px;
+  width: fit-content;
+  height: 24px;
+  min-height: 24px;
+  margin-top: 1px;
+  padding: 0 4px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.treeEntry.wishStop .visit[aria-checked=false] { border: 1.7px solid #ec5970 }
+.treeEntry .visit[aria-checked=true] {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+.treeEntry .checkedWork .rowtitle { color: #33655b; text-decoration: none }
+.treeEntry .visit .ico { stroke-width: 3 }
+.treeEntry.plannedStop .visit {
+  border: 1px solid #ffd4dc;
+  background: #fff0f3;
+  color: #c42746;
+}
+.treeEntry.firstStop .visit { background: var(--rose); color: white; border-color: var(--rose) }
+.treeEntry .visit:hover { box-shadow: 0 0 0 3px #2b5f8e15 }
+.treeEntry .grip { border-radius: 8px }
+.treeEntry .works .cancelLater { font-size: 13px; min-height: 28px }
+.treeEntry.dropBefore { box-shadow: inset 0 3px var(--rose) }
+.treeEntry.dropAfter { box-shadow: inset 0 -3px var(--rose) }
+@media(max-width:930px) {
+  #list { padding-inline: 9px }
+  .hallRows { margin-left: 12px; padding-left: 5px }
+  .hallToggle { min-height: 38px }
+  .treeEntry .cardact button { height: 34px }
+  .treeEntry .visit { min-width: 26px; min-height: 26px; margin-top: 0 }
+  #list.manual .treeEntry:not(.visited), .treeEntry.drag-ghost { grid-template-columns: 30px minmax(0,1fr) }
+}

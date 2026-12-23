@@ -1,0 +1,136 @@
+#stage #mapkey,.docked #workspace #stage #mapkey,#bigMap #stage #mapkey{
+ display:flex;align-items:center;gap:0;pointer-events:auto;left:15px;bottom:16px;padding:2px;background:#fffffff5;
+ border:1px solid #e4ebf5;border-radius:23px;box-shadow:0 3px 12px #243d5a18;max-width:none;line-height:1.15;z-index:5
+}
+#stage #mapkey:before,#stage #mapkey button:before{display:none}
+#stage #mapkey button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-radius:21px;
+ color:#174986;white-space:nowrap;height:38px;min-width:44px;padding:0 10px;font-weight:650;font-size:14px}
+#stage #mapkey .timeChip{background:#edf4ff}
+/* Daily purchase plan */
+#dayForm{font-size:14px;color:#1e344e;line-height:1.45;text-align:left;min-width:0}
+#dayForm *,#dayForm *:before{box-sizing:border-box}
+#dayForm h3{font-size:15px;margin:0;font-weight:700}
+#dayForm .dpHint,#dayForm small{font-size:12px;line-height:1.55;color:#5a6e86;margin:5px 0 0}
+#dayForm small:empty,#dayForm p:empty,#dayForm [hidden]{display:none}
+#daySummary{padding:13px 10px 10px;background:#edf5ff;border-radius:14px;color:#174d92;margin:5px 0 15px}
+#daySummary>div{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:12px;text-align:center}
+#daySummary span+span{border-left:1px solid #cfdef2}
+#daySummary b{display:block;font-size:19px;line-height:1.5;font-variant-numeric:tabular-nums}
+#daySummary p{margin:6px 0 0;text-align:center;color:#415f82;font-size:12px}
+.dpFields{display:grid;grid-template-columns:1.24fr 1fr 1fr;gap:9px}
+.dpFields>label{font-size:13px;min-width:0;font-weight:600}
+#dayForm input:not([type=checkbox]),#dayForm select{border:1px solid #ccd9e9;background:white;border-radius:9px;padding:0 6px;height:40px;color:#213b59;display:block;min-width:0;width:100%;font:inherit;font-size:15px}
+#dayForm select{font-size:13px;padding:0 2px}
+#dayForm input:focus,#dayForm select:focus{outline:2px solid #1767d1;outline-offset:1px}
+#dayForm .dpFields>label>input,#dayForm .dpFields>label>select,#dayForm .dpFields .dpNumber{margin-top:5px}
+#dayForm .dpNumber{display:block;position:relative}
+#dayForm .dpNumber input{padding-right:20px}
+#dayForm input[type=number]{appearance:textfield;-moz-appearance:textfield}
+#dayForm input::-webkit-inner-spin-button{appearance:none}
+.dpNumber>span{position:absolute;right:7px;top:11px;color:#66788f;font-weight:400;pointer-events:none;font-size:12px}
+.dpAuto,.dpBar,.dpCheck,.dpRest,.dpRest label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#dayForm .dpAuto button,#dayForm .dpBar button{font-size:13px;font-weight:600;color:#125dc1;padding:7px 0}
+#dayForm .dpAuto small{margin:0;text-align:right}
+.dpBlock{margin:12px 0 0;padding-top:9px;border-top:1px solid #e0e8f1}
+.dpBar{min-height:33px}
+.dpCheck{color:#6c4a16;font-size:13px}
+.dpCheck input{accent-color:#1767d1;width:16px;height:16px}
+#dayForm .dpRest{margin-top:6px;font-size:13px}
+#dayForm .dpRest input[type=time]{max-width:110px;flex:1}
+.dpRest .dpNumber{width:65px}
+#dayForm .dpRest small{margin:0}
+.dpRest button{color:#b23c47;padding:7px}
+.dpRest .ico{width:16px;height:16px}
+#peakHint{border-radius:10px;background:#eaf8f3;color:#126756;font-size:13px;padding:9px 11px;margin:11px 0 6px}
+#peakHint.dpWarn{color:#85500d;background:#fff5df}
+#peakHint span{display:block;line-height:1.5;margin-top:3px}
+.dpSlot,.dpLegend{display:grid;align-items:center;gap:9px;grid-template-columns:1.26fr 1fr 64px}
+.dpLegend{font-size:12px;color:#5a6d84;padding:8px 0}
+.dpSlot{padding:9px 0;border-top:1px solid #ebeff6;font-size:13px;font-variant-numeric:tabular-nums}
+.dpSlot div{min-width:0}
+.dpSlot small{display:block;overflow-wrap:anywhere}
+.dpSlot div:nth-child(2) small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dayForm .dpSlot input{text-align:center}
+#dayForm .dpSlot input::placeholder{color:#566b85;opacity:1}
+#dayForm .dpSlot.custom input{background:#edf5ff;border-color:#93b6ec;color:#145bbb;font-weight:bold}
+.dpSlot.picked{background:#fff5f7}
+.dpFoot{background:#fff;position:sticky;bottom:-1px;padding:12px 0 3px;border-top:1px solid #dce4ef;margin-top:10px;z-index:3}
+.dpFoot>div:last-child{display:flex;gap:10px}
+.dpFoot button{min-height:44px;flex:1}
+.dpFoot button.primary{flex:2}
+#dpError:not(:empty){color:#bf294b;margin-bottom:8px}
+#list .stopTime{display:block;text-align:left;color:#125bb7;font-size:12px;font-variant-numeric:tabular-nums;min-height:25px;font-weight:600}
+#routebar .exitSummary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;font-size:14px;color:#155d59;padding:8px 0}
+@media(max-width:480px){
+ #daySummary b{font-size:17px}
+ .dpFields{gap:6px}
+ #dayForm .dpExit{grid-template-columns:1.4fr 1fr 1fr}
+ #dayForm .dpRest input[type=time]{max-width:102px}
+ .dpSlot,.dpLegend{gap:6px;grid-template-columns:1.22fr 1fr 60px}
+ #dayForm .dpSlot input,#dayForm input:not([type=checkbox]){font-size:16px}
+ #dayForm .dpRest small{max-width:62px}
+}
+@media(max-width:360px){
+ #dayForm .dpFields{grid-template-columns:1.33fr 1fr 1fr}
+ #dayForm .dpFields>label,#dayForm .dpAuto button{font-size:12px}
+ #dayForm .dpNumber>span{display:none}
+ #dayForm .dpNumber input{padding-right:4px}
+ #dayForm .dpFields>label:has(.dpNumber):after{content:'分钟';font-size:11px;font-weight:400}
+ #dayForm .dpSlot{font-size:12px}
+}
+#stage #mapkey .timeChip.alertTime{background:#fff2db;color:#944916}
+#stage #mapkey .legView{color:#1260cc}
+#stage #mapkey .legView[aria-pressed=true]{color:white;background:#1669df}
+#stage #mapkey button:hover{box-shadow:inset 0 0 0 1px #90b7e8}
+#stage #mapkey .ico{height:17px;width:17px}
+#stage #mapkey .timeChip .ico:last-child{width:13px;height:13px}
+#stage #mapkey .lineKey{padding:0 10px;color:#465d7d;font-size:12px}
+#bigMap #stage #mapkey{top:9px;left:12px;bottom:auto}
+#stage:has(#pick:not([hidden])) #mapkey,#bigMap #stage:has(#pick:not([hidden])) #mapkey{display:none}
+.passCard{width:100%;display:flex;align-items:center;border-radius:13px;padding:10px 11px;margin:10px 0;gap:9px;color:#1c5297;background:#eef5ff;text-align:left}
+.passCard .ico{width:20px;height:20px;flex:none}
+.passCard span{min-width:0;flex:1;line-height:1.45;font-size:14px}
+.passCard small{display:block;font-weight:480;font-size:13px;color:#4f6783}
+.passCard.warn{background:#fff4e0;color:#86400c}
+.passCard.warn small{color:#8b5515}
+#dockStops .passCard{margin:12px 0}
+#itinerary .planStops small.viaHint,#dockStops .planStops small.viaHint,#bubble .viaHint{font-size:13px;line-height:1.5;color:#9e4a0c;font-weight:650;white-space:normal;overflow:visible;display:block}
+#passModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#edf2f8;padding:4px;border-radius:15px}
+#passModes button,#passForm .btn{min-height:43px;font-weight:650}
+#passModes button{border-radius:12px;color:#4a6380;font-size:14px;white-space:nowrap;padding:0}
+#passModes button[aria-pressed=true]{background:white;color:#1765dc;box-shadow:0 1px 6px #13253d20}
+#passModes button[data-timing=closed][aria-pressed=true]{color:#9c4107}
+.passFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin:18px 0 12px}
+.passFields label{font-weight:660;font-size:14px;min-width:0}
+.passFields input,.passFields select{appearance:auto;width:100%;max-width:100%;display:block;min-width:0;height:45px;box-sizing:border-box;
+ border-radius:12px;font-size:16px;margin-top:6px;padding:0 10px;border:1px solid #cfdaea;background:#fff;color:#193c67}
+.passFields input:disabled{opacity:1;color:#576983;background:#f1f5fa;-webkit-text-fill-color:#576983}
+#passPreview{font-weight:650;color:#175989;line-height:1.5;font-size:14px}
+#passForm p{margin:5px 0 0;line-height:1.55;font-size:14px;color:#4e6077}
+.timeRules{background:#fff5e3;padding:12px 15px;border-radius:14px;margin:14px 0;color:#7b4106}
+#passForm .timeRules p{color:#794811}
+#passForm .timeLegend{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px}
+.timeLegend i{display:inline-block;width:16px;border-top:3px solid #146ef5}
+.timeLegend i+i{border-top:3px dashed #df3a61;margin-left:5px}
+.timeLegend i:last-child{border-color:#007d71}
+@media(max-width:930px),(pointer:coarse){
+ .docked #workspace #stage #mapkey{left:var(--gutter);bottom:14px}
+ #stage #mapkey .lineKey{display:none}
+ #stage #mapkey button{padding:0 9px;font-size:13px}
+}
+@media(max-width:390px),(max-height:670px){
+ .docked #workspace #stage #mapkey{bottom:11px}
+ #stage #mapkey button{height:34px;font-size:12px;gap:3px;padding:0 8px}
+ #stage #mapkey .ico{width:15px;height:15px}
+ #stage #mapkey .timeChip .ico:last-child{display:none}
+}
+@media(max-width:355px){
+ #stage #mapkey .legView .ico{display:none}
+ #passModes button{font-size:12px}
+ #passForm .timeLegend{font-size:11px;gap:3px}
+ .timeRules{padding:10px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #bigMap #stage #mapkey{right:10px;left:auto}
+ #bigMap #stage #mapkey .lineKey{display:none}
+}

@@ -1,0 +1,27 @@
+{
+  "name": "cp33-expo-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "逛本地图 · CP33 逛展助手",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build:web && npm run build:xhs && npm run build:offline && node work/package-delivery3.cjs",
+    "build:web": "node work/cp33-release/build.cjs",
+    "build:xhs": "node work/xhs/build.cjs && node work/xhs-review/build.cjs",
+    "build:offline": "node work/local3.cjs && node work/xlsx-companion/build.cjs",
+    "start": "node work/release3-server.cjs",
+    "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs",
+    "test:browser": "node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs",
+    "icons": "node work/icons.cjs && node work/draw-bunny.cjs",
+    "train": "node work/train-smart-rank.cjs"
+  },
+  "devDependencies": {
+    "@skillbuilder/minitool-core": "0.1.8",
+    "acorn": "8.19.2",
+    "esbuild": "0.25.12",
+    "lucide": "1.8.0",
+    "playwright": "1.67.0-alpha-2026-12-17"
+  }
+}

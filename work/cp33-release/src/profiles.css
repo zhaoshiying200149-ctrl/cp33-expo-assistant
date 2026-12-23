@@ -1,0 +1,10 @@
+#inner .profileCard{border-radius:16px;padding:16px;background:#edf5ff;color:#235996}
+#inner .profileCard strong{font-size:17px;overflow-wrap:anywhere}
+#inner .profileCard p{font-size:14px;color:#2b6199;margin:5px 0}
+#inner .profileCard p:last-child{margin-bottom:0}
+#inner #clearLocalProfile{margin-right:auto;min-height:42px;font-size:14px;white-space:nowrap}
+#inner .profileNotes{padding-bottom:3px}
+#inner .profileButtons{display:flex;gap:10px;margin:15px 0}
+#inner .profileButtons .btn{flex:1;min-height:46px;padding:0 6px}
+#inner .profileNotes p{font-size:14px;line-height:1.65}
+@media(max-width:350px){#inner .profileButtons .btn{font-size:14px}}

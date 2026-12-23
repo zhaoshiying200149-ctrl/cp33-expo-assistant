@@ -1,0 +1,34 @@
+#hint{align-items:center;flex-wrap:wrap;column-gap:5px}
+#hint #quickPrivacy{color:#1a60a8;min-height:28px;padding:2px 1px 2px 5px;margin-left:auto;font-size:12px;text-decoration:none;font-weight:550}
+#hint #quickPrivacy:focus-visible,#hint #quickPrivacy:hover{text-decoration:underline}
+#inner .privacyNote{color:#1c304a;font-size:14px;line-height:1.7;text-align:left}
+#inner .privacyNote h3{font-size:16px;margin:17px 0 5px;line-height:1.45}
+#inner .privacyNote h4{font-size:14px;font-weight:650;margin:13px 0 2px}
+#inner .privacyNote p{margin:0;color:#465d76;font-size:14px;line-height:1.7}
+#inner .privacyNote .noticeLead{background:#eef5ff;border-radius:14px;padding:12px 15px;color:#14549d}
+#inner .privacyNote .noticeLead p{color:#284d76;margin-top:4px}
+#inner .privacyNote .noticeLead strong{font-size:16px}
+#inner .privacyNote+.dfoot{border-top:1px solid #eaf0f5;padding-top:12px}
+#inner .transferConsent{color:#4f667e;font-size:13px;margin:2px 0 6px;line-height:1.55}
+#inner .cppPaste .cppOfficial strong{display:flex;align-items:center;gap:6px;color:#164987;font-size:16px}
+#inner .cppPaste .cppOfficial{margin-bottom:10px;padding:12px 14px}
+#inner .cppPaste .cppOfficial p{margin-top:5px;font-size:14px}
+#inner .cppPaste textarea#raw{height:clamp(108px,18vh,155px);min-height:100px;margin-top:7px;font-size:16px;line-height:1.5;padding:10px 11px}
+#inner .cppPaste #pasteStatus{line-height:1.5;font-size:13px}
+#inner .cppPaste .pasteBox .field{margin-bottom:1px}
+#inner .cppPaste .cppTips{margin:6px 0 0}
+#inner .cppPaste .dfoot{display:flex;flex-wrap:nowrap;gap:8px;margin-top:14px}
+#inner .cppPaste .dfoot button{min-width:0;flex:1}
+#inner .cppPaste .dfoot .primary{flex:1.35}
+#inner .cppPaste .cppTips summary{padding:3px 0}
+#inner .cppPaste .noticeInline{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:5px 0}
+#inner .noticeInline>span{font-size:13px;color:#4e647c}
+#inner .noticeInline button{color:#155cba;font-size:13px;min-height:29px;white-space:nowrap}
+#inner #importPrivacy{overflow-wrap:anywhere;margin-bottom:12px}
+#inner #importPrivacy[hidden]{display:none}
+#inner #importPrivacy .privacyNote{padding:7px 12px 14px;border-radius:13px;border:1px solid #d6e1ee}
+#inner #importPrivacy .noticeLead{background:none;padding:3px 0 0}
+#inner #importPrivacy .privacyNote h3{margin-top:11px;font-size:15px}
+#inner .toolOptions button[data-do=privacy]{white-space:normal}
+@media(max-width:380px){#inner .toolOptions button[data-do=privacy]{font-size:13px}#inner .cppPaste .cppOfficial p{font-size:13px}}
+

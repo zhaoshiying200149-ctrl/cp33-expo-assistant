@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'none'">
+<title>逛本地图 · Excel 导入助手</title>
+<style>
+:root{--ink:#202c41;--sub:#576a83;--line:#dce4f0;--brand:#ed425f;--blue:#145cc1;--teal:#007862;color:var(--ink);font:16px/1.58 "Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:.1px;background:#f3f7fc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,p,h1,h2,h3,ol{margin:0}
+svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:780px;padding:0 22px;margin:0 auto}
+header .wrap,.brand,.local,.pickStrong,.titleRow,.btn,.split,.statRow{display:flex;align-items:center;gap:9px}
+header .wrap{height:70px;justify-content:space-between}
+.brand{font-weight:800;font-size:19px;letter-spacing:.2px}
+.brand svg{width:34px;height:34px}
+.brand span{font-size:12px;color:var(--blue);background:#eef5ff;padding:2px 7px;border-radius:6px;font-weight:700}
+.local{font-size:13px;color:var(--teal);gap:5px;font-weight:650}
+main.wrap{padding-top:38px;padding-bottom:24px}
+h1{font-size:29px;line-height:1.36;letter-spacing:-.4px}
+.sub,.notice,.foot,small{color:var(--sub)}
+.sub{margin:7px 0 23px;font-size:15px}
+h2{font-size:17px}
+.sheet{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 8px 24px rgba(32,44,65,.035)}
+.pick{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 14px;gap:10px;background:#f5f9ff;border:1.5px dashed #a0bcdf;border-radius:14px;text-align:center;cursor:pointer}
+.pick:hover,.pick.over,.pick:focus-within{border-color:#3682df;background:#ebf3ff}
+.pick strong{font-size:17px}
+.pick small{font-size:13px}
+#file{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+button,.btn,textarea{font:inherit}
+button,summary,.btn{cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #6fb0ff;outline-offset:2px}
+.btn{min-height:48px;justify-content:center;background:var(--brand);color:white;font-weight:700;border:0;border-radius:11px;padding:9px 28px;font-size:16px;gap:7px}
+.btn:hover{background:#d53652}
+.pick .btn{margin-top:4px;min-width:174px}
+.pick .big{width:51px;height:51px;color:var(--blue);margin-bottom:3px;stroke-width:1.55}
+#source.compact{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.compact .pick{padding:5px 1px;border:0;background:none;text-align:left}
+.compact .big,.compact strong,.compact small{display:none}
+.compact .pick .btn,.link{border:0;background:transparent;color:var(--blue);font-size:14px;font-weight:650;padding:5px 0;min-height:36px;margin:0;min-width:0;white-space:nowrap}
+.compact .pick .btn svg{display:none}
+#fileName{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;font-weight:650}
+.notice{font-size:13px;display:flex;gap:7px;align-items:flex-start;margin-top:15px}
+.notice svg{margin-top:2px}
+#state:not(:empty),#copied:not(:empty),#warnings:not(:empty){padding:10px 13px;border-radius:10px;margin-top:13px;background:#eef5ff;color:#19599f;font-size:14px;overflow-wrap:anywhere}
+#state.err:not(:empty),#warnings:not(:empty){background:#fff4e2;color:#84500c}
+#copied.ok:not(:empty){background:#e7f8f3;color:#076958}
+.how{margin:28px 3px 0}
+ol{list-style:none;padding:0;display:grid;gap:15px;counter-reset:item;margin-top:15px}
+li{position:relative;padding-left:39px;min-height:29px;font-size:14px;color:var(--sub)}
+li:before{content:counter(item);counter-increment:item;position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#e0ecff;color:#195bc4;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+li b{color:var(--ink);margin-right:7px;font-size:15px}
+.foot{border-top:1px solid var(--line);margin-top:26px;padding:17px 0;font-size:13px}
+.statRow{gap:0;margin:11px 0 17px;padding:14px 1px;background:#f0f6ff;border-radius:12px}
+.statRow>div{flex:1;text-align:center;font-size:13px;color:#425f84}
+.statRow>div+div{border-left:1px solid #d7e4f5}
+.statRow b{font-size:23px;color:#154d9a;line-height:1.4;display:block;font-variant-numeric:tabular-nums}
+#preview{font-size:14px;margin:0 0 12px}
+.sample{display:grid;grid-template-columns:minmax(74px,auto) minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #edf1f7}
+.sample b{font-size:15px;color:#bc2440;overflow-wrap:anywhere}
+.sample span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sample em{font-style:normal;color:var(--sub);font-size:12px}
+.titleRow,.split{justify-content:space-between;margin:19px 0 8px}
+#copy{width:100%;margin-top:17px}
+#pageMeta,#pages{font-size:13px;color:var(--sub)}
+summary{font-size:14px;color:var(--blue);font-weight:650;padding-top:12px}
+textarea{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#f9fbfe;color:#233550;white-space:pre;overflow:auto;font-size:16px;resize:vertical;line-height:1.6;min-height:118px}
+#clear{color:#9e3552}
+button:disabled{opacity:.42;cursor:not-allowed}
+#errList{margin:7px 0 0;padding-left:1em}
+#errList li{padding:0;min-height:0;color:inherit}
+#errList li:before{display:none}
+@media(max-width:560px){
+.wrap{padding:0 17px}header .wrap{height:60px}.brand{font-size:17px;gap:6px}.brand svg{width:28px;height:28px}.local{font-size:12px}
+main.wrap{padding-top:24px}h1{font-size:25px}.sub{font-size:14px;margin:7px 0 17px}
+.sheet{padding:16px;border-radius:16px}.pick{padding:23px 7px}.pick strong{font-size:16px}.pick small{font-size:12px}.pick .big{width:42px;height:42px}.notice{font-size:12px}
+.how{margin:22px 2px 0}li b{display:block;margin-bottom:1px}li{padding-left:36px;font-size:13px}ol{gap:13px}.foot{font-size:12px}
+.statRow b{font-size:20px}.statRow>div{font-size:12px}.sample{gap:5px;grid-template-columns:65px minmax(0,1fr) auto}.sample b{font-size:14px}
+#fileName{font-size:13px}#source.compact{gap:10px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">
+<svg viewBox="0 0 34 34" aria-hidden="true"><path d="m3 17 9-3 10 4 9-4v13l-9 4-10-4-9 3Z" fill="#f0f6ff" stroke="#233c64"/><path d="M17 1c-5 0-9 4-9 9 0 6 6 12 9 14 3-2 9-8 9-14 0-5-4-9-9-9" fill="#1967d8" stroke="white"/><circle cx="17" cy="10.5" r="3.1" fill="white" stroke="white"/></svg>
+逛本地图<span>CP33</span></div>
+<span class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5c0 5 3 8 9 11 6-3 9-6 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>本机处理</span></div></header>
+<main class="wrap">
+<h1>Excel 导入助手</h1>
+<p class="sub">将 CPP 心愿单转成可粘贴的文字，带到小红书「逛本地图」。</p>
+<section class="sheet" aria-label="读取心愿单">
+<div id="source">
+<div id="fileName" hidden></div>
+<label class="pick" id="drop">
+<svg class="big" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 3h16l9 9v25a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z" fill="#fff"/><path d="M26 3v9h9"/><rect x="12" y="17" width="17" height="16" rx="2" fill="#ecf3ff"/><path d="M12 22h17m-17 5h17m-11-10v16"/></svg>
+<strong>选择 CPP 导出的心愿单</strong>
+<small>支持 .xlsx、.csv、.tsv，文件上限 5 MB</small>
+<span class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 5v14m0-7h18"/></svg><span id="pickText">选择文件</span></span>
+<input type="file" id="file" accept=".xlsx,.csv,.tsv" aria-label="选择心愿单文件">
+</label><button type="button" class="link" id="clear" hidden>清空</button>
+</div>
+<noscript>请保存这个 HTML 文件，用支持 JavaScript 的浏览器打开。</noscript>
+<div id="state" role="status"></div>
+<section id="result" hidden>
+<div class="statRow" role="status"><div><b id="nBooth"></b>个摊位</div><div><b id="nItem"></b>件展品</div><div><b id="nDup"></b>条重复</div><div><b id="nSkip"></b>条跳过</div></div>
+<div id="warnings"></div>
+<div class="titleRow"><h2>核对心愿单</h2><span id="pageMeta"></span></div>
+<div id="preview"></div>
+<div id="chunks" hidden><small>清单较长，已分段。每次复制一段，回到小工具确认导入。后续各段都选合并，保留已有进度。</small><div class="split"><button type="button" id="prev" class="link">上一段</button><span id="pages"></span><button type="button" id="next" class="link">下一段</button></div></div>
+<button class="btn" id="copy" type="button">复制清单</button>
+<div id="copied" role="status"></div>
+<details id="detail"><summary>查看完整文字或手动复制</summary><textarea readonly rows="5" id="data" aria-label="可粘贴的清单文字" spellcheck="false" autocomplete="off"></textarea></details>
+</section>
+<p class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg><span>离线可用。文件只在当前页面读取，不上传、不写入网站存储。复制后，清单会留在系统剪贴板中。</span></p>
+</section>
+<section class="how"><h2>怎样导入小工具？</h2><ol>
+<li><b>先在这里选文件</b>请确认参展日期和摊位号。只处理有「摊位号」列的工作表。</li>
+<li><b>核对后复制清单</b>有价格、热度或社团的会一起保留，原表留空的不会推算。</li>
+<li><b>回到「逛本地图」</b>点「导入心愿单」，用输入法粘贴，依次点「识别内容」和「确认导入」。</li>
+</ol></section>
+<footer class="foot">同好制作，免费使用，不以营利为目的。与 CPP、COMICUP 无官方关联。</footer>
+</main>
+<!--BUNDLE-->
+</body>
+</html>

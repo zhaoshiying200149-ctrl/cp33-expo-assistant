@@ -1,0 +1,130 @@
+'use strict';
+// The profile stores the original wishlist plus view preferences. trip, groups,
+// ordered, stops and map clusters are transient projections, never saved copies.
+function isPlanned(){return S.routePlanned===true}
+function isRouteView(){return isPlanned()&&S.panel==='route'}
+function normalizeWishState(){
+  S.arrival='inside';
+  S.iconStyle=S.iconStyle==='bunny'?'bunny':'simple';
+  if(!Array.isArray(S.deferred))S.deferred=[];
+  if(!Array.isArray(S.visitTrail))S.visitTrail=[];
+  S.pins ||= {};
+  if(!S.items.length)S.routePlanned=false;
+  if(!isPlanned()){S.panel='wish';S.boothsOnly=false}
+  const ids=new Set(S.items.map(w=>w.uid)),codes=new Set(S.items.map(w=>w.booth));
+  for(const field of ['manualOrder','rankBackup'])if(Array.isArray(S[field])){
+    const live=S[field].filter(id=>ids.has(id));
+    S[field]=live.length?live:null;
+  }
+  for(const code of Object.keys(S.pins))if(!codes.has(code))delete S.pins[code];
+}
+function setDisplayStops(){
+  stops=!isRouteView()||S.boothsOnly ? groups.slice() :
+    [...(start?trip:groups.filter(g=>!g.done&&g.pos)),...pending];
+}
+function unvisitItem(id){
+  const a=item(id); if(!a?.done)return;
+  a.done=false;
+  Passages.unmark(S,a.booth);
+  if(!S.deferred.includes(a.booth))S.visitTrail=S.visitTrail.filter(b=>b!==a.booth);
+  dismiss();refresh();toast(a.booth+' 已恢复为未逛')
+}
+function openTools(){
+  const tools=[
+    ['mapInfo','上传场地图','MapPlus'],
+    ...(isRouteView()&&!S.boothsOnly?[['booths','只看摊位','MapPinned']]:[]),
+    ['save',isPlanned()?'保存路线':'保存摊位图','Download'],
+    ['mobileHome','传到手机','QrCode'],['share','分享工具','Share2'],
+    ['profiles','本机备份','Save'],['offline','离线使用','MapPinned'],
+    ['manageList','管理心愿单','ListFilter'],['guide','使用帮助','CircleHelp']
+  ];
+  modal('更多','<div class="toolOptions">'+tools.map(([doIt,t,k])=>button(doIt,t,'btn',k)).join('')+'</div><p class="deviceInfo">'+esc(Profiles.status())+' · <span data-offline-label>'+esc(OfflineTools.label())+'</span>'+'</p>')
+}
+function manageWish(){
+  const action=(a,t,ico='',del=false)=>button(a,t,'btn wide'+(del?' del':''),ico);
+  modal('管理心愿单','<p>'+groups.length+' 个摊位 · '+S.items.length+' 件展品</p>'+
+    action('all','全部摊位','BookHeart')+action('must','只看必买','Star')+
+    action('todo','待定位 · '+pending.length+' 摊','MapPin')+
+    (visited.length||S.deferred.length? action('reset','重置进度','RotateCcw'):'')+
+    (S.items.length?action('clear',S.demo?'清空示例':'清空心愿单','Trash2',true):action('demo','载入示例清单','Files')))
+}
+const phoneWidth=()=>matchMedia('(max-width: 800px)').matches;
+let sortExpanded=false;
+function present(){
+  const route=isRouteView();
+  const planned=isPlanned();
+  document.documentElement.dataset.screen=route?'route':planned?'wish':'initial';
+  $('viewModes').hidden=!planned;$('asRoute').setAttribute('aria-pressed',String(route));
+  $('asWish').setAttribute('aria-pressed',String(!route));
+  $('listName').textContent=route?'逛摊顺序':'我的心愿单';
+  $('planNow').hidden=planned;
+  $('planNow').disabled=!groups.length;
+  $('imports').hidden=$('wishSearch').hidden=route;
+  $('sortTrigger').hidden=!route;
+  $('sortTrigger').innerHTML=ic('SlidersHorizontal')+esc(S.mode==='custom'&&S.autoRank?'AI 智能排序':modeNames[S.mode])+ic('ChevronDown');
+  $('sortTrigger').setAttribute('aria-expanded',sortExpanded);
+  $('sortTools').hidden=!route||!sortExpanded;
+  $('list').setAttribute('aria-label',route?'按场馆分组的逛摊顺序':'按场馆分组的心愿单');
+  const gate=entrances.find(h=>h.id===S.gate);
+  const gateTitle=gate?(Journey.ok(gate.id)?Journey.tickets[gate.id]:gate.name):'选入场口';
+  $('gateCaption').textContent=gateTitle;
+  $('chooseGate').setAttribute('aria-label','票种与入场口，'+gateTitle);
+  $('mapInfo').innerHTML=ic('Layers')+'<span>'+esc(M?M.name+(M.pages>1?' · 第 '+M.page+' 页':''):'场馆示意图')+'</span>'+(!M||M.known?'<small>仅定位到馆或片区</small>':'');
+  if(isRouteView()&&S.boothsOnly)$('mapInfo').innerHTML=button('booths','显示路线','link','Route');
+  renderList();renderRoute();Appearance.apply();draw();
+}
+function renderNext(){
+  const block=$('routebar'),first=trip[0];
+  block.parentElement.hidden=!isRouteView()||!!S.boothsOnly;
+  if(block.parentElement.hidden){block.replaceChildren();return}
+  if(!first){
+    block.innerHTML=!groups.length?'暂无待逛摊位，切换到心愿单添加。':
+      visited.length===groups.length?'<button class="exitSummary" data-do="passage"><b>已逛完 · '+Passages.hm(tripInfo.exitAt)+' 预计离场</b><span>'+esc(tripInfo.exit?.short||'查看离场安排')+' ›</span></button>':!start?button('placeStart','请在图上标记入口','btn ink','MapPin'):
+      button('todo',pending.length+' 个摊位待定位','btn','MapPin');
+    return
+  }
+  const direction=first.pos?.level==='手动'?'手动标记':Journey.hall(first);
+  const badge=first.onWay?'顺路回访':first.deferred?'回访':'下一站';
+  const name=first.items.find(w=>!w.done)?.title||'';
+  const sub=[first.slot?first.slot.arrive+' 到':'',direction, name!==first.booth?name:''].filter(Boolean).join(' · ');
+  const call=(act,label,kind,ico)=>button(act,label,'btn '+kind,ico,first.booth);
+  block.innerHTML='<button type="button" id="nextSpot" data-do="loc" data-v="'+esc(first.booth)+'"><img data-skin src="bunny/flag.svg" alt=""><span><b>'+badge+' '+esc(first.booth)+'</b><small>'+esc(sub)+'</small></span></button>'+
+    '<div class="nextActions">'+(first.deferred&&trip.length===1?call('cancelLater','取消推迟','laterBtn','Undo2'):call('later',first.deferred?'再次推迟':'稍后再逛','laterBtn',''))+call('finish','已逛完','finishBtn','Check')+'</div>'+
+    followChoice();
+}
+function startPlanning(){
+  if(!ready||isPlanned())return;
+  if(!groups.length)return;
+  if(visited.length===groups.length)return visitHistory();
+  if(!start){toggleGate(true);return}
+  if(!groups.some(g=>!g.done&&g.pos)){toast('请先点摊位号，在地图上标记位置');resetFilter('pending');return}
+  S.routePlanned=true;S.panel='route';S.boothsOnly=false;
+  dismiss();expandList(false);refresh(true,true)
+}
+function changeView(panel){
+  if(!isPlanned()||S.panel===panel)return;
+  dismiss();
+  S.panel=panel;S.boothsOnly=false;S.filter='all';
+  $('search').value='';$('list').scrollTop=0;
+  setDisplayStops();BoothView.apply();present();save()
+}
+function switchCanvasOnly(){
+  if(!isRouteView())return;
+  if($('dlg').open)close();
+  dismiss();S.boothsOnly=!S.boothsOnly;setDisplayStops();BoothView.apply();present();save()
+}
+function toggleGate(open){
+  const el=$('gatePanel');
+  $('chooseGate').setAttribute('aria-expanded',String(open));el.hidden=!open;
+  if(!open)return;
+  const dirs=['东南侧','东北侧','东侧','东侧','北侧'];
+  const option=(id,name,detail)=>{
+    const selected=id===S.gate&&!start?.booth;
+    return '<button type="button" class="gateOption" data-gate="'+esc(id)+'" aria-pressed="'+selected+'">'+
+      '<span>'+esc(name)+'</span><small>'+esc(detail)+'</small>'+(selected?ic('Check'):'')+'</button>'
+  };
+  $('gateOptions').innerHTML=entrances.map(g=>Journey.ok(g.id)?option(g.id,Journey.tickets[g.id],dirs[Number(g.id)]+'入口'):option(g.id,g.name,g.auto?'识别待核':'已标记')).join('')+
+    '<button type="button" class="gateOption ownGate" data-gate="pick">'+ic('MapPin')+'在图上选起点</button>';
+  el.querySelector('[aria-pressed=true],.gateOption')?.focus({preventScroll:true})
+}
+
