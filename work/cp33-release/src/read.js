@@ -35,6 +35,28 @@
     if(/^(?:CP|DAY|UID|ID|DID|TEL|QQ)\d+$|^D[12]$/.test(x))return '';
     return /^(?:[壹贰叁肆伍陆柒捌玖]?(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)|[壹贰叁肆伍陆柒捌玖]|CP[AB])[-·]?\d{1,5}[A-Z]?$/.test(x)?x:'';
   }
+  // CPP sometimes prints two neighboring booths in one cell, such as 壹R60壹R61.
+  function booths(value) {
+    const one=booth(value);
+    if(one)return [one];
+    let s=normal(value).replace(/\s+/g,'').replace(/[‐–—]/g,'-').replace(/^(?:摊位号|摊位|展位号|摊号):?/,'');
+    const boxed=s.match(/[【\[]([^【】\[\]]+)[】\]]$/);
+    if(boxed)s=boxed[1];
+    s=s.replace(/号$/,'');
+    const token=/^(?:[壹贰叁肆伍陆柒捌玖]?(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)|[壹贰叁肆伍陆柒捌玖]|CP[AB])[-·]?\d{1,5}[A-Z]?/;
+    const codes=[];
+    while(s){
+      s=s.replace(/^[/／、,，;；|&＆+＋~～]+/,'');
+      if(!s)break;
+      const m=s.match(token);
+      if(!m)return [];
+      const code=booth(m[0]);
+      if(!code)return [];
+      if(!codes.includes(code))codes.push(code);
+      s=s.slice(m[0].length);
+    }
+    return codes.length>1?codes:[];
+  }
   function amount(value,isHeat) {
     let s=normal(value).replace(/\s+/g,'');
     if(!isHeat)s=s.replace(/^(?:¥|RMB|CNY)/,'').replace(/(?:元|圆|RMB|CNY)$/,'');
@@ -142,7 +164,7 @@
         .replace(/((?:COMICUP|CP[A-Z]*)[ \t]*\d+)(?=[ \t]*国家会展中心|[ \t]+20\d\d[-./年]|[ \t]*\n[ \t]*(?:共|摊位号))/gi,'\n$1 ')
         .replace(/[ \t](相关推荐|猜你喜欢|热门推荐|推荐展品|其他活动|已有的展品|广告)(?=\s|$)/g,'\n$1\n')
         .replace(/([壹贰叁肆伍陆柒捌玖](?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)[-·]?[\d０-９]{1,5}[A-Za-z]?)[ \t]*(?=[【《\[])/g,'\n$1\t')
-        .replace(/[ \t]((?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:号馆)?(?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)|CP[AB])[-·]?[\d０-９]{1,5}[A-Za-z]?)(?=\s)/g,'\n$1')
+        .replace(/[ \t]((?:(?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:号馆)?(?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)|CP[AB])[-·]?[\d０-９]{1,5}[A-Za-z]?){1,4})(?=\s)/g,'\n$1')
         .replace(metadata,(all,type,a,heat,b,state,index,source)=>{
           const glue=index&&!/\s/.test(source[index-1]);
           if(!glue&&a&&b)return all;
@@ -161,18 +183,25 @@
     const heading=s=>/^(?:(?:活动|展会|场次|当前活动)(?:名称)?\s*:?\s*)?(?:COMICUP|CP[A-Z]*)\s*\d+(?=$|\s|[-·(]|心愿单|想看的展品)/.test(normal(s))&&!/[【\[]/.test(s)?eventOf(s):'';
     const keyOf=s=>{
       const token=s.split(/\s+/,1)[0];
-      return !/[【\[]/.test(token)&&booth(token);
+      if(/[【\[]/.test(token))return '';
+      return booths(token)[0]||'';
     };
+    const pendingBooth=s=>/^(?:待定|暂无|未公布|未定|暂未公布|没有摊位)(?:\s|$|\t)/.test(s);
+    const looksLikeRow=s=>{metadata.lastIndex=0;return s.includes('\t')||pendingBooth(s)||metadata.test(s)};
     const hasEvent=rows.some(heading);
     const {add,result}=collect();
-    let group='',inTable=false,recognized=false,otherTable=false,priceCol=-1,expected=0,counts=0,joinedFields=false;
+    const issues=[];
+    const note=(line,msg)=>{
+      if(issues.length<12)issues.push('第 '+line+' 行，'+msg);
+    };
+    let group='',inTable=false,recognized=false,otherTable=false,priceCol=-1,expected=0,counts=0,joinedFields=false,exhibits=0;
     function readRow(block,code) {
       // Keep tabs, including empty cells, wherever they survived copying.
       const cells=block.flatMap(s=>s.split('\t')).map(c=>c.trim().replace(/^"([\s\S]*)"$/,'$1'));
       let title,type,heat,state,original,circle,price;
       const t=cells.findIndex((v,i)=>i>=2&&types.test(v)&&i+2<cells.length&&
         (amount(cells[i+1],true)!=null||status.test(cells[i+2])));
-      if(cells.length>=5 && booth(cells[0])===code && (t>=2||status.test(cells[4])||amount(cells[3],true)!=null)) {
+      if(cells.length>=5 && booths(cells[0])[0]===code && (t>=2||status.test(cells[4])||amount(cells[3],true)!=null)) {
         // Long titles may contain embedded newlines. Only join title pieces
         // before a recognizable type followed by heat and status columns.
         const first=t<2?2:t;
@@ -228,7 +257,11 @@
       }
       const code=keyOf(line);
       if(!code){
-        if(inTable&&(line.split('\t').length>=6||/^(?:待定|暂无|未公布|未定)\s+/.test(line)))add(null);
+        if(inTable||recognized||looksLikeRow(line)||pendingBooth(line)){
+          add(null);
+          const raw=(line.split('\t')[0]||line).trim().slice(0,24);
+          note(i+1,(pendingBooth(line)?'摊位号待定':'摊位号无法识别')+(raw?' · '+raw:''));
+        }
         continue
       }
       const block=[line];
@@ -237,17 +270,30 @@
       while(block.length<(priceCol>=0?8:7)&&i+1<rows.length){
         const next=rows[i+1];
         if(keyOf(next)||heading(next)||field(next.split(/\s+/,1)[0])==='booth'||/^共\s*\d+\s*件/.test(next))break;
+        if(pendingBooth(next)||(!keyOf(next)&&looksLikeRow(next)))break;
         if(/^(?:相关推荐|猜你喜欢|热门推荐|推荐展品|其他活动|已有的展品|广告)$/.test(next))break;
         if(block.some(s=>s.split('\t').length>=7))break;
         if(block.length>=3&&types.test(block[2])&&block[2].split(/\s+/).length>=3)break;
         block.push(next);i++;
       }
-      const data=readRow(block,code);
-      if(data){recognized=true;add(data)}
-      else if(inTable)add(null);
+      let data=readRow(block,code);
+      if(!data&&(inTable||recognized)){
+        const title=block.join(' ').replace(/^\S+\s*/,'').trim();
+        if(title)data=parseLines([],{booth:code,title:title.slice(0,240)},group);
+        else data=parseLines([],{booth:code,title:code},group);
+      }
+      if(data){
+        recognized=true;exhibits++;
+        const token=block[0].split('\t')[0].trim().split(/\s+/,1)[0];
+        const codes=booths(token);
+        for(const one of codes.length?codes:[code])add({...data,item:{...data.item,booth:one}});
+      }else{
+        add(null);
+        note(i+1,'未识别到完整展品 · '+(block[0]||'').slice(0,40));
+      }
     }
     if(!recognized)return otherTable?{...result(),table:true,otherOnly:true}:null;
-    return {...result(),table:true,expected:counts===1?expected:0,joinedFields};
+    return {...result(),table:true,expected:counts===1?expected:0,joinedFields,issues,exhibits};
   }
   // A mobile card can have its label, title and event on the same line.
   // Use the event + booth as an anchor. Do not split at "CP33" in a title.
@@ -438,5 +484,5 @@
     if(official)readCPP(official);else scan(doc.body||doc.documentElement);
     return result();
   }
-  root.CPPReader=Object.freeze({read,fromText,fromTable,parseLines,booth,amount,clipboardText});
+  root.CPPReader=Object.freeze({read,fromText,fromTable,parseLines,booth,booths,amount,clipboardText});
 })(globalThis);

@@ -61,7 +61,7 @@ function convert(file){
    return own(file)+'\n'+cut(from(s,'// SHARED_CPP_FLOW'),'// WEB_READ_START','// WEB_READ_END').replace("filename?button('import','重选文件'):","")
  case 'cpp-assistant.js':return from(s,'function importKey(a)');
  case 'read.js':
-   return until(s,'  const tag=n=>')+'\nroot.CPPReader=Object.freeze({fromText,fromTable,parseLines,booth,amount,clipboardText});})(window);';
+   return until(s,'  const tag=n=>')+'\nroot.CPPReader=Object.freeze({fromText,fromTable,parseLines,booth,booths,amount,clipboardText});})(window);';
  case 'importer.js':
    return until(s,'  // Decode only the visible sheets').replace('文件损坏或格式不受支持，请从 CPP 重新导出 .xlsx。','表格格式有误，请重新复制。')+'\nroot.CPImport=Object.freeze({paste});})(window);';
  case 'export-map.js':
