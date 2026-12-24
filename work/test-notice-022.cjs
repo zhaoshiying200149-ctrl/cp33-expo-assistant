@@ -73,7 +73,8 @@ async function check(browser, mini, blocked) {
     async function notice() {
       await el('#dlg .noticeConfirm').waitFor();
       const copy = await el('#dlg').innerText();
-      for (const text of ['免责声明', '不保证能排上队', '我知道了']) assert(copy.includes(text), text);
+      for (const text of ['免责声明', '不保证能排上队', '禁止商用', '事先书面授权', '本工具或其代码', '广告变现', '我知道了']) assert(copy.includes(text), text);
+      assert.equal(await el('#dlg .routeTerms strong').innerText(), '禁止商用');
       assert.doesNotMatch(copy, /铁狼/);
       assert(await el('#dlg').evaluate(n => n.scrollWidth <= n.clientWidth + 1), 'Dialog overflow');
     }

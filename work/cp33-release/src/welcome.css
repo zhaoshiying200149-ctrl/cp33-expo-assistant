@@ -32,6 +32,8 @@ html.welcome .sidehead #imports:hover{background:#1157bb}
 #inner .routeCaution{margin:12px 0;padding:12px 14px;background:#edf5ff;border-radius:14px}
 #inner .routeCaution strong{display:flex;align-items:center;gap:7px;line-height:1.5;font-size:15px;color:#1458ac}
 #inner .routeCaution p{color:#2e5078;margin:5px 0 0}
+#inner .routeTerms{margin-top:12px}
+#inner .routeTerms strong{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:#fff0da;color:#894309;font-size:14px}
 #inner .routeNotice .routeSign{margin-top:12px;color:#294462}
 #inner .dfoot .noticeConfirm{width:100%;min-height:46px;border-radius:13px;background:#1666d8;border-color:#1666d8;color:white;font-size:16px}
 #inner .dfoot .noticeConfirm:hover{background:#1157bb}
@@ -46,7 +48,8 @@ html.welcome .sidehead #imports:hover{background:#1157bb}
   #dlg:has(.routeNoticeFull) .dhead{margin-bottom:6px}
   #inner .routeNoticeFull{display:grid;grid-template-columns:1.06fr 1fr;column-gap:22px}
   #inner .routeNoticeFull .routeCaution{grid-area:2/1;margin:8px 0 0}
-  #inner .routeNoticeFull .routeSign{grid-area:2/2;align-self:start}
+  #inner .routeNoticeFull .routeTerms{grid-area:2/2;align-self:start;margin-top:8px}
+  #inner .routeNoticeFull .routeSign{margin-top:6px}
   #inner .routeNoticeFull+.dfoot{margin-top:10px}
   #inner .routeNoticeFull+.dfoot .noticeConfirm{min-height:42px}
 }

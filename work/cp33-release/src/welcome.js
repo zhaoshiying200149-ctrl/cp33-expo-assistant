@@ -6,7 +6,8 @@ function routeDisclaimer(standalone=false){
     '<div class="routeCaution"><strong>'+ic('MapPinned')+'地图和路线建议仅供参考</strong>'+
     '<p>本工具不保证能排上队或买到心仪的本子。请以主办方和摊主的现场安排为准。</p></div>'+
     '<p>如因现场限流、截队、售罄等情况未能排上队、错过摊位或没买到本子，作者不承担相应责任。</p>'+
-    '<p class="routeSign">感谢理解，祝大家逛展顺利！</p></section>';
+    '<div class="routeTerms"><p><strong>禁止商用</strong>本工具供个人免费使用。未经权利人事先书面授权，不得将本工具或其代码用于转售、换皮牟利、广告变现等商业用途。</p>'+
+    '<p class="routeSign">感谢理解，祝大家逛展顺利！</p></div></section>';
 }
 
 function showDisclaimer(){

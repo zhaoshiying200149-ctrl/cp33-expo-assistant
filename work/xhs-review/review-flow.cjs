@@ -40,7 +40,7 @@ async function run(b,width,height,old=false){
   assert(!/展品库|账号同步|openLibrary|catalog-data/.test(await p.content()));
   const checkNotice=async()=>{
    const notice=await L('#dlg .privacyNote').innerText();
-   for(const keyword of ['非营利声明','免责声明','不保证能排上队','作者不承担相应责任','隐私说明','官方合作','站内私信','清除本机数据','手机号','本机处理','不会自动读取剪贴板'])assert(notice.includes(keyword));
+   for(const keyword of ['非营利声明','免责声明','不保证能排上队','作者不承担相应责任','禁止商用','隐私说明','官方合作','站内私信','清除本机数据','手机号','本机处理','不会自动读取剪贴板'])assert(notice.includes(keyword));
    assert(await L('#dlg').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
   };
   await L('#dlg .noticeConfirm').waitFor();
