@@ -77,9 +77,15 @@ jobs:
           fi
           short="${GITHUB_SHA:0:7}"
           tag="cp33-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT-$short"
+          title="逛本地图 · 第 $GITHUB_RUN_NUMBER 次构建 · $short"
+          version=$(gh api "repos/$GITHUB_REPOSITORY/tags?per_page=100" | jq -r --arg sha "$GITHUB_SHA" 'first(.[] | select(.commit.sha == $sha) | .name | select(test("^V[0-9]+[.][0-9]+[.][0-9]+$"))) // empty')
+          if [[ -n "$version" ]] && ! gh release view "$version" --repo "$GITHUB_REPOSITORY" &>/dev/null; then
+            tag="$version"
+            title="逛本地图 · $version"
+          fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "逛本地图 · 第 $GITHUB_RUN_NUMBER 次构建 · $short" \
-            --notes "提交 $short 已通过测试。腾讯云请下载 CP33-CloudBase.zip，小红书送审请下载 CP33-XHS-Review.zip。请保留 ZIP 原样上传。此版本仅提供下载，尚未部署。" \
+            --title "$title" \
+            --notes "提交 $short 已通过测试。腾讯云网页版请下载 CP33-CloudBase.zip，小红书小工具请下载 CP33-XHS-Review.zip。源码见下方 Source code。此构建仅发布到 GitHub，不会改动线上服务。" \
             CP33-CloudBase.zip CP33-XHS.zip CP33-XHS-Review.zip \
             CP33-Offline.html CP33-Excel.html SHA256SUMS.txt
           echo "[查看下载包]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

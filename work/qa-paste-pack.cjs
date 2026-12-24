@@ -33,15 +33,21 @@ async function check(browser,isTool,width){
  const open=async()=>{await click('#imports');if(!isTool)await act('paste');await L('#raw').waitFor()};
  const paste=async s=>{await L('#raw').fill(s);await act('parse')};
  const commit=async()=>{await act('confirm');await L('#dlg').waitFor({state:'hidden'})};
- await p.goto('https://cpp-offline.test/');await L('#list .treeEntry').waitFor();
+ await p.goto('https://cpp-offline.test/');await L('#welcomeTip').waitFor();
+ assert.equal(await list(),0);assert(!await L('#planNow').isVisible());
+ const noTiming=async()=>assert.equal(await p.locator('#timeChip:visible,.stopTime:visible,[data-do=passage]:visible').count(),0);
+ await noTiming();
  stage='invalid';await open();if(isTool)assert(!await L('#clipRead').count());await p.waitForTimeout(175);await shot('blank');await paste('https://www.example.com/');assert((await L('#pasteStatus').textContent()).includes('链接'));
  stage='tsv';const block='作品名\t摊位号\t社团名称\tCPP热度\t单价\n第一件\t壹B82\t甲\t120\t40\n第二件\t壹B82\t甲\t130\t50\n第三件\t贰W36\t乙\t650\t25\n第四件\t壹D34\t丙\t\t\n第一件\t壹B82\t甲\t120\t40\n缺少摊号\t\t无\t60\t90';
- await paste(block);await L('.cppStats').waitFor();assert((await L('.cppStats').innerText()).includes('4 件展品 · 3 个摊位'));assert((await L('.cppStats').innerText()).includes('去重 1 条'));await click('.cppNotice summary');assert((await L('.cppNotice').innerText()).includes('第 7 行'));await shot('review');
+ await paste(block);await L('.cppStats').waitFor();assert((await L('.cppStats').innerText()).includes('4 件展品 · 3 个摊位'));assert((await L('.cppStats').innerText()).includes('去重 1 条'));assert((await L('.cppNotice').innerText()).includes('第 7 行'));await shot('review');
  stage='back';await click('#backPaste');assert.equal(await L('#raw').inputValue(),block);await act('parse');await commit();assert.equal(await list(),3);assert.equal(await p.locator('#list .rowtitle').count(),4);
- stage='progress';await click('#planNow');await L('#nextSpot').waitFor();stage='timing';await click('#timeChip');await L('#passTime').fill('14:48');await L('#passPace').fill('10');await L('#walkPace').fill('4');await click('#addBreak');await L('.dpRest input[type=time]').fill('15:00');await L('#rest0').fill('13');await L('.dpSlot[data-booth=壹D34] input').fill('31');await L('#exitPick').selectOption('north');await L('#passPace').blur();await p.waitForTimeout(260);await shot('timing');await L('#dayStops').scrollIntoViewIfNeeded();await p.waitForTimeout(350);await shot('slots');await click('#applyDay');await p.waitForTimeout(350);await shot('route');const visited=await L('#nextSpot').getAttribute('data-v');await click('#routebar [data-do=finish]');await click('#asWish');await open();await paste(block);assert((await L('#cppMerge').innerText()).includes('新增 0 件'));await commit();assert.equal(await L('#list .treeEntry[data-booth="'+visited+'"] .treeStatus').textContent(),'已逛');
+ stage='progress';await click('#planNow');await L('#nextSpot').waitFor();await noTiming();await shot('route');
+ const visited=await L('#nextSpot').getAttribute('data-v');await click('#routebar [data-do=finish]');await click('#asWish');await open();await paste(block);assert((await L('#cppMerge').innerText()).includes('新增 0 件'));await commit();assert.equal(await L('#list .treeEntry[data-booth="'+visited+'"] .treeStatus').textContent(),'已逛');
  stage='short';await open();await paste('壹B82 第一件\n捌A24 新作品 2026\n未知作品\n捌A24 第二件');assert((await L('#cppMerge').innerText()).includes('新增 2 件'));assert((await L('.cppNotice').innerText()).includes('跳过 1 条'));assert(!(await L('.preview').innerText()).includes('热度 2,026'));await commit();
  stage='storage';await p.waitForTimeout(430);await p.reload();await L('#list .treeEntry').waitFor();assert.equal(await list(),4);assert.equal(await L('#list .treeEntry[data-booth="'+visited+'"] .treeStatus').textContent(),'已逛');
- stage='checkTiming';await click('#asRoute');await click('#timeChip');assert.equal(await L('#passTime').inputValue(),'14:48');assert.equal(await L('#exitPick').inputValue(),'north');assert.equal(await L('#rest0').inputValue(),'13');await click('#passBack');await click('#asWish');stage='official';seenPrivate=true;
+ stage='routeAfterReload';await click('#asRoute');await L('#nextSpot').waitFor();
+ await noTiming();assert.notEqual(await L('#nextSpot').getAttribute('data-v'),visited);
+ await click('#asWish');stage='official';seenPrivate=true;
  const officialText=await p.evaluate(({rawSheet,shared})=>{
    const parser=new DOMParser(),sheet=parser.parseFromString(rawSheet,'application/xml'),strings=shared?[...parser.parseFromString(shared,'application/xml').getElementsByTagName('si')].map(s=>s.textContent):[];
    const quote=s=>/["\t\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;

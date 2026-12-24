@@ -45,7 +45,7 @@ function offlinePocket(){
  if(!allowPocketRoute())return webPocket();
  if(!ready||!S.items.length)return;
  const current=typeof activeOrigin==='function'?activeOrigin():null;
- const value=pocketText(journey(),start,trip,groups,S.demo?'CP33 示例':S.event,modeTitle(),current,Passages.summary(tripInfo));
+ const value=pocketText(journey(),start,trip,groups,S.event,modeTitle(),current);
  const small=new TextEncoder().encode(value).length<=1100;
  const code=small?personalQr(value,true):null;
  modal('把路线带到手机',`<div class="pocket">
@@ -54,7 +54,7 @@ function offlinePocket(){
    ${code?code.view:''}
    <div class="pocketButtons">${trip.length?button('png','保存路线图','btn ink','Download'):''}${code?button('saveOfflineQr','保存离线文字码','btn','QrCode'):button('txt','下载完整清单','btn','FileDown')}</div>
    <p class="pocketHelp">${trip.length?'相机不识别文字码时，把路线图发到手机，存进相册。':'没有待走的路线，可先检查起点、摊位定位和已逛进度。'}${trip.length&&S.items.length>36?'多页图片请逐张保存，也可下载完整清单。':''}</p>
-   <p class="pocketPrivacy">${S.demo?'这是示例路线。':'含私人心愿单，请勿公开转发。'}离线内容不会自动更新。</p>
+   <p class="pocketPrivacy">含私人心愿单，请勿公开转发。离线内容不会自动更新。</p>
    ${code?button('txt','下载完整清单 TXT','link pocketLoad','FileDown'):''}
    ${button('loadPocket','打开清单文件','link pocketLoad','FileUp')}
    </div>`);
@@ -74,7 +74,7 @@ function webPocket(){
  }
  const pack=MobilePack.pack(S,M);
  const link=MobilePack.encode(pack,publicHome()),png=link?personalQr(link):null;
- const note=M?'<p>上传的场地图与图上标记不会传送，手机会使用内置示意图，请重新核对位置。</p>':'';
+ const note=M?'<p>旧底图与图上标记不会传送，手机会使用内置示意图，请重新核对位置。</p>':'';
  modal('把清单带到手机',`<div class="pocket">${allowPocketRoute()?pocketTabs(false):''}
    <div class="pocketHead">${ic('BookHeart')}<strong>${S.items.length} 件 · ${groups.length} 摊${pack.later?.length?' · '+pack.later.length+' 摊稍后再逛':''}</strong><span>${esc(modeTitle())}</span></div>
    ${png?png.view+'<p class="center">扫码打开本站，核对清单后确认导入。</p>':'<h3>清单较长，请使用清单文件</h3><p>把下方文件发到自己的手机，在「本机备份」中选择「导入备份」。</p>'}
@@ -107,7 +107,7 @@ function receivePocket(pack){
    <div class="pocketHead">${ic('BookHeart')}<strong>${next.items.length} 件 · ${count} 摊${later.size?' · '+later.size+' 摊稍后再逛':''}</strong><span>${sort}</span></div>
    <p class="pocketRoute">${esc(next.event)} · ${lastVisit?'上次逛到 '+esc(lastVisit):esc(target)}</p>
    <div class="preview">${rows.slice(0,40).map(a=>'<div><strong>'+esc(a.booth)+'</strong>'+esc(a.title)+(a.done?' · 已逛':later.has(a.booth)?' · 稍后再逛':'')+'</div>').join('')}${rows.length>40?'<div>仅预览前 40 件，确认后导入全部。</div>':''}</div>
-   ${pack.external?'<p>原设备使用上传的地图，这里只接收清单和路线设置，请核对场地图。</p>':''}
+   ${pack.external?'<p>原设备使用旧底图，这里只接收清单和路线设置，请核对场地图。</p>':''}
    ${keep?`<p>本机已有${hasLocal?S.items.length+' 件展品':'自定义地图或标记'}。默认只合并新展品，保留本机顺序、进度、当前位置和地图。</p><label class="boxline pocketCheck"><input type="checkbox" id="takePocket">改用这份清单、进度和路线，替换本机清单、地图与标记</label>`:'<p>确认后在本浏览器保存清单、逛展进度和路线设置。</p>'}
    <p class="pocketHelp">这是转移时的内容，未连接 CPP 账号。请只接收自己生成的清单。</p>
    ${end(button('close','取消'),button('acceptPocket',keep?'合并新展品':'确认导入','btn primary','Check'))}

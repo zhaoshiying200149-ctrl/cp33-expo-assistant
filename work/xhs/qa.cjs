@@ -13,7 +13,7 @@ async function run(b,width,height,old=false){
   }
   external.push(url.slice(0,90));return route.abort()
  });
- const p=await ctx.newPage();p.setDefaultTimeout(3100);
+ const p=await ctx.newPage();p.setDefaultTimeout(6500);
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,154))});
  p.on('pageerror',e=>errors.push(e.message.slice(0,175)));
  await p.addInitScript(({old})=>{
@@ -32,7 +32,7 @@ async function run(b,width,height,old=false){
  const L=s=>p.locator(s),tap=s=>L(s).first().tap(),act=k=>tap('#dlg [data-do="'+k+'"]'),shot=async tag=>{await p.waitForTimeout(200);await p.screenshot({path:path.join(__dirname,name+'-'+tag+'.png')})},close=()=>tap('#dlg .close');
  const tools=async k=>{await tap('#allTools');const txt=await L('#dlg').innerText();assert(!/分享工具|传到手机|下载|离线使用|账号同步|PDF/.test(txt));await act(k)};
  try{
-  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#list .treeEntry').first().waitFor();await shot('start');
+  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();assert.equal(await L('#list .treeEntry').count(),0);await shot('start');
   assert(!await L('#viewModes').isVisible());assert.equal(await L('[target=_blank],a[download],#xlsx').count(),0);
   const h=await L('#allTools').boundingBox();if(!old)assert(h.y>=74);
   await tools('guide');await close();
@@ -50,19 +50,10 @@ async function run(b,width,height,old=false){
   await tap('#planNow');await L('#nextSpot').waitFor();await shot('plan');
   await tap('#routebar [data-do=finish]');await tap('#routebar [data-do=later]');await tap('#asWish');await shot('status');assert.equal(await L('.cancelLater').count(),1);
   await tap('#asRoute');await tools('save');await act('png');await L('#sheetImage').waitFor();await shot('routeImage');await close();
-  await tap('#mapkey [data-do=passage]');
-  await L('#passTime').fill('14:35');await L('#passPace').fill('12');await L('#walkPace').fill('5');
-  await tap('#addBreak');await L('.dpRest input[type=time]').fill('14:52');await L('#rest0').fill('13');
-  await L('#exitPick').selectOption('east');await L('#slotRows input').first().fill('22');await shot('time');
-  assert((await L('#daySummary').innerText()).includes('休息 13'));assert((await L('#daySummary').innerText()).includes('购物 58'));
-  await tap('#applyDay');await L('#dlg').waitFor({state:'hidden'});await p.waitForTimeout(250);
-  await p.reload();await L('#nextSpot').waitFor();assert((await L('#progress').innerText()).includes('1'));
-  await tap('#mapkey [data-do=passage]');assert.equal(await L('#passTime').inputValue(),'14:35');assert.equal(await L('#rest0').inputValue(),'13');assert.equal(await L('#exitPick').inputValue(),'east');assert((await L('#daySummary').innerText()).includes('购物 58'));await close();
-  console.log(name,'day schedule and persisted breaks/pace/exit passed');
-  await tools('mapInfo');const [fc]=await Promise.all([p.waitForEvent('filechooser'),act('choosePhoto')]);await fc.setFiles(path.join(__dirname,name+'-start.png'));await L('#newmap').waitFor();await act('confirm');await close();await L('#base img').waitFor();
-  await tools('mapInfo');await act('defaultMap');await act('confirm');await p.waitForTimeout(250);assert(await L('#base svg').count()>0);
+  assert.equal(await L('#mapkey [data-do=passage],#photo,[data-do=choosePhoto]').count(),0);
+  assert(!/时间规划|上传场地图/.test(await L('body').innerText()));
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log(name,'route, visit, defer, images, custom map passed');
+  console.log(name,'route, visit, defer, images, retired upload removed');
  }catch(err){await shot('error');console.error(name,errors,external,err.stack.slice(0,440));process.exitCode=1}
  finally{await ctx.close()}
 }

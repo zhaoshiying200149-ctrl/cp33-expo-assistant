@@ -33,5 +33,31 @@
   probe.append(document.createElement('i'),document.createElement('i'));document.body.appendChild(probe);
   document.documentElement.classList.toggle('needFlexSpace',probe.scrollHeight!==1);
   probe.remove();
+  // Older WebKit has no modal dialog implementation. The full map can
+  // remain underneath the wish editor, so restore focus to the right layer.
+  for(const dialog of document.querySelectorAll('dialog')){
+    if(typeof dialog.showModal==='function'&&typeof dialog.close==='function')continue;
+    const shade=document.createElement('div');
+    shade.className='miniShade';shade.hidden=true;dialog.before(shade);
+    if(dialog.id==='bigMap')shade.style.zIndex='79';
+    dialog.classList.add('miniDialog');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
+    Object.defineProperty(dialog,'open',{configurable:true,get(){return this.hasAttribute('open')}});
+    let previous=null;
+    dialog.showModal=function(){
+      if(this.open)return;
+      previous=document.activeElement;
+      this.setAttribute('open','');shade.hidden=false;
+      const button=this.querySelector('[autofocus],.close');
+      if(button)button.focus();
+    };
+    dialog.close=function(){
+      if(!this.open)return;
+      this.removeAttribute('open');shade.hidden=true;
+      if(previous&&previous.isConnected)previous.focus();
+      this.dispatchEvent(new Event('close'));
+    };
+    shade.onclick=()=>{const btn=dialog.querySelector('.close,#exitMap');if(btn)btn.click()};
+    dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();shade.click()}});
+  }
 })();
 

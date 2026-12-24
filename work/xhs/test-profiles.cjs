@@ -53,7 +53,7 @@ async function main(){
     await P.save(a,{src:'data:image/jpeg;base64,QUE=',w:1,h:1},true);
     assert(!P.persistence().mapSaved);assert(P.persistence().saved);
     const noImage=await P.open();assert.equal(noImage.map,null);assert.equal(noImage.state.mapId,'');assert.equal(Object.keys(noImage.state.pins).length,0);
-    await P.clearLocal();assert.equal(storage.size,0);assert.equal(g.S.demo,true);
+    await P.clearLocal();assert.equal(storage.size,0);assert.equal(g.S.demo,false);assert.equal(g.S.items.length,0);
     console.log('9.46 platform, async SDK, ordered saves, text backup, restore, old-map fallback and selective clear OK')
   }
   {

@@ -101,9 +101,9 @@ const ExportMap=(()=>{
     const notes=route&&!route.shortcut?Journey.notes(route,start):[];
     const origin=from&&(from.booth?'从 '+from.booth+' 出发':from.name);
     const caption=only?'摊位分布':modeTitle()+'  ·  '+origin;
-    const poster=S.demo?'示例清单':S.event||'COMICUP 33';
+    const poster=S.event||'COMICUP 33';
     const label=only?'摊位图':'路线图';
-    const summary=only?'':Passages.summary(info);
+    const summary=only?'':'待逛 '+trip.length+' 摊'+(trip.length?'  ·  下一站 '+trip[0].booth:'');
     let source=M?.src;
     if(!M){
       // Zone text at the centre of a marked block would sit under the badge.
@@ -215,7 +215,7 @@ const ExportMap=(()=>{
       text((order?'第 '+order+' 站 · ':'')+detail,xx+99,yy+72,24,muted,col-106,550);
       const max=w-col-20;
       text(a.title,xx+col,yy+30,33,navy,max,660);
-      const labels=[!only&&g.slot?g.slot.arrive+'–'+g.slot.end:'',a.must?'必买':'',a.urgent?'限量':'',a.price!=null?'¥'+format(a.price):'',
+      const labels=[a.must?'必买':'',a.urgent?'限量':'',a.price!=null?'¥'+format(a.price):'',
         !only&&g.deferred?'回访':'',!only&&g.passageNote||'',a.circle||'',a.heat!=null?'热度 '+a.heat:''];
       text(labels.filter(Boolean).join(' · '),xx+col,yy+72,26,a.must?rose:muted,max,500)
     });

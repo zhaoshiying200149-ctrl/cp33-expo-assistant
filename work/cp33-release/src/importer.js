@@ -49,53 +49,93 @@
     if (!s || s.length>48 || !/\d/.test(s) || /[<>{}=#%\u0000-\u001f]/.test(s) || /^(?:待定|未定|暂无|无摊位|没有摊位|待公布)/.test(s)) return '';
     return s;
   }
+  function pendingBooth(v) {
+    return /^(?:待定|未定|暂无|无摊位|没有摊位|待公布|未公布|暂未公布)/.test(text(v));
+  }
+  function boothCodes(raw,clipboard=false) {
+    if(root.CPPReader?.booths)return root.CPPReader.booths(raw);
+    const one=clipboard?root.CPPReader?.booth(raw):booth(raw);
+    return one?[one]:[];
+  }
+  const eventName=v=>text(v).normalize('NFKC').slice(0,250).match(/^(?:(?:活动|展会|场次|当前活动)(?:名称)?\s*:?\s*)?((?:COMICUP|CP(?:GZ?|TF?|SP|PLUS)?)\s*\d+)(?=$|\s|[-·(]|心愿单|想看的展品)/i)?.[1].toUpperCase().replace(/\s+/g,' ')||'';
+  function eventDay(v) {
+    const date=text(v).normalize('NFKC').match(/(?:^|[\s)])(20\d\d)[-./年](\d{1,2})[-./月](\d{1,2})日?(?=\s|$)/);
+    if(!date)return '';
+    const day=new Date(Date.UTC(+date[1],date[2]-1,+date[3]));
+    return day.getUTCMonth()===date[2]-1&&day.getUTCDate()===+date[3]?day.toISOString().slice(0,10):'';
+  }
   function collect(clipboard=false) {
-    let skipped=0,duplicates=0,found=false;
-    const events=new Set(),unique=new Map(),issues=[],days=new Set();
-    const eventName=v=>text(v).slice(0,250).match(/(?:COMICUP\s*\d+|CP[A-Z]{0,4}\s*\d+)(?:[-\s]*第?[一二三四五六七八九十0-9]+期|\s*D[1-9])?/i)?.[0].toUpperCase().replace(/\s+/g,' ')||'';
+    let skipped=0,duplicates=0,found=false,exhibits=0,other=false,expected=0,counts=0;
+    const events=new Set(),unique=new Map(),issues=[],days=new Set(),jointGroups=[];
+    const foreign=v=>v&&!/^(?:COMICUP|CP)\s*33$/.test(v);
     return {
-      sheet(rows,name='') {
-        let keys=null, event=eventName(name);
+      sheet(rows,name='',preset=null) {
+        let keys=preset,event=eventName(name),groupDay=eventDay(name);
+        if(keys)found=true;
         for(const [i,row] of rows.entries()) {
-          if(!row.some(v=>text(v))) continue;
-          if(!keys) {
+          if(!row.some(v=>text(v)))continue;
+          const first=text(row[0]);
+          // Event headers can recur after a header or between two data rows.
+          // Never interpret a title in an ordinary row as a section header.
+          const heading=eventName(first);
+          if(heading&&(!keys||!text(row[keys.booth])||keys.booth===0)){
+            event=heading;groupDay=eventDay(row.map(text).join(' '));
+            if(foreign(event))other=true;
+            continue;
+          }
+          const count=first.match(/^共\s*([\d,]+)\s*件展品/);
+          if(count){
+            if(!foreign(event)){expected=Number(count[1].replace(/,/g,''));counts++}
+            continue;
+          }
+          if(!keys||names.booth.includes(header(row[keys.booth]))){
             const candidate=layout(row);
-            if(candidate.booth===undefined) {
-              const label=row.map(text).join(' ').slice(0,250);
-              event=eventName(label)||event;
-              continue;
-            }
-            found=true; keys=candidate;if (event) events.add(event);continue;
+            if(candidate.booth!==undefined){found=true;keys=candidate}
+            continue;
           }
           const get=(key,limit=240)=>text(row[keys[key]]).slice(0,limit);
-          const raw=get('booth',100),code=clipboard?root.CPPReader.booth(raw):booth(raw);
-          if(!code||/^(?:CP|DAY|ID|UID)\d+$/.test(code)||/^\d{8,}$/.test(code)) {
-            if(!names.booth.includes(header(raw)) && !/^(总计|合计|小计|共\s*\d+\s*件)/.test(text(row[0]))) {
+          const rowEvent=eventName(get('event'))||event;
+          if(foreign(rowEvent)){other=true;continue}
+          const raw=get('booth',100);
+          const codes=boothCodes(raw,clipboard).filter(code=>code&&!/^(?:CP|DAY|ID|UID)\d+$/.test(code)&&!/^\d{8,}$/.test(code));
+          if(!codes.length) {
+            if(!names.booth.includes(header(raw)) && !/^(总计|合计|小计|共\s*\d+\s*件)/.test(text(row[0]||raw))) {
               skipped++;
-              if(issues.length<12)issues.push((name?name.slice(0,40)+' · ':'')+'第 '+(row.lineNumber||i+1)+' 行，'+(raw?'摊位号无法识别':'缺少摊位号')+(get('title')?' · '+get('title',40):''));
+              const reason=!raw?'缺少摊位号':pendingBooth(raw)?'摊位号待定':'摊位号无法识别';
+              if(issues.length<12)issues.push((name?name.slice(0,40)+' · ':'')+'第 '+(row.lineNumber||i+1)+' 行，'+reason+(raw?' · '+raw:'')+(get('title')?' · '+get('title',40):''));
             }
             continue;
           }
-          const rowEvent=eventName(get('event')),day=get('day',25);
+          const date=get('day',25);
+          const day=/^20\d\d[-./年]/.test(date)?eventDay(date):date||eventDay(get('event'))||groupDay;
           if(rowEvent)events.add(rowEvent);
           if(day&&!/^\d{5}(?:\.\d+)?$/.test(day))days.add(day);
           const title=get('title'),circle=get('circle',150);
-          const item={booth:code,title:title||circle||code,heat:number(get('heat')),circle,status:get('status',60),original:get('original',120),type:get('type',60),price:number(get('price'),true)};
-          const id=JSON.stringify([code,norm(title),norm(circle)]);
-          if (unique.has(id)) {
-            const prev=unique.get(id);
-            if(item.heat!==null&&(prev.heat===null||item.heat>prev.heat))prev.heat=item.heat;
-            if(prev.price===null)prev.price=item.price;
-            duplicates++;skipped++;continue;
+          const firstIndex=unique.size;
+          for(const code of codes){
+            const item={booth:code,title:title||circle||code,heat:number(get('heat')),circle,status:get('status',60),original:get('original',120),type:get('type',60),price:number(get('price'),true)};
+            const id=JSON.stringify([code,norm(title),norm(circle)]);
+            if (unique.has(id)) {
+              const prev=unique.get(id);
+              if(item.heat!==null&&(prev.heat===null||item.heat>prev.heat))prev.heat=item.heat;
+              if(prev.price===null)prev.price=item.price;
+              duplicates++;skipped++;continue;
+            }
+            unique.set(id,item);
+            if(unique.size>MAXITEMS)fail('一次最多导入 2,000 项，请拆分清单后再试。');
           }
-          unique.set(id,item);
-          if(unique.size>MAXITEMS)fail('一次最多导入 2,000 项，请拆分清单后再试。');
+          if(unique.size>firstIndex)exhibits++;
+          if(unique.size-firstIndex>1)jointGroups.push(Array.from({length:unique.size-firstIndex},(_,n)=>firstIndex+n));
         }
       },
+      state() {
+        return {items:Array.from(unique.values()),event:[...events].slice(0,8).join('、'),skipped,duplicates,issues,days:[...days].slice(0,5),exhibits,jointGroups,found,otherOnly:other&&!unique.size,expected:counts===1?expected:0};
+      },
       result() {
+        if(other&&!unique.size)fail('请在 CPP 选择 COMICUP 33 后重新导出。');
         if(!found)fail('没找到「摊位号」列，请上传 CPP 导出的心愿单，或把对应列命名为「摊位号」。');
-        if(!unique.size)fail('没有找到有效摊位号，请确认表格中已有公布的摊位号。');
-        return {items:Array.from(unique.values()),event:[...events].slice(0,8).join('、'),skipped,duplicates,issues,days:[...days].slice(0,5)};
+        if(!unique.size)fail('没有找到有效摊位号，请确认表格中已有公布的摊位号。 '+issues.slice(0,3).join('；'));
+        return this.state();
       }
     };
   }
@@ -156,6 +196,9 @@
       }
     }
     let rows;
+    // A full tab-separated CPP row is enough to recover a missing header.
+    // Lists of booth/title pairs are handled below or by parseWishLines().
+    if(!delim&&sample.some(s=>s.split('\t').length>=7&&boothCodes(s.split('\t')[0],true).length))delim='\t';
     if(!delim){
       // Accept a simple space-separated table only when its labels and
       // boundaries are unambiguous. Rich CPP mobile tables use fromTable().
@@ -168,26 +211,34 @@
       if(headerRow<0)return null;
       const labels=sample[headerRow].trim().split(/\s+/),index=layout(labels).title;
       rows=raw.split('\n').map((line,i)=>{
-        if(i<headerRow)return [line];
+        if(i<headerRow||eventName(line)||/^共\s*[\d,]+\s*件展品/.test(line))return [line];
         const values=line.trim().split(/\s+/);
         if(values.length>labels.length)values.splice(index,values.length-labels.length+1,values.slice(index,index+values.length-labels.length+1).join(' '));
         return values
       })
     }else rows=csvRows(raw,delim);
     const headerAt=rows.findIndex(row=>layout(row).booth!==undefined);
-    if(headerAt===-1)return null;
-    const template=layout(rows[headerAt]);
-    // Some CPP mobile views give each field its own physical line.
-    // Only use that specialized reader when a full table row did not survive.
-    if(template.status!==undefined&&template.circle!==undefined&&
-       rows.slice(headerAt+1).some(row=>row.length===1&&root.CPPReader.booth(row[0]))){
+    const inferred=headerAt===-1;
+    if(inferred&&!rows.some(row=>row.length>=7&&boothCodes(row[0],true).length))return null;
+    const template=inferred?{booth:0,title:1,type:2,heat:3,status:4,original:5,circle:6,price:7}:layout(rows[headerAt]);
+    // A split booth line can end in empty tab cells. Leave intact TSV rows
+    // (including blank titles with populated metadata) to the CSV parser.
+    const splitBooth=(row,i)=>i>headerAt&&boothCodes(row[0],true).length&&
+      (row.length===1||row.slice(1).every(v=>/^[\\＼]?$/.test(text(v)))&&
+       rows[i+1]&&!boothCodes(rows[i+1][0],true).length);
+    const spaced=row=>row.length===1&&/^\S+\s+\S/.test(text(row[0]))&&
+      (boothCodes(text(row[0]).split(/\s+/,1)[0],true).length||pendingBooth(row[0]));
+    if(template.status!==undefined&&((!inferred&&rows.length===1)||template.circle!==undefined&&(rows.some(splitBooth)||rows.some(spaced)))){
       const wrapped=root.CPPReader.fromTable(raw);
-      if(wrapped?.items.length)return wrapped;
+      if(wrapped?.items.length||wrapped?.otherOnly)return wrapped;
     }
     const data=collect(true);
-    data.sheet(rows);
-    const count=raw.match(/共\s*([\d,]+)\s*件展品/);
-    return {...data.result(),table:true,expected:count?Number(count[1].replace(/,/g,'')):0}
+    // A tabbed selection may include plain-space rows copied from a phone.
+    if(template.booth===0&&template.title===1){
+      rows=rows.map(row=>spaced(row)?text(row[0]).split(/\s(.*)/s,2):row);
+    }
+    data.sheet(rows,'',inferred?template:null);
+    return {...data.state(),table:true}
   }
   // Decode only the visible sheets and shared strings. Bound declared and actual inflation separately.
   function zip(data) {

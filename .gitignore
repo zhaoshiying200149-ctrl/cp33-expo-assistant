@@ -4,6 +4,7 @@ work/output/
 work/*/dist/
 work/*/CP33.zip
 work/*/mini-*.png
+!work/preview-assets/mini-*.png
 work/xlsx-companion/*.png
 playwright-report/
 test-results/

@@ -67,64 +67,99 @@ function paste(value=''){
   if(matchMedia('(hover:hover) and (pointer:fine)').matches)box.focus()
 }
 // SHARED_CPP_FLOW
-function preview({items,event,skipped=0,duplicates=0,issues=[],days=[],cpp=false,table=false,expected=0,back=null,joinedFields=false,filename=''}){
+function preview({items,event,exhibits=0,jointGroups=[],skipped=0,duplicates=0,issues=[],days=[],cpp=false,table=false,expected=0,back=null,joinedFields=false,filename=''}){
   const normalized=items.map(mk),usable=normalized.filter(a=>valid(a.booth));
   if(!usable.length)throw Error('没有找到有效摊位号。请在 CPP 选择 CP33 并确认摊位已公布，或手动添加。');
-  const list=combinedRows([],usable);
+  let list=combinedRows([],usable);
   const invalid=skipped-duplicates+normalized.length-usable.length;
   duplicates+=usable.length-list.length;
-  const count=new Set(list.map(a=>a.booth)).size;
+  let count=new Set(list.map(a=>a.booth)).size;
+  const recognized=Math.min(exhibits||list.length,list.length);
+  const multiple=recognized<list.length,unit=multiple?' 条记录':' 件';
   const merge=!!(!S.demo&&S.items.length);
-  const added=merge?combinedRows(S.items,list).length-S.items.length:list.length;
-  const same=list.length-added;
+  // Group indices refer to one original row, before normalization or
+  // deduplication. Matching titles from different rows are never linked.
+  const groups=jointGroups.map(indices=>indices.filter(i=>valid(normalized[i]?.booth)))
+    .filter(indices=>new Set(indices.map(i=>normalized[i].booth)).size>1);
+  const jointChoices=groups.length?'<details class="cppNotice"'+(groups.length<=3?' open':'')+'>'+
+    '<summary>连摊作品 '+groups.length+' 件 · 本次共 <span id="cppRecordCount">'+list.length+' 条记录</span></summary>'+
+    groups.map((indices,i)=>{
+      const work=normalized[indices[0]];
+      const booths=[...new Set(indices.map(index=>normalized[index].booth))];
+      return '<div><label for="cppJoint'+i+'">'+esc(work.title)+(work.circle?' · '+esc(work.circle):'')+'</label>'+
+        '<select class="btn wide" id="cppJoint'+i+'" data-joint="'+i+'">'+
+        '<option value="all">全部保留 · '+booths.map(b=>esc(b)).join('、')+'</option>'+
+        booths.map(b=>'<option value="'+esc(b)+'">只去 '+esc(b)+'</option>').join('')+'</select></div>';
+    }).join('')+'</details>':'';
   const wrongEvent=event&&event.split('、').some(v=>!/^(?:COMICUP|CP)\s*33(?!\d)/i.test(v));
   const dayNote=days.length?'参展日 '+esc(days.join('、'))+'，请与门票核对。':'请核对展会和日期，同一摊位两天可能不同。';
-  const reason=invalid?'跳过 '+invalid+' 条缺少摊位号或无法识别的记录':'';
+  const reason=invalid?'跳过 '+invalid+' 条无法导入的记录':'';
   const warning=(wrongEvent?'<p class="cppNotice">含其他展会，请返回 CPP 核对。内置示意图仅适用于 CP33。</p>':'')+
     (joinedFields?'<p class="cppNotice">部分原作和社团之间没有分隔，已留空。</p>':'')+
-    (expected&&list.length!==expected?'<p class="cppNotice">原文标有 '+expected+' 件，共识别并去重 '+list.length+' 件，请核对有无漏选。</p>':'')+
-    (issues.length?'<details class="cppNotice"><summary>'+esc(reason)+'</summary>'+issues.map(x=>'<div>'+esc(x)+'</div>').join('')+
+    (multiple&&!groups.length?'<p class="cppNotice">连摊作品按摊位分别列出，合计 '+list.length+' 条记录。每件作品只计一次。</p>':'')+
+    (expected&&recognized!==expected?'<p class="cppNotice">原文标有 '+expected+' 件，共识别并去重 '+recognized+' 件，请核对有无漏选。</p>':'')+
+    (issues.length?'<details open class="cppNotice"><summary>'+esc(reason)+'</summary>'+issues.map(x=>'<div>'+esc(x)+'</div>').join('')+
       (invalid>issues.length?'<div>仅列前 '+issues.length+' 条。</div>':'')+'<div>'+(back?'点「返回修改」补上摊位号，或稍后手动添加。':'可在表格中补上摊位号后重新导入，或稍后手动添加。')+'</div></details>':
       invalid?'<p class="cppNotice">'+esc(reason)+'，请补全后重新导入。</p>':'');
-  const review=list.slice(0,120).map(a=>{
+  const review=()=>list.slice(0,120).map(a=>{
     const attrs=[a.type,a.status,a.original,a.circle].filter(Boolean).join(' · ');
     return '<div><span class="cppGuideHead"><strong>'+esc(a.booth)+'</strong>'+
       (a.heat==null?'':'<small class="cppHeat">热度 '+format(a.heat)+'</small>')+'</span>'+
       (a.title===a.booth?'':'<span>'+esc(a.title)+'</span>')+
       (attrs?'<small>'+esc(attrs)+'</small>':'')+'</div>'
-  }).join('');
+  }).join('')+(list.length>120?'<div>仅预览前 120 条，确认时全部导入。</div>':'');
   const goBack=back?'<button type="button" id="backPaste" class="btn">返回修改</button>':
     filename?button('import','重选文件'):button('close','取消');
   modal(cpp?'核对 CPP 展品':'核对导入内容','<div class="cppPhone cppReview">'+
     '<p class="cppSource">'+esc(filename||event||'心愿单')+(filename&&event?' · '+esc(event):'')+'</p>'+
-    '<div class="cppStats"><b>'+list.length+' 件展品 · '+count+' 个摊位</b>'+
+    '<div class="cppStats"><b id="cppSummary">'+recognized+' 件展品 · '+count+' 个摊位</b>'+
       (duplicates?'<span>已去重 '+duplicates+' 条</span>':'')+'</div>'+
-    '<p class="cppDate">'+dayNote+'</p>'+warning+
-    '<div class="preview">'+review+(list.length>120?'<div>仅预览前 120 件，确认时全部导入。</div>':'')+'</div>'+
+    '<p class="cppDate">'+dayNote+'</p>'+warning+jointChoices+
+    '<div class="preview" id="cppRows">'+review()+'</div>'+
     '<p id="cppMerge" role="status"></p>'+
-    (merge?'<label class="boxline"><input id="replace" type="checkbox">替换原清单，清除进度、行程设置和手动标记</label>':'')+
+    (merge?'<label class="boxline"><input id="replace" type="checkbox">替换原清单，清除进度和手动标记</label>':'')+
     end(goBack,button('confirm','确认导入','btn primary'))+'</div>');
   const replace=$('replace');
   function totals(){
-    $('cppMerge').textContent=!merge?(S.demo?'本次导入会替换示例清单。':'确认后将保存到本机。'):
-      replace.checked?'替换后仅保留本次导入的 '+list.length+' 件展品。':
-      '新增 '+added+' 件，合并已有 '+same+' 件。保留必买和已逛状态。'
+    const added=merge?combinedRows(S.items,list).length-S.items.length:list.length;
+    const same=list.length-added;
+    $('cppMerge').textContent=!merge?'确认后将保存到本机。':
+      replace.checked?'替换后仅保留本次导入的 '+recognized+' 件展品。':
+      '新增 '+added+unit+'，合并已有 '+same+unit+'。保留必买和已逛状态。'
   }
+  function chooseBooths(){
+    const omitted=new Set();
+    groups.forEach((indices,i)=>{
+      const choice=$('cppJoint'+i).value;
+      if(choice==='all')return;
+      for(const index of indices)if(normalized[index].booth!==choice)omitted.add(index);
+    });
+    list=combinedRows([],normalized.filter((a,i)=>valid(a.booth)&&!omitted.has(i)));
+    count=new Set(list.map(a=>a.booth)).size;
+    $('cppSummary').textContent=recognized+' 件展品 · '+count+' 个摊位';
+    $('cppRecordCount').textContent=list.length+' 条记录';
+    $('cppRows').innerHTML=review();
+    totals()
+  }
+  groups.forEach((_,i)=>{$('cppJoint'+i).onchange=chooseBooths});
   totals();if(replace)replace.onchange=totals;
   if(back)$('backPaste').onclick=back;
   actions.confirm=()=>{
     const prev=merge&&!replace.checked?S.items:[];
     const merged=combinedRows(prev,list);
-    if(merged.length>2000)return error('合并后超过 2,000 项，请拆分或选择替换。');
-    forgetRemoval();
-    if(!prev.length){
-      S.visitTrail=[];S.deferred=[];S.pins={};S.manualOrder=null;S.rankBackup=null;
-      delete S.dayPlan;S.routePlanned=false;S.panel='wish';S.boothsOnly=false
-    }
-    S.items=merged;S.demo=false;S.event=event||(prev.length?S.event:'本机清单');
-    close();dismiss();fit();refresh(true,true);
-    toast('已导入 '+count+' 个摊位'+(pending.length?'，'+pending.length+' 个待定位':!isPlanned()||S.boothsOnly?'，地图已更新':'，已重新规划'))
+    commitWishImport(merged,prev.length,event,count)
   }
+}
+function commitWishImport(merged,keepProgress,event,count){
+  if(merged.length>2000)return error('合并后超过 2,000 项，请减少导入数量。');
+  forgetRemoval();
+  if(!keepProgress){
+    S.visitTrail=[];S.deferred=[];S.pins={};S.manualOrder=null;S.rankBackup=null;
+    delete S.dayPlan;S.routePlanned=false;S.panel='wish';S.boothsOnly=false
+  }
+  S.items=merged;S.demo=false;S.event=event||(keepProgress?S.event:'本机清单');
+  close();dismiss();fit();refresh(true,true);
+  toast('已导入 '+count+' 个摊位'+(pending.length?'，'+pending.length+' 个待定位':!isPlanned()||S.boothsOnly?'，地图已更新':'，已重新规划'))
 }
 // WEB_READ_START
 async function readList(file){
@@ -145,7 +180,7 @@ async function readList(file){
 // A clipboard selection may contain labeled cards, short lines or intact TSV.
 // Never turn an unrelated number in a title or an unlabelled column into heat.
 function parseWishLines(raw){
-  const lines=raw.split('\n'),items=[],issues=[],data={items,issues,skipped:0};
+  const lines=raw.split('\n'),items=[],issues=[],data={items,issues,skipped:0,jointGroups:[]};
   const titleKey=/^(?:展品名称|作品名称|作品名|展品名|制品名|书名)\s*[:：]\s*/i;
   const codeKey=/^(?:展位号|摊位号|摊号|摊位编号|摊位|展位)\s*[:：]?\s*/i;
   const marker=/^(?:热度|CPP热度|社团名称|社团名|社团|价格|单价|类型|筹备状态|原作)\s*[:：]/i;
@@ -154,17 +189,33 @@ function parseWishLines(raw){
     data.skipped++;
     if(issues.length<12)issues.push('第 '+(i+1)+' 行，'+msg)
   };
-  let inOther=false;
+  const ids=new Set();
+  function append(list){
+    const first=items.length;
+    for(const item of list){
+      const key=JSON.stringify([item.booth,item.title,item.circle||'']);
+      if(ids.has(key)){data.skipped++;data.duplicates++;continue}
+      ids.add(key);items.push(item);
+    }
+    if(items.length>first)data.exhibits++;
+    if(items.length-first>1)data.jointGroups.push(Array.from({length:items.length-first},(_,i)=>first+i));
+  }
+  data.exhibits=0;data.duplicates=0;
+  let inOther=false,other=false,counts=0;
   for(let i=0;i<lines.length;i++){
     const s=lines[i].trim(),lineNo=i;
     if(!s)continue;
     if(/^(?:相关推荐|猜你喜欢|热门推荐|推荐展品|其他活动|已有的展品|广告)$/.test(s))break;
     if(/^(?:我的)?(?:想看的展品|心愿单)$|^(?:摊位号|展位号|摊号)(?:\s+(?:展品名称|作品名称|作品名|展品名))?$/.test(s))continue;
+    const ev=s.normalize('NFKC').match(/^(?:(?:活动|展会|场次|当前活动)(?:名称)?\s*:?\s*)?(COMICUP|CP(?:GZ?|TF?|SP|PLUS)?)\s*(\d+)(?=$|\s|[-·(]|心愿单|想看的展品)/i);
+    if(ev){
+      inOther=ev[2]!=='33'||!/^(COMICUP|CP)$/i.test(ev[1]);
+      if(inOther)other=true;else data.event='COMICUP 33';
+      continue
+    }
+    if(inOther)continue;
     const count=s.match(/^共\s*([\d,]+)\s*件展品/);
-    if(count){data.expected=Number(count[1].replace(/,/g,''));continue}
-    const ev=s.match(/^(?:COMICUP|CP)\s*(\d+)(?:\s|$)/i);
-    if(ev){inOther=ev[1]!=='33';if(!inOther)data.event='COMICUP 33';continue}
-    if(inOther){note(i,'不属于 CP33');continue}
+    if(count){data.expected=++counts===1?Number(count[1].replace(/,/g,'')):0;continue}
     // Preserve individual labeled cards instead of combining all cards into
     // one item. A second title/booth always starts the next record.
     if(titleKey.test(s)||codeKey.test(s)&&/[：:]/.test(s)&&/(?:作品名|展品名)[：:]/.test(s)){
@@ -177,7 +228,7 @@ function parseWishLines(raw){
         break
       }
       const parsed=CPPReader.parseLines(block);
-      if(parsed)items.push(parsed.item);else note(lineNo,'请检查作品名和摊位号');
+      if(parsed)append(parsed.codes.map(booth=>({...parsed.item,booth})));else note(lineNo,'请检查作品名和摊位号');
       continue
     }
     const body=s.replace(codeKey,'').trim();
@@ -185,13 +236,13 @@ function parseWishLines(raw){
     let token=first;
     const boxed=body.match(/^[【\[]([^】\]]+)[】\]]/);
     if(boxed)token=boxed[0];
-    const code=CPPReader.booth(token);
-    if(!code&&body.includes('\t')){
+    const codes=CPPReader.booths(token);
+    if(!codes.length&&body.includes('\t')){
       const parts=body.split('\t').map(v=>v.trim());
-      const right=CPPReader.booth(parts[1]);
-      if(parts.length===2&&parts[0]&&right){items.push({booth:right,title:parts[0].slice(0,240)});continue}
+      const right=CPPReader.booths(parts[1]);
+      if(parts.length===2&&parts[0]&&right.length){append(right.map(booth=>({booth,title:parts[0].slice(0,240)})));continue}
     }
-    if(!code){note(i,'未识别到摊位号');continue}
+    if(!codes.length){note(i,/^(?:待定|未定|暂无|未公布)/.test(token)?'摊位号待定 · '+s.slice(0,60):'未识别到摊位号 · '+s.slice(0,60));continue}
     let rest=body.slice(token.length).replace(/^[\s,，;；|｜:：]+/,'');
     if(!rest&&i+1<lines.length){
       const next=lines[i+1].trim();
@@ -205,10 +256,9 @@ function parseWishLines(raw){
       values.push(...tail)
     }
     while(i+1<lines.length&&marker.test(lines[i+1].trim()))values.push(lines[++i].trim());
-    const parsed=CPPReader.parseLines(values,{booth:code});
-    if(parsed)items.push(parsed.item);
-    else items.push({booth:code,title:code})
+    append(codes.map(code=>CPPReader.parseLines(values,{booth:code})?.item||{booth:code,title:code}));
   }
+  if(other&&!items.length)data.otherOnly=true;
   return data
 }
 function readWishText(raw){
@@ -221,13 +271,16 @@ function readWishText(raw){
   let data=CPImport.paste(text);
   if(!data&&/(?:COMICUP|CP)\s*\d+\s*[【\[]/i.test(text))data=CPPReader.fromText(text);
   if(!data)data=CPPReader.fromTable(text);
-  if(!data&&lines.length>=2&&!/[:：\t]/.test(text)&&lines.some(s=>!!CPPReader.booth(s.trim()))){
+  if(!data&&lines.length>=2&&!/[:：\t]/.test(text)&&lines.some(s=>CPPReader.booths(s.trim()).length)){
     const vertical=CPPReader.fromText(text);
     if(vertical.table&&vertical.items.length)data=vertical
   }
   if(!data)data=parseWishLines(text);
   if(data.otherOnly)throw Error('请在 CPP 选择 COMICUP 33 后重新复制。');
-  if(!data.items.length)throw Error(data.table?'只识别到表头，请连同展品一起复制。':'没找到有效摊位号。请连同摊位号一起复制，或每行输入「摊位号 作品名」。');
+  if(!data.items.length){
+    const detail=(data.issues||[]).slice(0,3).join('；');
+    throw Error((data.table?'只识别到表头，请连同展品一起复制。':'没找到有效摊位号。请连同摊位号一起复制，或每行输入「摊位号 作品名」。')+(detail?' '+detail:''));
+  }
   if(data.items.length>2000)throw Error('请分批粘贴，每次最多 2,000 件。');
   return data
 }

@@ -112,8 +112,8 @@ const Profiles=(()=>{
     if(ctx.clearing)return '正在清除本机记录';
     if(ctx.pending)return '正在保存到本机';
     if(!ctx.saved)return '本次改动无法保存，请在退出前备份';
-    if(!ctx.mapSaved)return '清单已保存，场地图未保存或需要重新上传';
-    if(!ctx.db)return '清单与进度可保存，上传的地图仅在本页有效';
+    if(!ctx.mapSaved)return '清单已保存，旧底图未能保存';
+    if(!ctx.db)return '清单与进度可保存，旧底图仅在本页有效';
     return ctx.last?'已保存到本机':'已开启本机自动保存'
   }
   function broadcast(){
@@ -136,7 +136,7 @@ const Profiles=(()=>{
     })
   }
   async function writable(db){
-    // Empty first run: test an actual write and removal. Avoid persisting the demo.
+    // Empty first run: test an actual write and removal. Do not persist a placeholder wishlist.
     const probe=key+':test';
     if(put(probe,1)&&removeLocal(probe))return true;
     return write(db,store=>{store.put(1,probe);store.delete(probe)})
@@ -170,7 +170,7 @@ const Profiles=(()=>{
       if(!map){
         ctx.mapSaved=false;
         Object.assign(state,{mapId:'',pins:{},custom:null,gate:state.ticket||'0'});
-        notify('已恢复清单。未能打开本机地图，请重新上传。')
+        notify('已恢复清单。旧底图无法读取，已显示场馆示意图。')
       }
     }
     if(ctx!==current)return null;
@@ -238,7 +238,7 @@ const Profiles=(()=>{
       if(mapChanged&&ctx.mapWrite===rec.token)ctx.mapSaved=!map||!!ok;
       if(!ctx.pending){
         if(!ctx.saved)notify('本机无法保存，请在退出前备份清单。');
-        else if(!ctx.mapSaved)notify('已保存清单，请备份场地图原图。')
+        else if(!ctx.mapSaved)notify('已保存清单。旧底图未能保存。')
       }
       broadcast()
     }
@@ -271,9 +271,9 @@ const Profiles=(()=>{
       location.reload();return
     }
     // With no offline page installed, never force a disconnected navigation.
-    close();forgetRemoval();dismiss();loadId++;pendingFile=null;
+    close();forgetRemoval();dismiss();loadId++;
     S=fresh();M=null;indexMap();refresh(false,true);
-    open().then(()=>notify('已清除本机数据，当前为示例清单。'))
+    open().then(()=>notify('已清除本机数据，可以重新导入心愿单。'))
   }
   window.addEventListener('storage',e=>{
     if(e.key===key&&e.newValue===null&&current&&!current.clearing)resetView()
@@ -284,10 +284,10 @@ const Profiles=(()=>{
     const progress=S.demo?0:S.items.filter(a=>a.done).length;
     const backup=count?'<button class="btn ink" id="profileBackup" type="button">'+ic('FileDown')+'备份清单</button>':'';
     modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
-      '<p>'+(S.demo?'当前为示例清单':count+' 件展品 · 已逛 '+progress+' 件')+'</p></section>'+
+      '<p>'+(count?count+' 件展品 · 已逛 '+progress+' 件':'尚未导入心愿单')+'</p></section>'+
       '<div class="profileButtons">'+backup+button('loadPocket','导入备份','btn','FileUp')+'</div>'+
       '<div class="profileNotes"><p>请在同一台设备、同一个浏览器中打开原网址。微信与系统浏览器的记录通常不互通。无痕浏览、切换网址或清除网站数据都可能让记录丢失。</p>'+
-      '<p>清单、进度和上传的场地图只保存在本机。备份文件包含清单、优先级与逛展进度，不含上传的场地图。请保留地图原图，不要公开分享个人备份。</p></div>'+
+      '<p>清单和进度只保存在本机。备份文件包含清单、优先级与逛展进度，'+(M?'不含旧底图，':'')+'请勿公开分享个人备份。</p></div>'+
       end('<button type="button" class="link del" id="clearLocalProfile">清除本机数据</button>',button('close','完成','btn primary')));
     if(count)$('profileBackup').onclick=()=>{
       const pack=MobilePack.pack(S,M);

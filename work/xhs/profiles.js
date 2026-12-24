@@ -172,7 +172,7 @@ const Profiles=(()=>{
       let map=null;
       if(s.mapId){
         try{map=await restoreMap(c,s)}
-        catch{defaultMap(s);c.mapSaved=false;notify('已恢复清单，请重新选择场地图。')}
+        catch{defaultMap(s);c.mapSaved=false;notify('已恢复清单，旧地图无法读取，已改用场馆示意图。')}
       }
       return {state:clone(s),map,at:rec.at}
     }catch{
@@ -305,7 +305,7 @@ const Profiles=(()=>{
     return s
   }
   function backupMenu(importing){
-    const instructions=importing?'在输入框粘贴完整的备份文字。可以尝试输入法的剪贴板。':'点下方输入框选中全文，用系统复制功能另存到备忘录。若设备不支持复制，请截屏保存行程。';
+    const instructions=importing?'在输入框粘贴完整的备份文字。可以尝试输入法的剪贴板。':'点下方输入框选中全文，用系统复制功能另存到备忘录。若设备不支持复制，请截屏保存行程。文字备份不含截图标题小图和图片去重信息，请保留原截图。';
     const field='<textarea id="wishRecord" spellcheck="false" rows="6" maxlength="5000000" aria-label="清单备份文字"'+(importing?'':' readonly')+'></textarea>';
     modal(importing?'恢复清单':'备份清单','<div class="profileNotes"><p>'+instructions+'</p></div>'+field+
       end(button('profiles','返回'),button('confirm',importing?'核对备份':'选中全文','btn primary')));
@@ -333,7 +333,7 @@ const Profiles=(()=>{
     const clearLabel=canClear?'清除本机数据':'清空本页记录';
     const out=count?'<button class="btn ink" id="profileBackup" type="button">备份文字</button>':'';
     modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
-      '<p>'+(S.demo?'当前为示例清单':count+' 件展品 · 已逛 '+progress+' 件')+'</p></section>'+
+      '<p>'+(count+' 件展品 · 已逛 '+progress+' 件')+'</p></section>'+
       '<div class="profileButtons">'+out+'<button type="button" id="profileRestore" class="btn">粘贴备份</button></div>'+
       '<div class="profileNotes"><p>清单和行程仅保存在这台设备的小红书内。清理数据或卸载可能导致记录丢失。备份文字含个人清单，请勿公开分享。</p>'+
       '<p>自动保存需要小红书 9.46 或以上版本，上传的底图需 9.49 或以上版本才能保存。文字备份不含个人底图、图上标记和展品库补充，请保留原图。</p></div>'+

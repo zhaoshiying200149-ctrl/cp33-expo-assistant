@@ -1,19 +1,49 @@
 'use strict';
 function importChoices(){paste()}
+// Keyboard histories sometimes flatten cell tabs and newlines into spaces.
+// Only split a bare list of valid codes or a fully labelled short table.
+function miniWishRows(source){
+  const trimmed=source.trim();
+  if(!trimmed||trimmed.length>100000)return source;
+  const short=trimmed.match(/^(?:摊位号|展位号|摊号)\s+(?:作品名|作品名称|展品名称|展品名)\s+(?:CPP\s*)?热度\s+([\s\S]+)$/i);
+  if(short&&!trimmed.includes('\t')){
+    const cells=short[1].trim().split(/\s+/),records=[];
+    let start=0;
+    for(let i=0;i<=cells.length;i++){
+      if(i<cells.length&&!(i>=start+3&&CPPReader.booth(cells[i])&&CPPReader.amount(cells[i-1],true)!==null))continue;
+      if(i-start<3||!CPPReader.booth(cells[start])||CPPReader.amount(cells[i-1],true)===null)return source;
+      records.push([cells[start],cells.slice(start+1,i-1).join(' '),cells[i-1]].join('\t'));
+      start=i
+    }
+    if(records.length)return '摊位号\t作品名\t热度\n'+records.join('\n')
+  }
+  if(!/[\r\n\t]/.test(trimmed)){
+    const codes=trimmed.split(/[\s,，、;；|｜]+/).filter(Boolean);
+    if(codes.length>1&&codes.every(token=>token.length<22&&CPPReader.booth(token)))return codes.join('\n');
+  }
+  return source
+}
 function paste(value=''){
-  modal('导入心愿单','<div class="cppPhone cppPaste">'+
-    '<div class="cppOfficial"><strong>'+ic('FileSpreadsheet')+'从 Excel / WPS 导入</strong>'+
-    '<p>打开 CPP 导出的 .xlsx，连同表头一起复制需要的行，记得保留摊位号这一列。回到这里，用输入法的剪贴板粘贴。</p></div>'+
-    '<div class="noticeInline"><span>仅在本机处理清单</span><button id="privacyPeek" type="button" aria-expanded="false" aria-controls="importPrivacy">隐私说明</button></div><div hidden id="importPrivacy"></div>'+
-    '<div class="pasteBox"><label class="field">粘贴表格或 CPP 心愿单'+
-    '<textarea id="raw" rows="5" aria-label="心愿单文字" aria-describedby="pasteStatus" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="粘贴多行表格，或每行填写一个摊位号和作品名。"></textarea></label>'+
+  modal('导入 CPP 心愿单','<div class="cppPhone cppPaste">'+
+    WishShots.entry()+
+    '<div class="pasteBox"><label class="field" for="raw">识别心愿单文字</label>'+
+    '<p id="keyTip">点输入框，用输入法的剪贴板插入整段文字。支持表格、错行内容和多个摊位号。</p>'+
+    '<textarea id="raw" rows="3" aria-label="心愿单文字" aria-describedby="keyTip pasteStatus" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="可带表头、换行和热度，或直接输入 1B12 2S16"></textarea>'+
     '<div class="pasteInfo"><span id="pasteStatus" role="status" aria-live="polite"></span></div></div>'+
-    '<details class="cppTips"><summary>找不到文件或粘贴入口？</summary><p>小工具不能直接选取 Excel 文件。请在表格里复制单元格内容，别复制文件本身。清单较长可带表头分段导入，保留默认合并选项。</p><p>也可以每行写「摊位号 作品名」，同摊多件分行写。输入法无法粘贴时，可手动添加。请勿粘贴手机号、订单号等个人信息。</p></details>'+
-    end(button('add','手动添加','btn'),button('parse','识别内容','btn primary'))+'</div>');
+    end(button('add','手动添加','btn'),button('parse','识别文字','btn primary'))+
+    '<div class="noticeInline"><button id="howImport" type="button" aria-expanded="false" aria-controls="importHelp">导入帮助</button>'+
+    '<button id="privacyPeek" type="button" aria-expanded="false" aria-controls="importPrivacy">隐私说明</button></div>'+
+    '<div id="importHelp" hidden><p><b>截图</b>　请截 CPP「想看」列表，保留完整标题和摊号。可重叠截图，未露出的摊号请补截。识别后可补写作品名，方便搜索。</p><p><b>文字</b>　在 Excel 或 WPS 中复制表头和作品行，保留摊位号列。点输入框，用输入法的剪贴板粘贴，再点「识别文字」核对。可分批导入并选择合并，也可每行写「摊号 作品名」。</p></div><div hidden id="importPrivacy"></div>'+
+    '<div class="oldCards">'+CPWishCards.picker('导入已有心愿单码')+'</div></div>');
+  $('howImport').onclick=()=>{const el=$('importHelp');el.hidden=!el.hidden;$('howImport').setAttribute('aria-expanded',String(!el.hidden));if(!el.hidden)el.scrollIntoView({block:'nearest'})};
   $('privacyPeek').onclick=()=>{
     const details=$('importPrivacy'),btn=$('privacyPeek'),open=details.hidden;
     if(open&&!details.firstChild)details.innerHTML=noticeBody();
     details.hidden=!open;btn.setAttribute('aria-expanded',String(open));btn.textContent=open?'收起说明':'隐私说明'
   };
-  watchWishText(value)
+  watchWishText(value);CPWishCards.bind();WishShots.bind();
+  $('raw').addEventListener('focus',()=>{
+    const box=$('raw');
+    setTimeout(()=>{if(box.isConnected&&document.activeElement===box)box.scrollIntoView({block:'center'})},250)
+  })
 }

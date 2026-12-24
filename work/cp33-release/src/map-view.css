@@ -25,11 +25,11 @@
 #bigMap #stage #openMap,#bigMap #layerSwitch,#bigMap #maptools,#bigMap #mapkey{display:none}
 #bigMap #compass{top:12px;right:max(12px,env(safe-area-inset-right));line-height:1.15;opacity:.8}
 #bigMap #bubble{bottom:10px;max-width:calc(100% - 24px);max-height:47%;width:380px;box-shadow:0 4px 18px #14294522;padding:12px 15px;z-index:8}
-#bigMap #bubble .close{min-width:36px;min-height:36px}
+#bigMap #bubble .close{min-width:44px;min-height:44px}
 #bigMap #bubble p{line-height:1.5;margin:3px 0}
 #bigMap #bubble .dfoot{margin-top:8px}
 #bigMap #pick{z-index:8;bottom:12px}
-#bigMap #toast{z-index:10;bottom:calc(115px + env(safe-area-inset-bottom));pointer-events:none}
+#bigMap #toast{z-index:10;top:calc(64px + env(safe-area-inset-top))!important;bottom:auto!important;pointer-events:none}
 #bigFoot{flex:none;padding:8px max(12px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border-top:1px solid #d4e0e5;background:#fff}
 #bigTools,#bigStops,.magnify{display:flex;align-items:center;gap:9px}
 #bigTools,#bigStops{max-width:740px;margin:auto}
@@ -59,8 +59,8 @@
 #stage.compactPins .railTag .ico{display:none}
 @media(max-width:930px){
  #workspace #stage{height:clamp(350px,55dvh,550px);flex:none}
- #maptools{right:10px;bottom:11px;width:43px;border-radius:13px}
- #maptools button{height:43px;font-size:17px}
+ #maptools{right:10px;bottom:11px;width:44px;border-radius:13px}
+ #maptools button{height:44px;width:44px;font-size:17px}
  #openMap{right:10px;top:8px;min-height:38px;font-size:13px;gap:5px;padding-inline:11px}
  #layerSwitch{max-width:calc(100% - 125px)}
  #compass{top:57px;right:17px}

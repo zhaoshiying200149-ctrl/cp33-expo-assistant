@@ -5,13 +5,12 @@ const MiniUI=(()=>{
     const store=Profiles.persistence();
     if(store.pending)return '保存中';
     if(!store.saved)return '未保存';
-    if(!store.mapSaved)return '底图未保存';
-    return S.demo?'示例清单':'已存本机'
+    return '已存本机'
   }
   function paint(){
     const store=Profiles.persistence();
     const badge=$('offlineState');
-    badge.dataset.state=store.pending?'busy':store.saved&&store.mapSaved?'ok':'warn';
+    badge.dataset.state=store.pending?'busy':store.saved?'ok':'warn';
     const status=label();
     badge.title=status+' · 查看本机记录';
     badge.setAttribute('aria-label',badge.title);
@@ -72,7 +71,8 @@ const MiniUI=(()=>{
       const id=generation;down.disabled=true;info.textContent='正在保存…';
       try{
         const result=await api.saveImageToPhotosAlbum({filePath:pic.src});
-        if(result?.errCode||result?.success===false)throw Error();
+        if(!result||result.errCode||result.success===false||(result.errMsg&&result.errMsg!=='saveImageToPhotosAlbum:ok'))throw Error();
+        if(result.errMsg!=='saveImageToPhotosAlbum:ok'&&result.success!==true&&result.errCode!==0)throw Error();
         if(id===generation)info.textContent='已保存到相册'
       }catch{if(id===generation)info.textContent='未保存。请检查相册权限后重试，或截屏留存。'}
       finally{if(id===generation)down.disabled=false}
@@ -88,12 +88,14 @@ function showText(){
   $('plainList').value=text;
 }
 function guide(){
-  modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。示例仅用于试用。</p>'+
-    '<h3>从 Excel 导入心愿单</h3><p>在 Excel 或 WPS 打开 CPP 导出的 .xlsx，选中表头和所需行，至少包含摊位号。复制单元格，回到「导入心愿单」用输入法粘贴，点「识别内容」核对后导入。表格较长时可带表头分批导入，保留默认合并选项。</p>'+
+  modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。</p>'+
+    '<h3>从 CPP 导入心愿单</h3><p>截取浅色「想看」列表，保留作品名和 COMICUP 33 摊位行。点「导入心愿单 → 选择心愿单截图」，可一次选多张。相同摊号与标题图的重复项会合并。点「识别作品名」试填名称，对照原图核对摊号和标题。留空也可导入，清单会保留标题小图。</p>'+
+    '<p>如果输入法带剪贴板，可在 Excel 或 WPS 复制表头和所需行。点输入框调出键盘，从键盘的剪贴板选择内容，点「识别文字」。也能直接输入多个摊号，用空格隔开。</p>'+
     '<p>也可以粘贴带摊号的 CPP 文字或点「手动添加」。点铅笔可勾选必买，搜索框只搜索自己的心愿单。</p>'+
-    '<h3>规划路线和时间</h3><p>选好票种和入口，点「路线规划」。在地图左下角打开「时间规划」，设置出发时间、停留和休息，查看预计到达时间。通行与散场请以现场指引为准。</p>'+
+    '<h3>选择起点</h3><p>点顶部票种，可选入场口。已经进场的话，选「在图上选起点」，再点地图上的出发位置。重新选择票种即可改回入口。</p>'+
+    '<h3>规划路线</h3><p>选好票种和起点，点「路线规划」。按住摊位左侧的拖动手柄即可调整顺序。通行与散场请以现场指引为准。</p><p>在心愿单里点「删除」可勾选多件展品或清空清单。删除后会同步更新路线与逛展进度。</p>'+
     '<p>可按热度、距离、自定义优先级排序。智能排序在本机结合起点、距离、热度和必买标记安排先后。开启自动重排后，每次点「已逛完」都会从这一摊安排余下路线。</p>'+
-    '<h3>逛摊与回访</h3><p>排队太久可以点「稍后再逛」，在「待回访」中查看。心愿单绿色代表已逛，红色代表未逛。内置地图只定位到馆或片区，点摊位号可手动校正。选用个人底图后请手动标记起点与摊位。</p>'+
+    '<h3>逛摊与回访</h3><p>排队太久可以点「稍后再逛」，在「待回访」中查看。心愿单绿色代表已逛，红色代表未逛。示意图按摊位号显示馆或片区。未匹配馆区的摊位留在心愿单，点摊位号可修改。</p>'+
     '<h3>本机记录</h3><p>心愿单和进度只保存在当前小工具内，不与网页版同步。请留意保存状态。清理数据前可在「更多」中备份清单。保存地图时可能需要相册权限，图片包含个人清单，请妥善保管。</p>'+end(button('privacy','非营利与隐私说明','link'),button('close','知道了','btn primary')))
 }
 

@@ -1,0 +1,42 @@
+#deleteWishes{height:34px;min-width:56px;padding:0 8px;gap:4px;font-size:14px;border-radius:10px;background:#f1f4f8;color:#445a74}
+#deleteWishes .ico{width:16px;height:16px}
+@media(max-width:430px){
+  #deleteWishes{font-size:13px;min-width:48px;height:33px;padding:0 6px}
+  .sidehead>.flex:first-child{gap:5px}
+}
+@media(max-width:370px),(orientation:landscape) and (max-height:540px) and (max-width:670px){
+  #deleteWishes .ico,html:not(.welcome) .sidehead #imports .ico{display:none}
+  html:not(.welcome) .sidehead #imports{padding-inline:6px}
+  #deleteWishes{min-width:42px}
+  .sidehead #listName{font-size:15px}
+}
+#wipePanel{display:flex;flex-direction:column;min-height:0;color:var(--ink);height:64vh;height:64dvh;max-height:550px}
+#wipePanel label{display:flex;align-items:center;cursor:pointer;min-width:0;min-height:40px}
+#wipePanel input[type=checkbox]{width:20px;height:20px;flex:none;margin:0 11px 0 0;accent-color:#1264dc}
+.wipeSearch,.wipeSummary,.wipeActions{display:flex;align-items:center;justify-content:space-between;flex:none}
+.wipeSearch{border-radius:11px;background:#f0f4f8;padding:0 10px;color:#5c7087}
+#wipeQuery{width:100%;min-width:0;background:transparent;border:none;font-size:16px;height:42px;padding:0 7px}
+.wipeSummary{font-size:14px;color:#28405e;min-height:45px;padding:0 5px}
+#wipeCount{color:#516681;font-size:13px}
+#wipeList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-block:1px solid #dfe7ef}
+.wipeItem{padding:9px 5px;line-height:1.35;border-bottom:1px solid #edf1f6}
+.wipeItem:last-child{border:0}
+.wipeItem>span{min-width:0;flex:1;font-size:15px}
+.wipeItem small{margin-left:8px;color:#087563;font-size:12px}
+.wipeItem input:checked+span b{color:#1264ce}
+.wipeTitle{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;color:#52647a;margin-top:2px}
+.wipeTitle .shotTitle{max-width:100%;height:21px;object-fit:contain;object-position:left}
+.wipeActions{padding-top:12px}
+#wipeClear{font-size:14px;color:#b32944;min-height:42px;padding-inline:5px}
+#dlg .btn.wipeDanger{color:white;background:#cd2e49;border-color:#cd2e49;min-height:42px}
+#dlg .btn.wipeDanger:disabled{background:#e5eaf0;border-color:#e5eaf0;color:#637389;opacity:1;cursor:default}
+@media(max-height:495px) and (orientation:landscape){
+ #wipePanel{display:grid;grid-template-columns:minmax(191px,44%) minmax(0,1fr);grid-template-rows:42px 1fr auto;height:calc(100vh - 120px);height:calc(100dvh - 120px);min-height:142px}
+ #wipeList{grid-row:1/4;grid-column:2;margin-left:12px}
+ .wipeActions{padding-top:0}
+ .wipeSearch,.wipeSummary,.wipeActions{grid-column:1}
+ #wipePanel .wipeSummary,#wipePanel #wipeCount{font-size:12px}
+ #wipePanel .wipeSummary{flex-wrap:wrap;padding-inline:1px}
+ #wipeQuery{font-size:14px}
+ #wipePanel .wipeActions button{padding:0 5px;font-size:13px}
+}

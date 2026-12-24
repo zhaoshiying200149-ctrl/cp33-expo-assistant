@@ -99,7 +99,7 @@ const OfflineTools=(()=>{
   function menu(){
     modal('离线使用','<section id="offlineDesc"><strong data-offline-label></strong><p id="localDetails"></p><p id="offlineDetails"></p></section>'+
       '<p>出发前用常用浏览器打开一次。离线时请从同一浏览器的收藏重新进入，别清理网站数据。微信有时会拦截断网打开，建议另存图片。</p>'+
-      '<p>CPP 官网及首次加载 PDF、图片识别组件需要联网。已保存的底图可继续查看，导出的图片不会随打卡自动更新。</p>'+
+      '<p>访问 CPP 官网需要联网。离线时可查看地图和清单，导出的图片不会随打卡自动更新。</p>'+
       '<button id="prepareBtn" hidden class="btn ink wide" data-do="prepareOffline"></button>'+
       (S.items.length&&ordered.length?button('save',isPlanned()?'保存路线和清单':'保存摊位图与清单','btn primary wide','Download'):'')+
       (S.demo?'':button('profiles','本机备份','btn wide','Save')));

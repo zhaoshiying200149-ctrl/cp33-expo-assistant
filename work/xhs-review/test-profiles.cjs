@@ -18,11 +18,7 @@ function fixture(ver=9492003,asyncOnly=false){
    async setStorage({key,data}){assert.equal(typeof data,'string');assert(Buffer.byteLength(data)<1e6);JSON.parse(data);await wait(storage.size>1?1:8);storage.set(key,data);return {errMsg:'setStorage:ok'}},
    async removeStorage({key}){storage.delete(key);return {errMsg:'removeStorage:ok'}},
    async getStorageInfo(){return {keys:Array.from(storage.keys())}},
-   async getFileStorageInfo(){return {writeChunkMaxBytes:7}},
-   async writeFile({filePath,data,encoding}){assert.equal(encoding,'base64');const buf=Buffer.from(data,'base64');assert(buf.length<=7);files.set(filePath,buf);return {writtenBytes:buf.length}},
-   async appendFile({filePath,data,encoding}){assert.equal(encoding,'base64');const buf=Buffer.from(data,'base64');assert(buf.length<=7);files.set(filePath,Buffer.concat([files.get(filePath),buf]));return {writtenBytes:buf.length}},
-   async statFile({filePath}){return {size:files.get(filePath).length}},
-   async unlink({filePath}){assert.equal(files.delete(filePath),true)}
+   async unlink({filePath}){assert.equal(files.delete(filePath),true);return {errMsg:'unlink:ok'}}
   };
   const g={window:{xhs:{launchOptions:asyncOnly?null:launchOptions,miniTool:api},dispatchEvent(){}},setTimeout,clearTimeout,
     Blob,Event,document:{getElementById(){return null}},toast:x=>notes.push(x),uid:()=>'id'+(++id),Journey:{ok:n=>/^[0-4]$/.test(String(n))},
@@ -46,15 +42,36 @@ async function main(){
     const text=P.backup(a),rest=P.restore(text);
     assert.equal(rest.items[0].done,true);assert.equal(rest.items[1].urgent,true);
     assert.equal(rest.dayPlan.start,659);assert.equal(rest.manualOrder[0],rest.items[1].uid);
-    assert.equal(rest.gate,'1');assert.equal(rest.ticket,'1');assert.equal(rest.pins['壹D34'].y,.3);
+    assert.equal(rest.gate,'1');assert.equal(rest.ticket,'1');assert.equal(Object.keys(rest.pins).length,0);
+    for(const field of ['custom','mapId','pins'])assert(!(field in JSON.parse(text)));
+    const legacy=JSON.parse(text);delete legacy.ticket;legacy.pins=a.pins;legacy.custom={x:.4,y:.3};
+    const recovered=P.restore(JSON.stringify(legacy));
+    assert.equal(recovered.gate,'1');assert.equal(recovered.ticket,'1');assert.equal(recovered.custom,null);
+    assert.equal(Object.keys(recovered.pins).length,0);
+    assert.throws(()=>P.restore(JSON.stringify({...legacy,gate:[1]})));
+    assert.equal(P.restore(JSON.stringify({...legacy,ticket:'2',gate:'own'})).gate,'2');
+    const picked={...a,gate:'own',diagramStart:{x:.16,y:.41},fromStart:true};
+    await P.save(picked);
+    for(const item of [(await P.open()).state,P.restore(P.backup(picked))]){
+      assert.equal(item.gate,'own');assert.equal(item.ticket,'1');assert.equal(item.fromStart,true);
+      assert.equal(item.diagramStart.x,.16);assert.equal(item.diagramStart.y,.41);
+      assert.equal(item.visitTrail[0],'壹D34');assert.equal(item.deferred[0],'贰W36')
+    }
+    for(const bad of [null,{x:-1,y:.4},{x:0,y:1.1},{x:'0',y:1},{x:NaN,y:0}]){
+      const back=P.restore(P.backup({...picked,diagramStart:bad}));
+      assert.equal(back.gate,'1');assert(!back.diagramStart&&!back.fromStart)
+    }
+    assert(!JSON.parse(P.backup({...picked,gate:'1'})).diagramStart);
+    const distinct=P.restore(P.backup({...a,gate:'3'}));
+    assert.equal(distinct.gate,'3');assert.equal(distinct.ticket,'1');
     assert.throws(()=>P.restore(text.slice(0,-3)));
     assert.throws(()=>P.restore(text.replace('壹D34','<svg>'))); 
     a.mapId='u';
     await P.save(a,{src:'data:image/jpeg;base64,QUE=',w:1,h:1},true);
-    assert(!P.persistence().mapSaved);assert(P.persistence().saved);
+    assert(P.persistence().saved);
     const noImage=await P.open();assert.equal(noImage.map,null);assert.equal(noImage.state.mapId,'');assert.equal(Object.keys(noImage.state.pins).length,0);
-    await P.clearLocal();assert.equal(storage.size,0);assert.equal(g.S.demo,true);
-    console.log('9.46 platform, async SDK, ordered saves, text backup, restore, old-map fallback and selective clear OK')
+    await P.clearLocal();assert.equal(storage.size,0);assert.equal(g.S.demo,false);assert.equal(g.S.items.length,0);
+    console.log('9.46 platform, async SDK, ordered saves, text backup, restore, legacy field cleanup and selective clear OK')
   }
   {
     for(const v of [null,'9.46.2','9459999','0000000','0',Infinity]){
@@ -81,17 +98,24 @@ async function main(){
     console.log('unconfirmed writes OK')
   }
   {
-    const {P,files,storage}=fixture('9490999');
-    await P.open();
-    const m={name:'用户上传',src:'data:image/jpeg;base64,'+Buffer.from('ThisIsATestOfChunkedWrites!!!').toString('base64'),w:45,h:33};
-    const a={...sample,mapId:'m1'};
-    await Promise.all([P.save(a,m,true),P.save({...a,gate:'3'},m,false)]);
-    assert.equal(files.size,1);assert(P.persistence().mapSaved);
-    const restored=await P.open();assert.equal(restored.map.name,m.name);assert.equal(restored.state.mapId,'m1');assert.equal(restored.state.gate,'3');
-    assert.equal(files.get(restored.map.src).toString(),'ThisIsATestOfChunkedWrites!!!');
-    await P.save({...a,mapId:'m2'},m,true);assert.equal(files.size,1);
-    storage.set('unrelated','other');await P.clearLocal();assert.equal(files.size,0);assert.equal(storage.size,1);
-    console.log('9.49 map storage, chunking, replacing image, unrelated storage protected OK')
+    const {P,files,storage,notes}=fixture('9490999');
+    const oldFile='xhs-local://usr/cp33-wish-0.jpg';
+    files.set(oldFile,'existing');files.set('other','keep');
+    storage.set(master,JSON.stringify({v:1,at:1,map:{slot:0,mapId:'mi',name:'old map',src:'other'},
+      state:{...sample,mapId:'mi',custom:{x:.2,y:.1},gate:'own'}}));
+    storage.set('unrelated','keep');
+    const migrated=await P.open();
+    assert.equal(migrated.map,null);assert.equal(migrated.state.ticket,'1');assert.equal(migrated.state.gate,'1');
+    assert.equal(migrated.state.mapId,'');assert.equal(migrated.state.custom,null);assert.equal(Object.keys(migrated.state.pins).length,0);
+    assert.equal(migrated.state.items[0].done,true);assert.equal(migrated.state.routePlanned,true);
+    assert.equal(migrated.state.deferred[0],'贰W36');assert.equal(migrated.state.dayPlan.start,659);
+    const rec=JSON.parse(storage.get(master));
+    assert(!('map' in rec));for(const field of ['pins','custom','mapId'])assert(!(field in rec.state));
+    assert.equal(files.get(oldFile),'existing');assert.equal(notes.length,0);
+    assert(await P.save({...migrated.state,gate:'3'}));const next=await P.open();
+    assert.equal(next.state.gate,'3');assert.equal(next.state.ticket,'1');assert.equal(files.get(oldFile),'existing');
+    await P.clearLocal();assert(!files.has(oldFile));assert.equal(files.get('other'),'keep');assert.equal(storage.size,1);
+    console.log('Legacy settings retired without loading or deleting the old file; clear removes only tracked records OK')
   }
   {
     const {P,api,storage}=fixture();await P.open();

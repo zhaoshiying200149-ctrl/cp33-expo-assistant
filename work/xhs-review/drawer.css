@@ -1,0 +1,51 @@
+/* The drawer measures pointer positions against the WebView. Keep the main
+   frame at y=0 so window coordinates don't shift when the capsule is present. */
+body{-webkit-touch-callout:none}
+html body input,html body textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html #bigMap[open]{padding:0;top:0;bottom:auto;height:var(--mini-vh)}
+html #bigMap[open] #stage{top:0;bottom:0;left:0;right:0}
+html #bigMap .bigHead{top:calc(var(--mini-safe-top) + 6px);padding:0 10px}
+html #bigMap #bigFoot{bottom:calc(var(--mini-safe-bottom) + 6px);padding:0}
+html #bigMap #stage #mapkey{top:calc(var(--mini-safe-top) + 51px)}
+@media(max-width:800px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html body{padding-top:0;height:var(--mini-vh);--head:calc(52px + var(--mini-safe-top));--padB:var(--mini-safe-bottom)}
+ html body>main{height:100%;overflow:hidden}
+ html body>header{height:52px;top:var(--mini-safe-top);left:0;right:0}
+ html.mapOnly body{--head:var(--mini-safe-top)}
+ html #gatePanel{top:calc(var(--head) + 3px)!important;max-height:calc(var(--mini-vh) - var(--head) - 10px - var(--mini-safe-bottom))!important}
+ html body>main>aside>.sidefoot{padding-bottom:calc(5px + var(--mini-safe-bottom))}
+ html #list,html #wipeList{-webkit-overflow-scrolling:touch}
+ html #wipePanel{max-height:calc(var(--mini-vh) - var(--mini-safe-top) - var(--mini-safe-bottom) - 110px)}
+ html.mapOnly #workspace #stage #maptools{bottom:calc(60px + var(--mini-safe-bottom))}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html body{--head:calc(39px + var(--mini-safe-top))}
+ html body>header{height:39px}
+ html body>main>aside>.sidefoot{padding-bottom:calc(1px + var(--mini-safe-bottom))}
+ html.mapOnly #workspace #stage #maptools{bottom:calc(7px + var(--mini-safe-bottom))}
+ html.mapOnly:not(.movingSheet) body>main>aside{bottom:calc(6px + var(--mini-safe-bottom))}
+}
+@supports not (height:clamp(1px,3vh,4px)){
+ @media(max-width:800px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+  html body{--padL:10px;--padR:10px}
+  html:not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 26vh)}
+  html body>main>#workspace{height:calc(var(--panelTop) - var(--head))}
+  html body>main>aside,html body>header{padding-left:9px;padding-right:9px}
+  html.mapOnly:not(.movingSheet) body>main>aside{width:94vw;max-width:300px;left:0;right:0;margin:auto}
+  html #gatePanel{width:93vw;right:3vw}
+  #bigMap #bigFoot{width:94%;max-width:660px}
+  html.welcome .sidehead{padding:9px 16px}
+  html body #wipePanel{height:calc(var(--mini-vh) - var(--mini-safe-top) - var(--mini-safe-bottom) - 110px)}
+ }
+}
+.needFlexSpace .grabList span{margin-bottom:4px}
+.needFlexSpace #welcomeWays .btn+.btn{margin-left:5px}
+.needFlexSpace #wipeList label input{margin-right:8px}
+
+/* Short screens with a platform capsule need room for a real list row. */
+@media (orientation:portrait) and (max-height:700px){
+ html:not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 21vh)}
+ html body>main>aside>#toast{position:fixed!important;top:calc(var(--head) + 4px)!important;left:50%!important;bottom:auto!important;transform:translateX(-50%)!important;max-width:90vw;margin:0!important;pointer-events:none}
+ html body>main>aside>.sidefoot{padding-top:3px}
+ html[data-screen=route] body>main>aside #routebar{min-height:41px;padding-block:2px}
+}

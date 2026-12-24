@@ -11,14 +11,55 @@ const key=s=>norm(s).replace(/[-·]/g,'').replace(/([A-Z甲乙丙丁戊己庚辛
 const sameItem=a=>JSON.stringify([a.booth,a.title,a.circle||'']);
 const valid=b=>!!b&&b.length<=48&&/\d/.test(b)&&/^[A-Z0-9\u3400-\u9fff·+\-_.()]+$/.test(b);
 const mk=o=>({...o,booth:norm(o.booth),title:o.title?.trim()||o.booth,uid:uid(),done:false,must:!!o.must,urgent:!!o.urgent,price:o.price??null,heat:o.heat??null});
-function samples(){return [
-['壹B12','橘子汽水与晴天','夏日放映室',1260],['贰S16','云端往来书','晴空文库',2860],['叁H38','潮汐来信','海岸通信社',950],['肆Z07','林间采集簿','蘑菇小队',690],['捌A25','再见，流星夜','星光邮局',1820]
-].map(([booth,title,circle,heat])=>mk({booth,title,circle,heat}))}
-const fresh=()=>({items:samples(),demo:true,arrival:'inside',routePlanned:false,panel:'wish',iconStyle:'simple',ticket:'0',gate:'0',mode:'short',pins:{},custom:null,mapId:'',filter:'all',event:'COMICUP 33'});
+const fresh=()=>({items:[],demo:false,arrival:'inside',routePlanned:false,panel:'wish',iconStyle:'simple',ticket:'0',gate:'0',mode:'short',pins:{},custom:null,mapId:'',filter:'all',event:'COMICUP 33'});
 let S=fresh(),M=null,active='',pick=null,groups=[],pending=[],trip=[],visited=[],start=null,entrances=[],labels=new Map(),stops=[],W=1120,H=840,toastTime,loadId=0,ready=false,lastFocus='';
-function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTime);toastTime=setTimeout(()=>$('toast').hidden=true,3500)}
-function modal(t,body){$('inner').innerHTML=`<div class="dhead"><h2 id="dtitle">${esc(t)}</h2><button class="close" data-do="close" aria-label="关闭">${ic('X')}</button></div>${body}<div id="err" class="error" role="alert"></div>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
-function close(){$('dlg').close()}
+function placeToast(){
+  const t=$('toast');
+  if(typeof bigMap!=='undefined'&&bigMap.open){if(t.parentElement!==bigMap)bigMap.append(t);return}
+  const phone=phoneWidth()&&!document.documentElement.classList.contains('mapOnly');
+  const foot=document.querySelector('aside .sidefoot');
+  if(phone&&foot){if(t.nextElementSibling!==foot)foot.before(t);return}
+  if(t.parentElement!==document.body)document.body.append(t);
+}
+function toast(text){placeToast();$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTime);toastTime=setTimeout(()=>$('toast').hidden=true,3500)}
+// Coalesce a close followed by a new sheet in the same action. Only unwind
+// entries pushed by this document, never another tab, page or restored session.
+const sheetStack=[], sheetOwner=uid();
+let sheetBusy=false,sheetQueued=false;
+function sheetDepth(){
+ const state=history.state;
+ return state&&state.cp33Owner===sheetOwner?state.cp33Depth:0
+}
+function syncSheets(){
+ if(sheetBusy||sheetQueued||typeof history==='undefined')return;
+ sheetQueued=true;
+ Promise.resolve().then(()=>{
+  sheetQueued=false;
+  try{
+   const n=sheetDepth(),target=sheetStack.length;
+   if(n>target){
+    sheetBusy=true;history.go(target-n);
+   }else{
+    for(let i=n;i<target;i++)history.pushState({...history.state,cp33Owner:sheetOwner,cp33Depth:i+1},'');
+   }
+  }catch{sheetBusy=false}
+ })
+}
+function rememberSheet(kind,closer){
+ if(sheetStack.some(x=>x.kind===kind))return;
+ sheetStack.push({kind,closer});syncSheets()
+}
+function forgetSheet(kind){
+ const i=sheetStack.findIndex(x=>x.kind===kind);
+ if(i>=0){sheetStack.splice(i,1);syncSheets()}
+}
+addEventListener('popstate',()=>{
+ if(sheetBusy){sheetBusy=false;syncSheets();return}
+ const depth=sheetDepth();
+ while(sheetStack.length>depth)sheetStack.pop().closer()
+});
+function modal(t,body){$('inner').innerHTML=`<div class="dhead"><h2 id="dtitle">${esc(t)}</h2><button class="close" data-do="close" aria-label="关闭">${ic('X')}</button></div>${body}<div id="err" class="error" role="alert"></div>`;const was=$('dlg').open;if(!was)$('dlg').showModal();$('dlg').scrollTop=0;if(!was)rememberSheet('dlg',()=>{loadId++;if($('dlg').open)$('dlg').close()})}
+function close(){if($('dlg').open){$('dlg').close();forgetSheet('dlg')}}
 function error(x){let s=x?.message||x;if($('dlg').open)$('err').textContent=s;else toast(s)}
 const end=(...a)=>'<div class="dfoot">'+a.join('')+'</div>';
 const question=(title,body,txt,cb)=>{modal(title,'<p>'+esc(body)+'</p>'+end(button('close','取消'),button('confirm',txt,'btn primary')));actions.confirm=()=>{close();cb()}};
@@ -26,59 +67,13 @@ function save(mapChange=false){
  if(!ready)return;
  Profiles.save(S,M,mapChange)
 }
-let pendingFile=null;
-function mapMenu(){
- modal('场地图与定位',`<p>${!M?'当前使用 CP33 分区示意图。仅依据摊位号前缀匹配到馆或片区，位置不能精确到单摊。':esc(M.name)+' · '+M.w+' × '+M.h+'　已提取 '+M.labels.length+' 个文字标记。'}</p>
- ${button('choosePhoto','选择图片或 PDF','btn primary wide','Image')}
- <p style="margin-top:10px">支持 JPG、PNG、WebP 和 PDF（60 MB 内）。PDF 可选页。图片识别在本机进行，中文、斜排或小字可能漏识，请核对。</p>
- ${M?button('ocr','识别图中文字','btn wide','ScanSearch'):''}
- ${button('placeStart','在图上设起点','btn wide','LocateFixed')}
- ${button('todo','查看待定位摊位（'+pending.length+'）','btn wide','MapPin')}
- ${M?button('defaultMap','恢复 CP33 分区示意图','btn wide','RotateCcw'):''}
- <div class="tip">${ic('Info')}换底图将清除旧地图上的手动标点和自定起点，保留心愿单。</div>`)
-}
-function installMap(m){
- dismiss();M=m;S.mapId=m?uid():'';S.pins={};S.gate='';S.custom=null;
- indexMap();refresh(false,true);save(true)
-}
-function mapReport(){
- modal('核对场地图',`<p>${stops.length-pending.length} / ${stops.length} 个待逛摊位匹配到位置。${M.known?'这张总图只能定位到馆或片区。':'自动识别可能漏字或误读。点击清单中的摊位号可校正。'}</p>
- <div class="preview">${stops.slice(0,60).map(g=>'<div><strong>'+esc(g.booth)+'</strong>'+esc(g.pos?.level||'待定位')+'</div>').join('')||'可继续导入心愿单。'}</div>
- ${!start?'<p>图中未找到可用入口，请先点选起点。</p>':'<p>当前起点为 '+esc(start.name)+'，可通过入口菜单修改。</p>'}
- ${!M.known?button('ocr','重新识别图中文字','btn wide','ScanSearch'):''}
- ${end(button('close','查看地图'),!start?button('placeStart','标记入口','btn primary'):pending.length?button('firstPin','定位第一摊','btn primary'):'')}`)
-}
-async function ocr(){
+// Earlier versions let people keep a floor plan in this browser.
+function restoreVenue(){
  if(!M)return;
- if(!navigator.onLine){mapReport();return error('文字识别组件需要联网加载。可直接点摊位号手动标记。')}
- const m=M,r=++loadId;
- modal('识别场地图','<p>在本机查找完整摊位号和入口。首次需载入识别组件，请稍候。</p><progress class="loading" id="ocrBar" value="0" max="100"></progress>'+end(button('stopScan','取消')));
- try{
-  const l=await CPMap.scan(M.src,n=>{if(loadId===r&&$('ocrBar'))$('ocrBar').value=n*100});
-  if(r!==loadId||M!==m)return;
-  const existing=new Set(m.labels.map(x=>key(x.text)));
-  m.labels=m.labels.concat(l.filter(x=>!existing.has(key(x.text)))).slice(0,50000);
-  indexMap();refresh(false);save(true);if($('dlg').open)mapReport()
- }catch(e){if(r===loadId){mapReport();error(e)}}
-}
-async function readMap(file,n=1){
- if(!file)return;
- if(/\.pdf$/i.test(file.name)&&!navigator.onLine)return error('请联网打开 PDF，或在离线时选择场地图截图。');
- const r=++loadId;modal('正在读取场地图','<p>在本机加载第 '+n+' 页…</p>');
- try{
-  const data=await CPMap.read(file,n);if(loadId!==r||!$('dlg').open)return;
-  const page=data.pages>1;
-  modal('使用这张场地图？',`<img class="thumb" id="newmap" alt="地图预览">
-   ${page?field('pageNum','页码（共 '+data.pages+' 页）',n,'选择页码','number'):''}
-   <p>${esc(file.name)} · ${data.w} × ${data.h}</p>
-   <p>${data.known?'已匹配 CP33 总图，可自动标注分区。':data.labels.length?'已提取本页文字，自动匹配完整摊位号。':'可在本机识别摊位号，也可以直接点图标记。'}</p>
-   ${!data.known?'<label class="boxline" style="margin-top:14px"><input id="autoScan" type="checkbox" '+(!data.labels.length&&navigator.onLine?'checked':'')+'>同时识别图片文字（首次约 10 MB）</label>':''}
-   ${S.custom||Object.keys(S.pins).length?'<p>应用后清除旧图手动标点和起点。</p>':''}
-   ${end(button('close','取消'),page?button('page','预览所选页'):'',button('confirm','使用这张图','btn primary'))}`);
-  $('newmap').src=data.src;if(page){$('pageNum').max=data.pages;$('pageNum').min=1;$('pageNum').step=1}
-  actions.page=()=>{if($('pageNum').reportValidity())readMap(file,+$('pageNum').value)};
-  actions.confirm=()=>{if(page&&+$('pageNum').value!==n)return actions.page();let auto=$('autoScan')?.checked;installMap({...data,name:file.name,page:n});if(auto)ocr();else mapReport()}
- }catch(e){if(r===loadId){mapMenu();error(e)}}
+ question('恢复场馆示意图？','将移除旧底图及其手动标记和自定起点，保留心愿单和逛展进度。此操作无法撤销。','恢复',()=>{
+   dismiss();M=null;S.mapId='';S.pins={};S.gate=S.ticket;S.custom=null;
+   indexMap();refresh(false,true);save(true)
+ })
 }
 function exportMenu(){
  if(!S.items.length)return toast('请先添加摊位或导入心愿单。');
@@ -105,7 +100,7 @@ function textOut(copy=false){
    const g=boothIndex.get(a.booth);
    return (a.done?'已逛':(i+1)+'.')+' '+a.booth+'　'+a.title+(a.circle?' / '+a.circle:'')+(a.must?' 必买':'')+(a.urgent?' 限量':'')+(a.price!=null?' ¥'+a.price:'')+(a.heat!=null?' 热度 '+a.heat:'')+'　'+(a.done?'':g.n?'第 '+g.n+' 站':'未排')+' '+(g.pos?.level||'待定位')+(g.deferred?' 待回访':'');
  };
- const str=['逛本地图　'+(S.demo?'示例清单':S.event),(start?.booth?'从 '+start.booth+' 出发':start?.name||'起点待选'),modeTitle(),Passages.summary(tripInfo),'约 15:00 西出口及 4、5 馆直连通道关闭，按现场指引绕行中央广场西侧。',...Journey.notes(journey(),start),...(trip.length?[(trip[0].onWay?'顺路回访　':trip[0].deferred?'回访　':start?.booth?'下一站　':'首站　')+trip[0].booth+'　'+firstHall(trip[0])]:[]),...trip.map((g,i)=>(i+1)+'　'+g.booth+'　'+Journey.hall(g)+(g.passageTip?'　'+g.passageTip:'')+(g.deferred?'　待回访':'')), '', ...tripInfo.breaks.map(b=>'休息 '+Passages.hm(b.at)+'–'+Passages.hm(b.at+b.duration)),tripInfo.exit?.text||'','心愿单明细','顺序仅供参考，通道及供货以现场为准。','',...ordered.map(row)].join('\n');
+ const str=['逛本地图　'+S.event,(start?.booth?'从 '+start.booth+' 出发':start?.name||'起点待选'),modeTitle(),'约 15:00 西出口及 4、5 馆直连通道关闭，按现场指引绕行中央广场西侧。',...Journey.notes(journey(),start),...(trip.length?[(trip[0].onWay?'顺路回访　':trip[0].deferred?'回访　':start?.booth?'下一站　':'首站　')+trip[0].booth+'　'+firstHall(trip[0])]:[]),...trip.map((g,i)=>(i+1)+'　'+g.booth+'　'+Journey.hall(g)+(g.passageTip?'　'+g.passageTip:'')+(g.deferred?'　待回访':'')), '', '心愿单明细','顺序仅供参考，通道及供货以现场为准。','',...ordered.map(row)].join('\n');
  if(copy===true)return str;
  download(new Blob(['\ufeff',str],{type:'text/plain;charset=utf-8'}),'我的逛展清单-'+modeNames[S.mode]+'.txt');close()
 }
@@ -130,7 +125,9 @@ function remove(id){
    forgetRemoval();
    deletion={a,at,next:S.items[at+1]?.uid,prev:S.items[at-1]?.uid,demo:S.demo,manualSlot:S.manualOrder?.indexOf(id),
      plan:isPlanned(),panel:S.panel,pin:S.pins[a.booth],laterSlot:S.deferred.indexOf(a.booth),trailSlot:S.visitTrail.indexOf(a.booth)};
-   S.items.splice(at,1);if(!S.items.length)S.demo=false;
+   if(S.items.length===1){
+     deletion.lastState=S;WishDelete.reset()
+   }else S.items.splice(at,1);
    dismiss();refresh();$('toast').hidden=true;
    $('undoText').textContent='已删除 '+a.booth+' · '+a.title;
    $('undoBox').hidden=false;undoTimer=setTimeout(forgetRemoval,14000)
@@ -141,6 +138,9 @@ on('undoDelete',()=>{
  const {a,at,prev,next,demo}=deletion;
  if(S.items.some(b=>sameItem(a)===sameItem(b))||S.items.length>=2000){
    forgetRemoval();toast('已存在相同展品或清单已满。');return
+ }
+ if(deletion.lastState&&!S.items.length){
+   S=deletion.lastState;forgetRemoval();dismiss();indexMap();refresh(true,true);toast('已恢复 '+a.booth);return
  }
  const after=S.items.findIndex(v=>v.uid===next),before=S.items.findIndex(v=>v.uid===prev);
  if(!S.items.length&&deletion.plan){S.routePlanned=true;S.panel=deletion.panel}
@@ -166,7 +166,6 @@ function nextLabel(g){
 function stopButtons(g){
  if(g.done)return button("restore","恢复为未逛","btn wide","Undo2",g.booth);
  if(!isRouteView())return button("finish","已逛完","btn ink wide","Check",g.booth);
- if(S.boothsOnly)return button('finish','已逛完','btn ink wide','Check',g.booth);
  const multiple=g.items.filter(a=>!a.done).length>1;
  const clock='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
  const wait=g.deferred&&trip.length===1?
@@ -201,18 +200,18 @@ function cancelLater(booth){
  toast(booth+' 已取消推迟，恢复正常排序')
 }
 function followChoice(){
- if(S.boothsOnly||!isRouteView())return "";
+ if(!isRouteView())return "";
  if(trip.length<2)return '';
  // Offer automatic planning on a first visit. An explicit sort or drag wins.
  const on=(followsAI()&&S.followAI!==false)||(S.mode==='short'&&S.followAI!==false&&!isSmart()&&!S.manualOrder);
- return '<label class="followChoice"><input type="checkbox" class="followCheck" '+(on?'checked':'')+'><span>逛完后用 AI 重排<small>推迟时，AI 会自动从这摊重新规划</small></span>'+ic('Sparkle')+'</label>'
+ return '<label class="followChoice" title="逛完后用 AI 重排"><input type="checkbox" class="followCheck" '+(on?'checked':'')+' aria-label="逛完后用 AI 重排"><span>逛完后用 AI 重排<small>推迟时，AI 会自动从这摊重新规划</small></span><b class="followShort" aria-hidden="true">重排</b>'+ic('Sparkle')+'</label>'
 }
 function finishVisit(booth,id){
  const g=group(booth);
  if(!g||g.done)return;
  for(const a of g.items)if(!id||a.uid===id)a.done=true;
  const whole=g.items.every(a=>a.done);
- if(whole&&isPlanned())Passages.mark(S,g,tripInfo);
+
  if(whole)S.deferred=S.deferred.filter(b=>b!==booth);
  if(whole&&g.pos){
    S.visitTrail=(S.visitTrail||[]).filter(b=>b!==booth).concat(booth);
@@ -249,7 +248,7 @@ function visitHistory(){
 function restoreVisit(booth){
  const g=group(booth);if(!g)return;
  for(const a of g.items)a.done=false;
- Passages.unmark(S,booth);
+
  if(!g.deferred)S.visitTrail=(S.visitTrail||[]).filter(b=>b!==booth);
  close();dismiss();refresh(true,true);toast('已恢复 '+booth+(isPlanned()?'，路线已更新':''))
 }
@@ -304,26 +303,41 @@ function shiftItem(id,target,after,focus=false){
 }
 const actions={
  appearance:()=>Appearance.menu(),booths:()=>BoothView.toggle(),profiles:()=>Profiles.menu(),
- passage:code=>PassagePanel.settings(code),legView:()=>PassagePanel.toggle(),
+ legView:()=>PassagePanel.toggle(),
  catalog:()=>openDirectory($('search').value),
  fromGate:()=>{S.visitTrail=[];dismiss();fit();refresh();openItinerary()},
  cppGuide,cppPaste,parseCPP,mobileHome,webPocket,offlinePocket,loadPocket:()=>$('loadPocket').click(),
  close:()=>{loadId++;close()},continueVisit:()=>{actions.close();window.phoneHome?.show('home')},import:()=>$('xlsx').click(),parse:parseText,paste,cpp,share,guide,more:manage,
- save:exportMenu,txt:textOut,copyList:OfflineTools.copyList,offline:OfflineTools.menu,prepareOffline:OfflineTools.retry,png:()=>pngOut(false),boothPng:()=>pngOut(true),upload:()=>$('photo').click(),choosePhoto:()=>$('photo').click(),mapInfo:mapMenu,ocr,stopScan:()=>{loadId++;mapReport()},
- defaultMap:()=>question('恢复示意图？','会从本机移除当前场地图及其标点，保留心愿单。','恢复',()=>installMap(null)),
+ save:exportMenu,txt:textOut,copyList:OfflineTools.copyList,offline:OfflineTools.menu,prepareOffline:OfflineTools.retry,png:()=>pngOut(false),boothPng:()=>pngOut(true),
+ defaultMap:restoreVenue,
  reset:()=>question('重置进度？','已逛和待回访标记都会清除，展品和地图将保留。','重置',()=>{S.items.forEach(a=>a.done=false);if(S.dayPlan)S.dayPlan.spent={};S.visitTrail=[];S.deferred=[];refresh(true,true)}),
- clear:()=>{const clear=()=>{forgetRemoval();S.manualOrder=null;S.visitTrail=[];S.deferred=[];S.items=[];S.pins={};delete S.dayPlan;delete S.passage;S.demo=false;S.routePlanned=false;S.panel='wish';S.event='本机清单';dismiss();refresh(true,true)};if(S.demo){close();clear()}else question('清空当前心愿单？','这会清除本机的展品和标点，CPP 收藏不受影响。','清空',clear)},
- priority,demo:()=>{close();forgetRemoval();S.items=samples();delete S.dayPlan;delete S.passage;S.demo=true;S.routePlanned=false;S.panel='wish';S.pins={};S.manualOrder=null;S.visitTrail=[];S.deferred=[];refresh(true,true)},
+ clear:()=>WishDelete.clearAll(),deleteWishes:()=>WishDelete.open(),
+ priority,
  itinerary:()=>openItinerary(),fromPlan:b=>{close();locateStop(b)},planStart:()=>{close();actions.start()},correctGate:()=>{close();place()},savePlan:()=>exportMenu(),planAdd:()=>{close();edit()},
  add:()=>edit(),edit,remove,loc:b=>locateStop(b),mark:b=>locateStop(b,false),place,dismiss,gate:setGate,
- visit:id=>{const a=item(id);if(a&&!a.done)finishVisit(a.booth,id)},
-  unvisit:unvisitItem,
+  visit:id=>{const a=item(id);if(a&&!a.done)finishVisit(a.booth,id)},
+  unvisit:unvisitItem,detail:showWorkDetail,rowMore,
+ 
  finish:b=>finishVisit(b),later:deferVisit,cancelLater,laterList:()=>resetFilter('later'),history:visitHistory,restore:restoreVisit,aiRank,undoRank,
  todo:()=>resetFilter('pending'),all:()=>resetFilter('all'),must:()=>resetFilter('must'),open:()=>resetFilter('open'),
- firstPin:()=>place(pending[0]?.booth),placeStart:()=>place(),customPos:()=>place(),start:()=>{if(start){window.phoneHome?.expose();center(start.x*W,start.y*H);toast('当前起点为'+start.name)}else place()},
- in:()=>zoomAt(1.35),out:()=>zoomAt(1/1.35),fit:()=>{dismiss();fit();draw()}
+ placeStart:()=>place(),customPos:()=>place(),start:()=>{if(start){window.phoneHome?.expose();center(start.x*W,start.y*H);toast('当前起点为'+start.name)}else place()},
+ in:()=>zoomAt(1.35),out:()=>zoomAt(1/1.35),fit:()=>{dismiss();fit(true);draw()}
 };
-document.addEventListener('click',e=>{let b=e.target.closest('[data-do]');if(b&&Object.hasOwn(actions,b.dataset.do))actions[b.dataset.do](b.dataset.v)});
+// A map pointerup can insert a new action under the finger before the browser
+// dispatches click. Suppress only that follow-up click, never the next gesture.
+document.addEventListener('pointerdown',()=>{noClickUntil=0},true);
+document.addEventListener('click',e=>{
+  if(e.detail&&performance.now()<noClickUntil){
+    noClickUntil=0;e.preventDefault();e.stopImmediatePropagation()
+  }
+},true);
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.cardact')){
+    document.querySelectorAll('#list .rowMore').forEach(el=>{el.hidden=true});
+    document.querySelectorAll('#list .moreAct').forEach(el=>el.setAttribute('aria-expanded','false'));
+  }
+  let b=e.target.closest('[data-do]');if(b&&Object.hasOwn(actions,b.dataset.do))actions[b.dataset.do](b.dataset.v)
+});
 for(let k of ['in','out','fit'])on(k,()=>actions[k]());
 $('search').oninput=renderList;
 
@@ -335,14 +349,16 @@ $('strategy').onchange=e=>{
 
 $('sortHint').onchange=e=>{if(e.target.id==='mustFirst'){S.mustFirst=e.target.checked;dismiss();refresh()}};
 $('xlsx').onchange=e=>{let file=e.target.files[0];e.target.value='';readList(file)};
-$('photo').onchange=e=>{let file=e.target.files[0];e.target.value='';readMap(file)};
-$('dlg').oncancel=()=>{loadId++};
+$('dlg').oncancel=e=>{e.preventDefault();loadId++;close()};
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open)forgetSheet('dlg')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open&&!bigMap.open)dismiss()});
 document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
-document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();let file=e.dataTransfer.files[0];if(/\.(xlsx?|csv|tsv)$/i.test(file.name))readList(file);else readMap(file)});
+document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();let file=e.dataTransfer.files[0];if(/\.(xlsx?|csv|tsv)$/i.test(file.name))readList(file);else toast("请拖入心愿单表格（XLSX、CSV 或 TSV）")});
 async function init(){
  const loaded=await Profiles.open();
  if(loaded){S=loaded.state;M=loaded.map}
+ // Only 017 records explicitly flagged as samples receive the empty first-run screen.
+ if(S.demo===true){Object.assign(S,{items:[],demo:false,routePlanned:false,panel:'wish',boothsOnly:false,visitTrail:[],deferred:[],manualOrder:null,rankBackup:null,autoRank:false})}
  S.arrival="inside";if(!S.routePlanned)S.boothsOnly=false;
  if(!Journey.ok(S.ticket))S.ticket=Journey.ok(S.gate)?String(S.gate):'0';
  if(!Object.hasOwn(modeNames,S.mode))S.mode='short';
@@ -352,13 +368,13 @@ async function init(){
  if(!Array.isArray(S.deferred))S.deferred=[];
  S.smart={short:!!S.smart?.short};
  const openPaste=!location.hash&&new URLSearchParams(location.search).has('paste');
- S.filter='all';ready=true;indexMap();refresh(false);setupPocket();PassagePanel.watch();OfflineTools.start();
+ S.filter='all';ready=true;indexMap();refresh(false);setupPocket();OfflineTools.start();
  if(openPaste&&!$('dlg').open)paste()
 }
 init();
 function indexMap(){
  W=M?.w||1120;H=M?.h||840;
- $('base').innerHTML=M?'<img draggable="false" alt="导入的场地图">':Atlas.pic();if(M)$('base').firstChild.src=M.src;
+ $('base').innerHTML=M?'<img draggable="false" alt="本机保存的场地图">':Atlas.pic();if(M)$('base').firstChild.src=M.src;
  $('world').style.width=W+'px';$('world').style.height=H+'px';
  $('wire').setAttribute('viewBox','0 0 '+W+' '+H);
  labels=new Map();if(M)for(const l of M.labels){
@@ -399,7 +415,7 @@ function calc(){
  S.visitTrail=(S.visitTrail||[]).filter(b=>boothIndex.get(b)?.done||boothIndex.get(b)?.deferred);
  const here=WishOrder.current(S,groups);
  if(here)start={id:'current',name:here.booth,booth:here.booth,x:here.pos.x,y:here.pos.y};
- const planned=planForTime(S,groups);
+ const planned=planRoute(S,groups);
  ordered=planned.rows.filter(a=>!a.done);trip=planned.trip;tripInfo=planned.info;
  
  trip.forEach((g,i)=>g.n=i+1);
@@ -443,17 +459,19 @@ function refresh(store=true,back=false){
    $('strategy').innerHTML=strategies[S.mode].map((s,i)=>'<option value="'+(i?'smart':'normal')+'">'+s+'</option>').join('');
    $('strategy').value=isSmart()?'smart':'normal'
  }
- const note=!start?'选好入口后可智能排序':!trip.length?'暂无可规划的摊位':S.autoRank?(tripInfo.advice?.hint||(start.booth?'从 '+esc(start.booth)+' 出发，按距离和热度重排':'已结合入口、位置和热度，可拖动调整')):'已保存手动顺序，拖动手柄可调整';
- $('sortHint').innerHTML=manual?
-   '<span>'+note+'</span>'+(S.rankBackup?button('undoRank','撤销 AI 排序','link'):''):
-   '<span>'+(S.mode==='hot'?'热度从高到低，未知排最后':!start?'标记入口后可按距离排序':'')+'</span>'+
-   (S.mode==='short'&&must?'<label><input type="checkbox" id="mustFirst" '+(S.mustFirst!==false?'checked':'')+'>必买优先</label>':'');
+ // Only show a second row when there is a control to use.
+ const undo=manual&&S.rankBackup?.length;
+ const priority=S.mode==='short'&&must;
+ $('sortHint').innerHTML=undo?button('undoRank','撤销 AI 排序','link','Undo2'):
+   priority?'<label><input type="checkbox" id="mustFirst" '+(S.mustFirst!==false?'checked':'')+'>必买优先</label>':'';
+ $('sortHint').hidden=!undo&&!priority;
+ $('sortRow').hidden=$('strategyBox').hidden&&$('sortHint').hidden;
  $('list').classList.toggle('manual',manual);
  $('compass').hidden=!!M&&!M.known;
  present();
  if(store)save()
 }
-function renderList(){renderWishTree()}
+function renderList(){renderWishTree();updateWelcome();WishDelete.sync();window.phoneHome?.sync?.()}
 function renderRoute(){
  const show=isRouteView()&&!S.boothsOnly;
  if(show)PassagePanel.map();
@@ -469,15 +487,47 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 function layout(focus){
  const w=view.clientWidth,h=view.clientHeight;
  if(!w||!h||!W||!H)return;
- const slim=!bigMap.open&&document.documentElement.classList.contains('tallList')&&phoneWidth();
- const mobile=w<660,top=slim?8:bigMap.open?12:mobile?34:58,bottom=slim?12:bigMap.open?12:mobile?(isRouteView()?38:6):52;
- const edge=!bigMap.open&&typeof window!=='undefined'&&window.phoneHome?.widePreview() ? 6 : mobile?20:50;
+ const immersive=bigMap.open||typeof document!=='undefined'&&document.documentElement.classList.contains('mapOnly');
+ const wide=w>h*1.5,mobile=w<660;
+ const top=immersive?(wide?6:12):mobile?14:42;
+ const bottom=immersive?(wide?6:12):mobile?10:34;
+ const edge=immersive?(wide?8:20):mobile?12:34;
  const fitScale=Math.min(Math.max(1,w-edge)/W,Math.max(1,h-top-bottom)/H);
  scale=fitScale*zoom;
  dx=w/2-(focus?.x??W/2)*scale;dy=focus?h/2-focus.y*scale:top+(h-top-bottom-H*scale)/2;
  viewW=w;viewH=h;fitW=W;fitH=H;
 }
-function fit(){zoom=1;layout();applyView()}
+function reduceMotion(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return true}}
+function viewSnap(){return {zoom,dx,dy,scale}}
+function restoreView(s){zoom=s.zoom;dx=s.dx;dy=s.dy;scale=s.scale;applyView()}
+let zoomAnim=0;
+function stopZoomAnim(){if(zoomAnim){cancelAnimationFrame(zoomAnim);zoomAnim=0}}
+function animateView(from,to,done){
+  stopZoomAnim();
+  if(reduceMotion()||(Math.abs(from.zoom-to.zoom)<.001&&Math.abs(from.dx-to.dx)<.4&&Math.abs(from.dy-to.dy)<.4)){
+    restoreView(to);draw();done?.();return
+  }
+  const t0=performance.now(),dur=250;
+  const step=now=>{
+    const t=Math.min(1,(now-t0)/dur),e=1-(1-t)**3;
+    zoom=from.zoom+(to.zoom-from.zoom)*e;
+    dx=from.dx+(to.dx-from.dx)*e;
+    dy=from.dy+(to.dy-from.dy)*e;
+    scale=from.scale+(to.scale-from.scale)*e;
+    applyView();draw();
+    if(t<1)zoomAnim=requestAnimationFrame(step);
+    else{zoomAnim=0;restoreView(to);draw();done?.()}
+  };
+  zoomAnim=requestAnimationFrame(step);
+}
+function fit(animate=false){
+  stopZoomAnim();
+  const from=viewSnap();
+  zoom=1;layout();applyView();
+  const to=viewSnap();
+  if(!animate||pick||reduceMotion())return;
+  restoreView(from);animateView(from,to);
+}
 function viewportFocus(){return {x:(viewW/2-dx)/scale,y:(viewH/2-dy)/scale}}
 function constrainAxis(pos,size,frame){
  const edge=Math.min(frame*.27,75);
@@ -500,12 +550,25 @@ function updateTransform(mult,fromX,fromY,toX=fromX,toY=fromY){
  applyView()
 }
 function zoomAt(mult,x=view.clientWidth/2,y=view.clientHeight/2){
- updateTransform(mult,x,y);draw()
+ stopZoomAnim();
+ const from=viewSnap();
+ updateTransform(mult,x,y);
+ const to=viewSnap();
+ if(pick||reduceMotion()){draw();return}
+ restoreView(from);animateView(from,to);
+}
+function panTo(x,y){
+ stopZoomAnim();
+ dx=view.clientWidth/2-x*scale;dy=view.clientHeight*.41-y*scale;applyView()
 }
 function center(x,y){
+ const from=viewSnap();
  const target=bigMap.open?2.25:1.5;
- if(zoom<target)zoomAt(target/zoom);
- dx=view.clientWidth/2-x*scale;dy=view.clientHeight*.41-y*scale;applyView()
+ if(zoom<target)updateTransform(target/zoom,view.clientWidth/2,view.clientHeight/2);
+ panTo(x,y);
+ const to=viewSnap();
+ if(reduceMotion()){draw();return}
+ restoreView(from);animateView(from,to);
 }
 let previewView=null,prevScroll=0,lastTap=null,drawFrame=0;
 function syncStops(){
@@ -530,16 +593,17 @@ function openBigMap(x,y){
  const old=viewportFocus();
  previewView={zoom,focus:old,w:W,h:H,map:M};
  prevScroll=window.scrollY;
- const routing=isRouteView()&&!S.boothsOnly;
- const focus=Number.isFinite(x)&&Number.isFinite(y)?{x,y}:active&&group(active)?.pos?group(active):zoom>1.05?old:(routing&&trip[0])||{x:W/2,y:H/2};
+ const focus=Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;
+ if(!$('bubble').hidden)dismiss();
  cancelGesture();
  $('bigFoot').before(stage);
  bigMap.append($('toast'));
  document.documentElement.classList.add('bigViewing');
- bigMap.showModal();syncStops();
- zoom=1;layout();
- zoom=clamp(Math.max(previewView.zoom,smallMap()?2.15:1.5,Math.min(2.65,Math.max(viewW/(scale*W),viewH/(scale*H)))),1,12);
- layout(focus);applyView();if(routing&&!Number.isFinite(x)&&PassagePanel.one())PassagePanel.frameNext();draw();lastTap=null;
+ bigMap.classList.remove('cleanMap');bigMap.showModal();syncStops();
+ rememberSheet('map',()=>leaveBigMap());
+ // Start fitted, without zooming into the first stop or cropping the venue.
+ fit();draw();lastTap=null;
+ if(focus)center(focus.x,focus.y);
  $('exitMap').focus({preventScroll:true});
 }
 function leaveBigMap(){
@@ -547,15 +611,44 @@ function leaveBigMap(){
  cancelGesture();lastTap=null;
  if(active||pick)dismiss();
  bigMap.close();
+ releaseNativeMap();
+ forgetSheet('map');
  document.documentElement.classList.remove('bigViewing');
  $('stageAnchor').before(stage);
  document.body.append($('toast'));
  const v=previewView;previewView=null;
+ const from=viewSnap();
  if(v&&v.w===W&&v.h===H&&v.map===M&&v.zoom!==1){zoom=v.zoom;layout(v.focus);applyView()}
  else fit();
- draw();$('openMap').focus({preventScroll:true});window.scrollTo(0,prevScroll)
+ const to=viewSnap();
+ restoreView(from);animateView(from,to);
+ $('openMap').focus({preventScroll:true});window.scrollTo(0,prevScroll)
 }
-on('openMap',()=>openBigMap());
+let nativeMap=false;
+function releaseNativeMap(){
+ if(!nativeMap)return;
+ nativeMap=false;
+ if(document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
+ else if(document.webkitFullscreenElement===document.documentElement)document.webkitExitFullscreen?.()
+}
+function requestNativeMap(){
+ const root=document.documentElement;
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!request||document.fullscreenElement||document.webkitFullscreenElement)return;
+ try{
+  nativeMap=true;
+  Promise.resolve(request.call(root)).then(()=>{if(!bigMap.open)releaseNativeMap()}).catch(()=>{nativeMap=false})
+ }catch{nativeMap=false}
+}
+function syncFullscreen(){
+ if(!nativeMap)return;
+ if(document.fullscreenElement||document.webkitFullscreenElement){if(!bigMap.open)releaseNativeMap();return}
+ nativeMap=false;
+ if(bigMap.open)leaveBigMap()
+}
+document.addEventListener('fullscreenchange',syncFullscreen);
+document.addEventListener('webkitfullscreenchange',syncFullscreen);
+on('openMap',()=>{openBigMap();if(bigMap.open)requestNativeMap()});
 on('exitMap',leaveBigMap);
 on('firstMap',()=>{let g=trip[0]||stops.find(s=>s.pos);if(g)locateStop(g.booth)});
 bigMap.addEventListener('cancel',e=>{e.preventDefault();leaveBigMap()});
@@ -586,7 +679,7 @@ function draw(){
  const warning=closed?`<g transform="translate(${M?W*341/1179:315} ${M?H*643/1166:423}) scale(${1/scale})" aria-label="4、5 馆直连关闭">
     <circle r="9" fill="#c13819" stroke="white" stroke-width="2"/><path stroke="white" stroke-linecap="round" stroke-width="3" d="M-4 0H4"/>
     ${scale>=1.15?'<text x="13" y="4" text-anchor="start" font-size="12" font-weight="700" fill="#a23316" stroke="white" stroke-width="4" paint-order="stroke">关闭</text>':''}</g>`:'';
- $('wire').innerHTML=only?'':RouteLanes.svg(legs,scale)+warning+(single?'':PassagePanel.exitPath(tripInfo,scale));
+ $('wire').innerHTML=only?'':RouteLanes.svg(legs,scale)+warning;
  const clusters=new Map(),here=only?null:activeOrigin();
  // A pin can represent several booths in a single hall/zone. Keep their
  // shared coordinates intact, including when only some have been visited.
@@ -615,26 +708,30 @@ function draw(){
  $('pins').innerHTML=out;
  if(typeof MarkerLayout!=='undefined')MarkerLayout.layout($('pins'),{scale,W,H,dx,dy,viewW,viewH,base:!M,closed,boothsOnly:only,simple:S.iconStyle!=='bunny',legs})
 }
-function dismiss(){active='';$('bubble').hidden=true;$('bubble').replaceChildren();$('pick').hidden=true;pick=null;$('view').classList.remove('placing');document.querySelectorAll('.entry.selected').forEach(e=>e.classList.remove('selected'));draw();if(bigMap.open)syncStops()}
-function locateStop(b,focus=true){
+function dismiss(){const hadBubble=!$('bubble').hidden;active='';$('bubble').hidden=true;$('bubble').replaceChildren();$('pick').hidden=true;pick=null;$('view').classList.remove('placing');document.querySelectorAll('.entry.selected').forEach(e=>e.classList.remove('selected'));draw();if(bigMap.open)syncStops();if(hadBubble&&!bigMap.open)forgetSheet('bubble')}
+function locateStop(b,focus=true,workId=''){
  const nearbyIds=typeof MarkerLayout==='undefined'?[]:MarkerLayout.nearby(b);
  dismiss();const g=group(b);if(!g)return;
  if(!g.pos){place(b);return}
  window.phoneHome?.focusStop?.(g);
- active=b;if(focus)center(g.x,g.y);
+ active=b;if(focus)panTo(g.x,g.y);
  const plain=!isRouteView()||S.boothsOnly||g.done;
- const live=plain?g.items:g.items.filter(a=>!a.done);
+ const live=plain?g.items:g.items.filter(a=>!a.done||a.uid===workId);
+ const selected=live.find(a=>a.uid===workId)||live[0]||g.items[0];
  const same=(plain?groups:stops).filter(p=>p.x===g.x&&p.y===g.y&&p!==g);
  const area=g.pos.level==='片区'?'同片区':g.pos.level==='馆级'?'同馆':'同位置';
  const related=p=>button('mark',esc(p.booth)+(plain?(p.done?' ✓ 已逛':p.deferred?' ○ 待回访':' ○ 未逛'):''),'link '+(p.done?'seen':'unseen'),null,p.booth);
  const tool=(act,title,icon,value='')=>`<button type="button" class="close stopTool" data-do="${act}" data-v="${esc(value)}" aria-label="${title}" title="${title}">${ic(icon)}</button>`;
  $('bubble').innerHTML=`<div class="flex stopHead"><b>${esc(b)} · ${esc(g.pos.level)} ${esc(g.pos.zone||'')}</b>
-   ${tool('place','校正位置','MapPin',b)}${tool('edit','编辑','Pencil',live[0].uid)}${tool('dismiss','关闭摊位详情','X')}</div>`+
+   ${tool('place','校正位置','MapPin',b)}${tool('edit','编辑','Pencil',selected.uid)}${tool('dismiss','关闭摊位详情','X')}</div>`+
    (!plain&&g.passageNote?'<div class="viaHint">'+esc(g.passageNote)+'</div>':'')+
-   live.map(a=>'<p>'+(plain?'<b class="'+(a.done?'seen':'unseen')+'">'+(a.done?'✓ 已逛':g.deferred?'○ 待回访':'○ 未逛')+'</b>　':'')+esc(a.title)+'　'+esc(a.circle||'')+'</p>').join('')+
+   live.map(a=>(a.uid===workId&&live.length>1?'<p class="chosenWork">':'<p>')+(plain?'<b class="'+(a.done?'seen':'unseen')+'">'+(a.done?'✓ 已逛':g.deferred?'○ 待回访':'○ 未逛')+'</b>　':'')+esc(a.title)+'　'+esc(a.circle||'')+'</p>').join('')+
    (same.length?'<p>'+area+'　'+same.map(related).join(' ')+'</p>':'')+
    (nearbyIds.length?'<p>附近摊位　'+nearbyIds.map(group).filter(Boolean).map(related).join(' ')+'</p>':'')+stopButtons(g);
- $('bubble').hidden=false;$('bubble').scrollTop=0;renderList();draw();if(bigMap.open)syncStops();
+ $('bubble').hidden=false;$('bubble').scrollTop=0;renderList();draw();
+ const chosen=$('bubble').querySelector('.chosenWork');
+ if(chosen){const box=$('bubble');box.scrollTop=Math.max(0,chosen.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*.45)}
+ if(bigMap.open)syncStops();if(!bigMap.open&&!sheetStack.some(x=>x.kind==='bubble'))rememberSheet('bubble',()=>dismiss());
 }
 function place(b){
  close();dismiss();pick=b||'@';$('view').classList.add('placing');$('pick').hidden=false;$('pick').innerHTML='请点选'+(b?esc(b)+' 的位置':'入场起点')+button('dismiss','取消','');
@@ -663,11 +760,12 @@ function pair(){
 }
 view.onpointerdown=e=>{
  if((e.pointerType==='mouse'&&e.button!==0)||touches.size>=2)return;
+ stopZoomAnim();
  if(!touches.size)dragged=false;
  const r=view.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  const hit=e.target.closest('button[data-do]');
  touches.set(e.pointerId,{x,y,sx:x,sy:y,act:hit?.dataset.do,value:hit?.dataset.v});
- if(touches.size===2){dragged=true;lastTap=null}
+ if(touches.size===2){dragged=true;lastTap=null;stopZoomAnim()}
  try{view.setPointerCapture(e.pointerId)}catch{}
 };
 view.onpointermove=e=>{
@@ -675,28 +773,24 @@ view.onpointermove=e=>{
  const r=view.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  if(touches.size===2){
    const before=pair();p.x=x;p.y=y;const after=pair();
-   if(before.d>=5&&after.d>=5)updateTransform(after.d/before.d,before.x,before.y,after.x,after.y);
+   if(before.d>=5&&after.d>=5){stopZoomAnim();updateTransform(after.d/before.d,before.x,before.y,after.x,after.y)}
    queueDraw();return
  }
  if(!dragged&&Math.hypot(x-p.sx,y-p.sy)<(e.pointerType==='touch'?7:4))return;
- dragged=true;lastTap=null;dx+=x-p.x;dy+=y-p.y;p.x=x;p.y=y;applyView()
+ dragged=true;lastTap=null;stopZoomAnim();dx+=x-p.x;dy+=y-p.y;p.x=x;p.y=y;applyView()
 };
 function tapMap(p){
  const {x,y,act,value}=p,px=(x-dx)/scale,py=(y-dy)/scale;
  if(pick){assign(px/W,py/H);return}
- if(!bigMap.open&&smallMap()&&(!act||act==='mark')){
-   if(active)dismiss();
-   if(act==='mark'){const g=group(value);openBigMap(g?.x,g?.y);locateStop(value);return}
-   openBigMap(clamp(px,0,W),clamp(py,0,H));return
- }
  if(act&&Object.hasOwn(actions,act)){lastTap=null;actions[act](value);return}
  const now=performance.now();
  if(lastTap&&now-lastTap.t<340&&Math.hypot(x-lastTap.x,y-lastTap.y)<34){
    lastTap=null;
-   if(zoom>=5){fit();draw()}else zoomAt(1.65,x,y);return
+   if(zoom>=5){fit(true);draw()}else zoomAt(1.65,x,y);return
  }
  lastTap={x,y,t:now};
- if(active)dismiss()
+ if(active)dismiss();
+ else if(bigMap.open)bigMap.classList.toggle('cleanMap')
 }
 view.onpointerup=e=>{
  const p=touches.get(e.pointerId);if(!p)return;
@@ -712,7 +806,7 @@ view.addEventListener('click',e=>{
 },true);
 view.addEventListener('wheel',e=>{
  e.preventDefault();const r=view.getBoundingClientRect();
- updateTransform(Math.exp(clamp(-e.deltaY*(e.ctrlKey?.014:.002),-.4,.4)),e.clientX-r.left,e.clientY-r.top);queueDraw()
+ stopZoomAnim();updateTransform(Math.exp(clamp(-e.deltaY*(e.ctrlKey?.014:.002),-.4,.4)),e.clientX-r.left,e.clientY-r.top);queueDraw()
 },{passive:false});
 view.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 view.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
@@ -720,10 +814,28 @@ new ResizeObserver(()=>{
  if(!ready||!view.clientWidth||!view.clientHeight)return;
  if(viewW===view.clientWidth&&viewH===view.clientHeight&&fitW===W&&fitH===H)return;
  const keep=viewW&&viewH&&W===fitW&&H===fitH&&zoom!==1;
- if(keep){const focus=viewportFocus();layout(focus);applyView()}else fit();
+ if(keep){const focus=viewportFocus();layout(focus);applyView()}else fit(false);
  draw()
 }).observe(view);
 const field=(id,label,val='',pl='',type='text')=>`<label class="field">${label}<input type="${type}" id="${id}" value="${esc(val)}" placeholder="${esc(pl)}" ${type==='number'?'min="0" max="1000000000" step="any"':'maxlength="240"'}></label>`;
+function rowMore(id){
+  const line=[...document.querySelectorAll('#list .workLine')].find(el=>el.dataset.work===id);
+  if(!line)return;
+  const box=line.querySelector('.rowMore'),btn=line.querySelector('.moreAct'),open=box.hidden;
+  document.querySelectorAll('#list .rowMore').forEach(el=>{el.hidden=true});
+  document.querySelectorAll('#list .moreAct').forEach(el=>el.setAttribute('aria-expanded','false'));
+  if(open&&!$('bubble').hidden)dismiss();
+  box.hidden=!open;btn.setAttribute('aria-expanded',String(open));
+  if(open)positionRowMenu(line,box,btn);
+}
+function showWorkDetail(id){
+  const a=item(id);if(!a)return;
+  const g=group(a.booth);
+  if(g?.pos){locateStop(g.booth,true,a.uid);return}
+  const works=(g?.items||[a]).map(w=>'<p><b class="'+(w.done?'seen':'unseen')+'">'+(w.done?'✓ 已逛':'○ 未逛')+'</b>　'+esc(w.title)+(w.circle?'　'+esc(w.circle):'')+'</p>').join('');
+  modal(a.booth+' · 摊位详情',works+'<p>这摊还没有地图位置，请先核对摊位号。</p>'+
+    end(button('edit','编辑摊位','btn', 'Pencil',a.uid),button('close','关闭','btn ink')));
+}
 function edit(id,seed=null){
  const a=item(id)||seed||{},isNew=!a.uid;
  modal(isNew?'添加摊位':'编辑摊位',`<form id="editor">${seed?(seed.published?'<div class="tip">CPP 所列 '+esc(seed.published)+'，请选择要去的摊位。</div><div class="chooseCode">'+CPIndex.codes(seed.published).map(b=>'<button type="button" class="btn" data-code="'+esc(b)+'">'+esc(b)+'</button>').join('')+'</div>':'<div class="tip">这件展品未核实摊位，请先在 CPP 确认。</div>'):''}${field('code','摊位号（必填）',a.booth,'例如 壹C08、贰戊25、CPB16')}${field('book','作品名',a.title,'选填')}${field('circle','摊位名或社团',a.circle,'选填')}
@@ -731,7 +843,6 @@ function edit(id,seed=null){
  <div class="two"><label class="boxline"><input type="checkbox" id="must" ${a.must?'checked':''}>必买优先</label>
  <label class="boxline"><input type="checkbox" id="urgent" ${a.urgent?'checked':''}>限量 / 签绘</label></div>
  ${a.status||a.original?'<div class="tip">'+esc([a.original,a.type,a.status].filter(Boolean).join(' · '))+'</div>':''}
- ${S.demo?'<div class="tip">保存后将以这一项开始你的清单，其余示例会自动移除。</div>':''}
  ${end(isNew?'':button('remove','删除','link del','Trash2',a.uid),f(),button('close','取消'),'<button type="submit" class="btn primary">保存摊位</button>')}</form>`);
  $('code').required=true;$('code').maxLength=48;
   if(seed)for(const b of $('editor').querySelectorAll('[data-code]'))b.onclick=()=>{$('code').value=b.dataset.code};
@@ -739,14 +850,9 @@ function edit(id,seed=null){
   e.preventDefault();const booth=norm($('code').value);
   if(!valid(booth))return error('请输入包含数字的完整摊位号，例如壹C08。');
   const o=mk({...(seed?{author:seed.author,day:seed.day,boothName:seed.boothName,type:seed.type,event:seed.event}:{}),booth,title:$('book').value,circle:$('circle').value.trim(),must:$('must').checked,urgent:$('urgent').checked,price:$('price').value===''?null:+$('price').value,heat:$('heat').value===''?null:+$('heat').value});
-  if(!S.demo&&(seed&&CPIndex.has(S.items,o,booth)||S.items.some(b=>b.uid!==id&&sameItem(b)===sameItem(o))))return error('清单已有相同摊位和作品。');
-  if(isNew&&!S.demo&&S.items.length>=2000)return error('清单最多保留 2,000 项。');
-  if(S.demo){
-   forgetRemoval();S.manualOrder=null;S.rankBackup=null;S.visitTrail=[];S.deferred=[];
-   S.items=[o];delete S.dayPlan;delete S.passage;S.demo=false;S.event='本机清单';S.routePlanned=false;S.panel='wish';S.boothsOnly=false;
-   S.pins=!isNew&&a.booth===booth&&S.pins[booth]?{[booth]:S.pins[booth]}:{}
-  }
-  else if(isNew)S.items.push(o)
+  if(seed&&CPIndex.has(S.items,o,booth)||S.items.some(b=>b.uid!==id&&sameItem(b)===sameItem(o)))return error('清单已有相同摊位和作品。');
+  if(isNew&&S.items.length>=2000)return error('清单最多保留 2,000 项。');
+  if(isNew)S.items.push(o)
   else {const prev=a.booth; Object.assign(a,o,{uid:id,done:a.done}); if(prev!==booth&&!S.items.some(w=>w.booth===prev)){for(const field of ["overrides","spent"]){const map=S.dayPlan?.[field];if(map&&Object.hasOwn(map,prev)){if(!Object.hasOwn(map,booth))map[booth]=map[prev];delete map[prev]}}S.deferred=S.deferred.map(b=>b===prev?booth:b); S.visitTrail=S.visitTrail.map(b=>b===prev?booth:b)}}
   close();dismiss();refresh(true,true);
   toast('已保存 '+booth+(!locate(booth)?'，点摊位号可手动定位':isPlanned()?'，路线已更新':''));
@@ -763,11 +869,11 @@ function share(){
  actions.confirm=async()=>{try{await navigator.clipboard.writeText(url);close();toast('已复制工具链接')}catch{$('url').select();error('链接已选中，请复制。')}}
 }
 function guide(){
- modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。示例仅供试用。无需注册。清单、个人底图和进度保存在当前设备的浏览器中。换浏览器或清理数据前，请先在「更多」做本机备份，另存原始底图。</p>'+
- '<h3>离线逛展</h3><p>提前联网打开，查看「更多」里的离线状态。建议把路线图另存到相册。CPP 官网、首次读取 PDF 及图片文字识别需要联网准备，现场通行以实际指引为准。</p>'+
- '<h3>准备心愿单</h3><p>在「导入心愿单」里选择 CPP 表格、粘贴、浏览器助手或手动添加。也可搜索展品库。点铅笔设置必买。内置地图只定位到馆或片区，点摊位号可手动校正。场地图上传和本地识别在「更多」中。</p>'+
+ modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。无需注册。清单、个人底图和进度保存在当前设备的浏览器中。换浏览器或清理数据前，请先在「更多」做本机备份，另存原始底图。</p>'+
+ '<h3>离线逛展</h3><p>提前联网打开，查看「更多」里的离线状态。建议把路线图另存到相册。访问 CPP 官网需要联网。场馆通行以现场指引为准。</p>'+
+ '<h3>准备心愿单</h3><p>在「导入心愿单」里选择 CPP 表格、粘贴、浏览器助手或手动添加。也可搜索展品库。点铅笔设置必买。内置地图只定位到馆或片区，点摊位号可手动校正。</p>'+
  '<h3>规划路线</h3><p>选好票种和入口，点「路线规划」。点「逛摊顺序」右侧的排序按钮，可选按热度、按距离、自定义或 AI 智能排序。AI 在本机结合起点、距离、热度和必买标记安排先后。勾选「逛完后用 AI 重排」，每次点「已逛完」都会从这一摊重新安排余下路线。自定义时可以拖动或点击手柄调整顺序。场馆通行以现场指引为准。</p>'+
- '<h3>安排购买时间</h3><p>点地图左下角「时间规划」，填出发时间、步行和停留时长。点路线中任一摊的蓝色时间可单独改这摊。可添加多段休息，约 15:00 按散场管制预留绕行，绿色虚线仅表示离场方向。点「从现在出发」可用上海时间重排行程。</p><h3>逛摊与回访</h3><p>点「已逛完」从刚打卡的位置继续。排队太久可以点「稍后再逛」，逛完另外两摊后，顺路时会提醒回访。切到心愿单可核对红色未逛和绿色已逛的摊位，点勾可恢复。手机上拉列表顶部可展开，双指缩放地图。</p>'+
+ '<h3>逛摊与回访</h3><p>点「已逛完」从刚打卡的位置继续。排队太久可以点「稍后再逛」，逛完另外两摊后，顺路时会提醒回访。切到心愿单可核对红色未逛和绿色已逛的摊位，点勾可恢复。拖动地图和清单之间的横条。上拉看完整清单，下拉看全图。双指可以缩放地图。</p>'+
  '<h3>本机数据与隐私</h3><p>仅在本机解析导入文件并计算路线，不向本站上传心愿单。访问网页时托管服务可能处理 IP、请求时间等访问日志。清单持续保留到手动清除或浏览器回收空间，可在「更多 → 本机备份」中清除。共用设备时请留意隐私。</p>'+
  '<h3>清单和分享</h3><p>「更多」里可传到手机、保存路线和分享工具。普通分享仅含本站网址。个人码与备份包含清单，持有者可读取，请勿公开。</p>'+
  anchor('https://www.allcpp.cn/allcpp/event/event.do?event=7454','查看 CPP 活动公告','Info'))

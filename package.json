@@ -1,21 +1,31 @@
 {
   "name": "cp33-expo-assistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "逛本地图 · CP33 逛展助手",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build:web && npm run build:xhs && npm run build:offline && node work/package-delivery3.cjs",
+    "build": "npm run build:web && node work/package-map-web.cjs && npm run build:xhs && node work/package-mini020.cjs && npm run build:offline",
     "build:web": "node work/cp33-release/build.cjs",
     "build:xhs": "node work/xhs/build.cjs && node work/xhs-review/build.cjs",
-    "build:offline": "node work/local3.cjs && node work/xlsx-companion/build.cjs",
+    "build:offline": "node work/local3.cjs && node work/xlsx-companion/build.cjs && node work/xlsx-companion/build.cjs --cards",
     "start": "node work/release3-server.cjs",
     "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs",
     "test:browser": "node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs",
+    "test:shots": "node work/xhs-review/check-shots.cjs",
     "icons": "node work/icons.cjs && node work/draw-bunny.cjs",
-    "train": "node work/train-smart-rank.cjs"
+    "train": "node work/train-smart-rank.cjs",
+    "test:cards": "node work/xlsx-companion/check-cards.cjs && node work/xhs-review/check-images.cjs",
+    "preview": "node work/preview-mini.cjs && node work/preview-server.cjs",
+    "test:preview": "node work/preview-mini.cjs && node work/test-preview.cjs && node work/test-portal.cjs",
+    "test:map": "node work/test-map-018.cjs",
+    "test:mobile": "node work/test-mobile-merge.cjs",
+    "test:mini": "node work/xhs/qa.cjs && node work/xhs-review/qa.cjs",
+    "test:sort": "node work/test-sort-019.cjs",
+    "test:delete": "node work/test-delete-020.cjs",
+    "test:drag": "node work/test-drag-020.cjs"
   },
   "devDependencies": {
     "@skillbuilder/minitool-core": "0.1.8",

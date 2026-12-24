@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const compiler=require('esbuild'),fflate=require('../cp33-release/dist/vendor/fflate.js'),acorn=require('acorn');
+const compiler=require('esbuild'),fflate=require('../cp33-release/assets/vendor/fflate.js'),acorn=require('acorn');
 const base=path.join(__dirname,'../cp33-release'),dist=path.join(__dirname,'dist');
 const get=(dir,file)=>fs.readFileSync(path.join(dir,file),'utf8').replace(/\r\n?/g,'\n');
 const source=file=>get(path.join(base,'src'),file),own=file=>get(__dirname,file);
@@ -16,9 +16,11 @@ function convert(file){
  if(file==='offline-ui.js')return own('shell.js');
  const s=source(file);
  switch(file){
+ case 'welcome.js':return s.replace('在 CPP「想看的展品」里选好 CP33 和参展日，导出 Excel，再回到这里导入。','在 CPP「想看」列表截下作品名和摊号，点下方按钮导入截图，也可以粘贴文字。');
+ case 'wish-delete.js':return s.replace('S={...fresh(),','S={...fresh(),catalogRows:S.catalogRows,');
  case 'app.js':{
-   let t=cut(s,'let pendingFile=null;','function installMap(',own('map.js')+'\n');
-   t=cut(t,'function mapReport()','const modeNames=');
+   let t=cut(s,'function exportMenu(){','const modeNames=',own('map.js')+'\n');
+   t=cut(t,'let nativeMap=false;',"on('exitMap',leaveBigMap);","on('openMap',openBigMap);\n").replace(' releaseNativeMap();','');
    t=until(t,'const cppUrl=')+'\nfunction cpp(){importChoices()}\n';
    t=t.replace(/^\s*cppGuide,cppPaste,parseCPP,.*$/m,'')
     .replace("import:()=>$('xlsx').click(),",'')
@@ -49,19 +51,11 @@ function convert(file){
    return s.replace(/^\s*\['mobileHome'.*$/m,'').replace("['offline','离线使用','MapPinned'],",'')
      .replace("['profiles','本机备份','Save']","['profiles','本机备份','Save']").replace("+' · <span data-offline-label>'+esc(OfflineTools.label())+'</span>'",'')
      .replace('OfflineTools.label()','MiniUI.label()');
- case 'map-reader.js':{
-   let t=cut(s,"  const vendor =", "  const digest =");
-   t=cut(t,"  function collect(","  async function read(file");
-   t=until(t,'  let loading=null;')+'\nroot.CPMap=Object.freeze({read});\n})(window);';
-   return t.replace(/^\s*if \(head\.includes\(.*PDF-.*$/m,'')
-      .replace('PNG、JPG、WebP 或 PDF 场地图','PNG、JPG 或 WebP 场地图').replaceAll('浏览器','设备')
-      .replace('await isKnown(file,img)','await isKnown(file,img).catch(()=>false)').replace('12000000;','5000000;').replace('6000/Math.max','3500/Math.max')
- }
  case 'cpp-flow.js':
    return own(file)+'\n'+cut(from(s,'// SHARED_CPP_FLOW'),'// WEB_READ_START','// WEB_READ_END').replace("filename?button('import','重选文件'):","")
  case 'cpp-assistant.js':return from(s,'function importKey(a)');
  case 'read.js':
-   return until(s,'  const tag=n=>')+'\nroot.CPPReader=Object.freeze({fromText,fromTable,parseLines,booth,amount,clipboardText});})(window);';
+   return until(s,'  const tag=n=>')+'\nroot.CPPReader=Object.freeze({fromText,fromTable,parseLines,booth,booths,amount,clipboardText});})(window);';
  case 'importer.js':
    return until(s,'  // Decode only the visible sheets').replace('文件损坏或格式不受支持，请从 CPP 重新导出 .xlsx。','表格格式有误，请重新复制。')+'\nroot.CPImport=Object.freeze({paste});})(window);';
  case 'export-map.js':
@@ -70,7 +64,8 @@ function convert(file){
  default:return s
  }
 }
-const code=[own('compat.js')],styles=[];
+const shot=file=>get(path.join(__dirname,'../xhs-review'),file);
+const code=[shot('compat.js'),shot('shot-scan.js'),shot('shot-names.js'),shot('shot-flow.js')],styles=[];
 let html=source('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,f)=>{const js=convert(f);if(js)code.push(js);return ''})
  .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*"\s*\/?>/gi,(_,f)=>{styles.push(convert(f));return ''})
  .replace(/<input hidden id="(?:loadPocket|xlsx)".*?>/g,'')
@@ -80,17 +75,26 @@ let html=source('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*
  .replace('<body>','<body>\n<div id="miniLoading" role="status">正在准备场馆图和本机心愿单…</div>')
  .replace('</head>','<link rel="stylesheet" href="./mini.css">\n<script defer src="./mini.js"></script>\n</head>')
  .replace(/\n{3,}/g,'\n');
-styles.push(own('safe.css'));
+styles.push(own('safe.css'),shot('shot.css'));
+styles.push(shot('drawer.css'));
 assert.ok(code.length>20&&styles.length>12);
 let raw=code.join('\n;\n');
 new vm.Script(raw);
 const opt={charset:'utf8',minify:true,target:['es2017','chrome61'],legalComments:'none'};
-const license=get(path.join(base,'dist'),'lucide-license.txt').trim();
+const license=get(path.join(base,'assets'),'lucide-license.txt').trim();
 const js='/*\n'+license+'\n*/\n'+compiler.transformSync(raw,{...opt,loader:'js'}).code;
-const css=compiler.transformSync(styles.join('\n'),{...opt,loader:'css'}).code;
+const baselineCss=styles.join('\n').replace(/\/\*[\s\S]*?\*\//g,'').replace(/([^{}]+)\{/g,(all,selector)=>{
+ if(!selector.includes(':is('))return all;
+ return selector.split(/,(?![^()]*\))/).flatMap(part=>{
+   const group=part.match(/:is\(([^()]+)\)/);
+   return group?group[1].split(',').map(option=>part.replace(group[0],option.trim())):[part]
+ }).join(',')+'{'
+});
+const css=compiler.transformSync(baselineCss,{...opt,loader:'css'}).code;
+
 acorn.parse(js,{ecmaVersion:2017,sourceType:'script'});
 const files={'index.html':html,'mini.js':js,'mini.css':css};
-for(const file of ['mark.svg',...fs.readdirSync(path.join(base,'dist/bunny')).filter(n=>n.endsWith('.svg')).map(n=>'bunny/'+n)])files[file]=get(path.join(base,'dist'),file);
+for(const file of ['mark.svg',...fs.readdirSync(path.join(base,'assets/bunny')).filter(n=>n.endsWith('.svg')&&!['train.svg','upload.svg'].includes(n)).map(n=>'bunny/'+n)])files[file]=get(path.join(base,'assets'),file);
 for(const f of Object.keys(files)){
  const data=files[f];
  const denied=data.match(/(?:\bfetch\s*\(|XMLHttpRequest|\.clipboard\b|execCommand\(|requestFullscreen\(|serviceWorker|\bcaches\.|importScripts\(|registerProtocolHandler|eval\s*\(|new Function\(|WebAssembly|[a-zA-Z]+\.download\s*=|target=["']_blank|\.tcloudbaseapp\.com|\.chatgpt\.site|(?:src|href)=["'](?:\/|https?:|javascript:)|<iframe|<script>(?!<)|<[^<>]+ on(?:click|change|submit)=)/i);
@@ -100,7 +104,7 @@ for(const f of Object.keys(files)){
  }
 }
 const zipEntries=Object.fromEntries(Object.entries(files).map(([name,data])=>[name,fflate.strToU8(data)]));
-const zip=fflate.zipSync(zipEntries,{level:9});
+const zip=fflate.zipSync(zipEntries,{level:9,mtime:new Date(2026,11,22)});
 const entries=fflate.unzipSync(zip);
 for(const key in zipEntries)assert.deepStrictEqual(entries[key],zipEntries[key]);
 const sizes=Object.values(zipEntries).reduce((total,v)=>total+v.length,0);

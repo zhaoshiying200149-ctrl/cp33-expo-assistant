@@ -2,8 +2,13 @@
 // Precompile static files with Node and esbuild 0.25.12. No runtime dependencies.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),esbuild=require('esbuild'),vm=require('node:vm');
 const src=path.join(__dirname,'src'),dist=path.join(__dirname,'dist');
-// The transit icon belongs to an earlier design and is not part of either release.
-fs.cpSync(path.join(__dirname,'assets'),dist,{recursive:true,filter:file=>path.basename(file)!=='train.svg'});
+// The web app needs compression for wishlists and backups, but no map reader.
+const assets=path.join(__dirname,'assets');
+fs.cpSync(assets,dist,{recursive:true,filter:file=>{
+  const rel=path.relative(assets,file).split(path.sep).join('/');
+  if(rel.startsWith('vendor/'))return ['vendor/fflate.js','vendor/fflate.LICENSE.txt'].includes(rel);
+  return rel!=='bunny/train.svg'&&rel!=='bunny/upload.svg'
+}});
 const read=file=>fs.readFileSync(path.join(file.startsWith('vendor/')?dist:src,file),'utf8').replace(/\r\n?/g,'\n');
 const write=(file,data)=>fs.writeFileSync(path.join(dist,file),data);
 const homepage=new URL(process.env.CP33_PUBLIC_URL||'https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/');

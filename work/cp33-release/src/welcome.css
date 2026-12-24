@@ -1,0 +1,55 @@
+/* The real import button stays in its normal header. Keep the drawer handle,
+   undo and offline status available even after the last booth is deleted. */
+html.welcome :is(#wishSearch,#hint,#sum,#listName,#list,#progress,#planNow),
+html.welcome .sidefoot .track{display:none}
+html.welcome .sidehead{
+  flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;align-items:center;
+  padding:14px clamp(18px,5vw,30px);text-align:center;
+}
+html.welcome .sidehead>#welcomeIntro{margin-block-start:auto}
+html.welcome .sidehead>#welcomeWays{margin-block-end:auto}
+html.welcome .sidehead>:is(#welcomeIntro,#welcomeWays),
+html.welcome .sidehead>.flex:not(#wishSearch){width:100%;max-width:352px;flex:none}
+html.welcome .sidehead>.flex:not(#wishSearch)>.space{display:none}
+#welcomeIntro .welcomeMap{width:112px;height:66px;display:block;margin:0 auto 14px}
+#welcomeIntro h2{font-size:21px;line-height:1.35;letter-spacing:.01em}
+#welcomeTip{max-width:22em;margin:9px auto 20px;font-size:14px;line-height:1.65;color:#52667e;text-wrap:pretty}
+html.welcome .sidehead #imports{
+  width:100%;height:auto;min-height:48px;font-size:16px;font-weight:700;gap:8px;
+  color:white;background:#1666d8;border-color:#1666d8;border-radius:13px;
+}
+html.welcome .sidehead #imports:hover{background:#1157bb}
+#welcomeWays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding-top:10px}
+#welcomeWays .btn{font-size:14px;min-height:44px;padding-inline:5px;gap:6px;color:#304563}
+#welcomeWays .btn .ico{color:#1666c8}
+#welcomeWays .link{grid-column:1/-1;color:#41618a;min-height:40px;justify-self:center;padding-inline:12px;font-size:13px}
+html.welcome .sidefoot{padding:5px 15px calc(5px + env(safe-area-inset-bottom));border-top:none;box-shadow:none}
+html.welcome .progressRow{justify-content:center}
+html.welcome .progressRow::before{content:"清单仅在本机处理";font-size:12px;color:#62758b;margin-right:6px}
+@media(max-height:720px){
+  html.welcome .sidehead{padding-block:9px}
+  #welcomeIntro .welcomeMap{width:80px;height:47px;margin-bottom:8px}
+  #welcomeIntro h2{font-size:19px}
+  #welcomeTip{margin-block:6px 13px;line-height:1.5}
+  #welcomeWays{row-gap:2px}
+}
+@media(max-height:635px){
+  #welcomeIntro .welcomeMap{display:none}
+  #welcomeTip{margin-block:4px 10px;font-size:13px}
+  html.welcome .sidehead #imports{min-height:44px}
+  #welcomeWays{padding-top:6px;row-gap:0}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:550px) and (max-width:1100px){
+  html.welcome .sidehead{
+    display:grid;grid-template-columns:minmax(0,280px) minmax(0,295px);
+    grid-template-rows:auto auto;column-gap:24px;
+    align-content:start;align-content:safe center;justify-content:center;
+  }
+  html.welcome .sidehead>#welcomeIntro{grid-area:1/1/3/2;text-align:left;margin:0}
+  html.welcome .sidehead>.flex:not(#wishSearch){grid-area:1/2;align-self:end}
+  html.welcome .sidehead>#welcomeWays{grid-area:2/2;margin:0;align-self:start}
+  #welcomeTip{margin:8px 0 0}
+  #welcomeWays .link{min-height:36px}
+  html.welcome .sidefoot{padding-block:0}
+}

@@ -36,19 +36,19 @@ async function run(b,width,height,old=false){
  try{
   const {tsv,raw}=await readFile(b,width,height);
   await p.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:undefined});document.execCommand=()=>{throw new Error('clipboard forbidden')}});
-  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#list .treeEntry').first().waitFor();
+  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();
   assert(!/展品库|账号同步|openLibrary|catalog-data/.test(await p.content()));
   const checkNotice=async()=>{
    const notice=await L('#dlg .privacyNote').innerText();
    for(const keyword of ['非营利声明','隐私说明','官方合作','站内私信','清除本机数据','手机号','本机处理','不会自动读取剪贴板'])assert(notice.includes(keyword));
    assert(await L('#dlg').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
   };
-  await tap('#quickPrivacy');await checkNotice();await shot('notice');await close();
+  await tap('#welcomeWays [data-do=privacy]');await checkNotice();await shot('notice');await close();
   await tools('privacy');await checkNotice();await close();
   await tap('#imports');await L('#raw').fill(raw);await tap('#privacyPeek');await checkNotice();await tap('#privacyPeek');
   assert((await L('#raw').inputValue())===raw.replace(/\r\n/g,'\n'));
   await act('parse');assert((await L('.cppStats').innerText()).includes('3 件展品 · 3 个摊位'));
-  assert((await L('#cppMerge').innerText()).includes('替换示例'));await act('confirm');await L('#dlg').waitFor({state:'hidden'});
+  assert((await L('#cppMerge').innerText()).includes('确认后将保存到本机'));await act('confirm');await L('#dlg').waitFor({state:'hidden'});
   assert.equal(await L('#list .treeEntry').count(),3);
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('cp33.wish.v1'))?.state?.items?.length===3);
   const getState=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cp33.wish.v1')).state);

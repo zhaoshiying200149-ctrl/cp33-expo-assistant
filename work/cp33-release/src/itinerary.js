@@ -29,7 +29,7 @@ function openItinerary(){
  const entry=here?'从 '+here.booth+' 出发':p.native?p.ticket+' · '+p.side:start?.name||'入口待标记';
  const startBtn=button('planStart',here?'定位当前摊位':start?'定位入口':'标记入口','legAction','Locate');
  const lead=!S.items.length?'还没有想逛的摊位':pending.length?'还有摊位待定位':!start?'请先标记入场口':'已全部逛完';
- modal('场内路线',`<div id="itinerary">${PassagePanel.card(tripInfo)}
+ modal('场内路线',`<div id="itinerary">
    <section class="planPart"><span>${ic(here?'Locate':'Flag')}</span><div><b>${esc(entry)}</b>${startBtn}</div></section>
    ${first?'<div class="finishPlan"><strong>'+nextLabel(first)+esc(first.booth)+'</strong>'+stopButtons(first)+'</div>'+stopList:'<p>'+lead+'</p>'}
    ${pending.length?button('todo',pending.length+' 摊待定位','btn wide','MapPin'):''}

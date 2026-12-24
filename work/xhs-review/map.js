@@ -1,38 +1,54 @@
-function mapMenu(){
- modal('场地图与定位','<p>'+(!M?'当前使用 CP33 分区示意图。按摊位号前缀可定位到馆或片区，无法精确到单摊。':esc(M.name)+' · '+M.w+' × '+M.h)+'</p>'+
-   button('choosePhoto','从相册选择场地图','btn primary wide','Image')+
-   '<p>支持 JPG、PNG、WebP 图片。自选底图需要手动标记入口和摊位，可双指放大后定位。</p>'+
-   button('placeStart','在图上设起点','btn wide','LocateFixed')+
-   button('todo','查看待定位摊位（'+pending.length+'）','btn wide','MapPin')+
-   (M?button('defaultMap','恢复 CP33 分区示意图','btn wide','RotateCcw'):'')+
-   '<div class="tip">换底图将清除旧图上的手动标点和自定起点，保留心愿单。</div>')
+// The only custom point is a relative position on the built-in CP33 diagram.
+const M=null; // Shared geometry and image export use null for the built-in diagram.
+function chosenGate(){
+  return S.gate==='own'&&S.diagramStart
+    ?{id:'own',name:'自选起点',x:S.diagramStart.x,y:S.diagramStart.y}
+    :entrances.find(g=>g.id===S.gate)
 }
-async function readMap(file){
- if(!file)return;
- const r=++loadId;
- modal('正在读取场地图','<p>正在本机处理图片…</p>');
- try{
-  const data=await CPMap.read(file);
-  if(loadId!==r||!$('dlg').open)return;
-  modal('使用这张场地图？','<img class="thumb" id="newmap" alt="地图预览"><p>'+esc(file.name)+' · '+data.w+' × '+data.h+'</p>'+
-   '<p>'+(data.known?'已匹配 CP33 总图，可自动标注分区。':'请在图片上手动标记入口与摊位，完成后再查看路线。')+'</p>'+
-   (S.custom||Object.keys(S.pins).length?'<p>应用后将清除旧图手动标点和起点。</p>':'')+
-   end(button('close','取消'),button('confirm','使用这张图','btn primary')));
-  $('newmap').src=data.src;
-  actions.confirm=()=>{
-    installMap({...data,name:file.name,page:1});
-    modal('核对场地图','<p>'+(data.known?'可定位到馆或片区，请以现场标识为准。':'点「标记入口」后在图上轻触起点。再点清单中的摊位号，逐一标记位置。')+'</p>'+
-    end(button('close','查看地图'),!start?button('placeStart','标记入口','btn primary'):pending.length?button('firstPin','定位第一摊','btn primary'):''))
+function indexMap(){
+  W=1120;H=840;
+  $('base').innerHTML=Atlas.pic();
+  $('world').style.width=W+'px';$('world').style.height=H+'px';
+  $('wire').setAttribute('viewBox','0 0 '+W+' '+H);
+  entrances=Atlas.gates.map(([name,x,y],i)=>({name,id:String(i),x:x/W,y:y/H}));
+  if(!chosenGate())S.gate=Journey.ok(S.ticket)?String(S.ticket):'0';
+  S.gate=String(S.gate);
+  fit()
+}
+function setGate(id){
+  if(id==='pick'){
+    stopZoomAnim();dismiss();lastTap=null;window.phoneHome?.expose();
+    clearTimeout(toastTime);$('toast').hidden=true;
+    pick=true;view.classList.add('placing');$('pick').hidden=false;
+    return
   }
- }catch(e){if(r===loadId){mapMenu();error(e)}}
+  if(!Journey.ok(id))return;
+  S.ticket=String(id);delete S.diagramStart;
+  applyStart(S.ticket)
 }
+function assign(x,y){
+  if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return toast('请点在示意图范围内');
+  S.diagramStart={x,y};applyStart('own')
+}
+function applyStart(id){
+  S.gate=id;
+  // Keep visit order and deferrals. The next check-in resumes live routing.
+  S.fromStart=!!S.visitTrail.length;
+  dismiss();refresh();
+  if(!isPlanned())return toast('已设好起点，点「路线规划」开始');
+  toast(S.mode==='custom'&&!S.autoRank?'起点已更新，保留手动顺序':'已从新起点更新路线')
+}
+document.addEventListener('click',e=>{
+  if(pick&&!e.target.closest('#stage,#gateOptions,#bigMap'))dismiss()
+},true);
+function locate(code){return Atlas.locate(code,false)}
 function exportMenu(){
  if(!S.items.length)return toast('请先添加摊位或导入心愿单。');
  if(!ordered.length)return visitHistory();
  const count=groups.filter(g=>g.pos&&!g.done).length;
- modal('保存地图', '<p>'+count+' 摊已定位 · '+pending.length+' 摊待定位 · '+visited.length+' 摊已逛</p>'+
+ modal('保存地图', '<p>图中有 '+count+' 个待逛摊位'+(pending.length?'，另有 '+pending.length+' 个摊位未匹配馆区':'')+'。</p>'+
  (!S.boothsOnly&&trip.length?button('png','生成路线图','btn primary wide','Route'):'')+
- (count?button('boothPng','仅摊位图 · 无路线',S.boothsOnly?'btn primary wide':'btn wide','MapPinned'):'<div class="tip">先给摊位标记位置，即可生成地图。</div>')+
+ (count?button('boothPng','仅摊位图 · 无路线',S.boothsOnly?'btn primary wide':'btn wide','MapPinned'):'<div class="tip">请先在心愿单中核对摊位号。</div>')+
  button('txt','查看文字清单','btn wide','ListOrdered')+
  '<p>圆点字母对应下方索引，同片区或相邻摊位会合并显示。生成后可预览或保存到相册。</p>')
 }

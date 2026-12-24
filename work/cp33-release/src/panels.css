@@ -1,0 +1,168 @@
+/* The sheet owns the action row. The map receives only its real visible bounds. */
+.sheetGrip{display:none}
+.sheetGrip,.sheetGrip *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+#stage #mapkey:empty{display:none!important}
+#list .treeEntry{padding-block:4px}
+#bigMap button:focus:not(:focus-visible),#openMap:focus:not(:focus-visible){outline:none}
+#bigMap #exitMap:focus{outline:none}
+#bigMap #exitMap:focus-visible{outline:2px solid #2675d3;outline-offset:1px}
+#bigMap.cleanMap :is(.bigHead,#bigFoot,#compass,#mapkey){visibility:hidden}
+#bigMap.cleanMap #stage #bubble{visibility:visible}
+@media (max-width:800px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html,body{overscroll-behavior:none}
+ html body{--head:52px;--grip:42px;--panelTop:calc(var(--head) + clamp(160px,31vh,294px));--padL:max(9px,env(safe-area-inset-left));--padR:max(9px,env(safe-area-inset-right));--padB:env(safe-area-inset-bottom);height:100vh;height:100dvh;position:relative}
+ html[data-screen=route] body{--panelTop:calc(var(--head) + clamp(142px,28vh,280px))}
+ html.welcome body{--panelTop:calc(var(--head) + clamp(118px,27vh,275px))}
+ @supports(height:1dvh){
+  html body{--panelTop:calc(var(--head) + clamp(144px,31dvh,294px))}
+  html[data-screen=route] body{--panelTop:calc(var(--head) + clamp(142px,28dvh,280px))}
+  html.welcome body{--panelTop:calc(var(--head) + clamp(118px,27dvh,275px))}
+ }
+ html.tallList body{--panelTop:var(--head)}
+ html.mapOnly body{--panelTop:100%;--head:0px}
+ html.movingSheet body{--panelTop:var(--dragY)!important}
+ body>header{position:absolute;inset:0 0 auto;height:var(--head);padding-inline:var(--padL) var(--padR);background:white}
+ body>main{position:relative;display:block;height:100%;min-height:0;overflow:hidden}
+ html body>main>#workspace{position:absolute;top:var(--head);left:0;width:100%;height:max(0px,calc(var(--panelTop) - var(--head)));min-height:0;overflow:visible;z-index:auto}
+ html body>main>#workspace #stage{height:100%!important;max-height:none;min-height:0;flex:auto;overflow:visible;isolation:auto}
+ #workspace #stage #view{overflow:hidden}
+ html.tallList:not(.movingSheet) body>main>#workspace{visibility:hidden;pointer-events:none}
+ html body>main>aside{position:absolute;top:var(--panelTop);bottom:0;left:0;right:0;height:auto;min-height:0!important;margin-top:0!important;box-shadow:0 -2px 12px #28456114;border-radius:16px 16px 0 0;border-right:0;overflow:hidden;z-index:2}
+ html.tallList body>main>aside{border-radius:0}
+ html.movingSheet body>main>aside{z-index:13;will-change:top}
+ html.movingSheet #workspace #stage>*:not(#view){visibility:hidden}
+ html.movingSheet body>main>#workspace{pointer-events:none}
+ .sheetGrip{display:grid;grid-template-columns:1fr minmax(106px,36%) 1fr;align-items:center;position:relative;flex:none;width:100%;height:var(--grip);padding:0 8px;background:white;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:ns-resize}
+ .sheetGrip button{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:650;min-height:100%;height:100%;color:#155da7;font-size:13px;line-height:1;border-radius:10px;touch-action:none;user-select:none}
+ .sheetGrip .snapDown{justify-self:start;min-width:72px}
+ .sheetGrip .snapUp{justify-self:end;min-width:72px}
+ .sheetGrip .snapDown:before,.sheetGrip .snapUp:after{content:"";display:inline-block;border-bottom:2px solid currentColor;border-right:2px solid currentColor;width:7px;height:7px;transform:translateY(-2px) rotate(45deg)}
+ .sheetGrip .snapUp:after{transform:translateY(2px) rotate(225deg)}
+ .sheetGrip .grabList{display:flex;flex-direction:column;align-items:center;gap:5px;color:#496282;cursor:ns-resize;font-size:12px;font-weight:600}
+ .sheetGrip .grabList span{display:block;width:66px;height:5px;border-radius:10px;background:#758eac}
+ .sheetGrip .grabList em{font-style:normal}
+ .movingSheet .grabList span,.sheetGrip button:active span{background:#1467d8}
+ .movingSheet .grabList{color:#1262c6}
+ html.mapOnly body>header{display:none}
+ html.mapOnly:not(.movingSheet) body>main>aside{display:block;top:auto;bottom:calc(7px + var(--padB));width:min(300px,94vw);margin-inline:auto;border:1px solid #d5e1ed;border-radius:22px;box-shadow:0 2px 11px #223e631a;background:#fffffffa}
+ html.mapOnly:not(.movingSheet) body>main>aside>:not(.sheetGrip){display:none!important}
+ html.mapOnly .sheetGrip{background:transparent}
+ html.mapOnly:not(.movingSheet) #workspace #maptools{bottom:calc(62px + var(--padB));right:var(--padR);display:flex;flex-direction:column}
+ html.mapOnly #workspace #stage #mapkey{bottom:calc(64px + var(--padB));left:var(--padL)}
+ html.mapOnly #workspace #maptools button{height:40px;width:40px;border:0;border-bottom:1px solid #e4ebf1}
+ #workspace #stage #maptools button{width:37px;height:37px}
+ #workspace #stage #compass{top:45px}
+ #workspace #stage #mapkey{max-width:calc(100% - 140px);border-radius:14px}
+ #workspace #stage #mapkey button{min-height:32px;height:32px;padding:0 10px}
+ #workspace #stage #layerSwitch small{display:none}
+ #workspace #stage #bubble{z-index:8;left:8px;right:auto;top:4px;bottom:auto;transform:none;max-height:calc(100vh - var(--head) - 75px);max-height:min(58dvh,calc(100dvh - var(--head) - 75px));width:calc(100% - 16px);max-width:430px;overflow-y:auto}
+ #workspace #pick{z-index:8}
+ .tripFoot{flex:none}
+ aside #routebar{background:white;display:flex;align-items:center;gap:6px;min-height:48px;padding:4px 10px;border-block:1px solid #e4eaf1}
+ [data-screen=route] #list .treeEntry{padding-block:4px}
+ #gatePanel{position:fixed!important;top:calc(var(--head) + 3px)!important;right:var(--padR);left:auto;width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - var(--head) - 14px - var(--padB))!important;overflow:auto;z-index:25}
+ #list{overscroll-behavior:contain}
+}
+@media(max-width:800px) and (max-height:620px){
+ html body{--head:46px;--grip:38px}
+ html:not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 23dvh)}
+ [data-screen=route] #list .treeEntry{padding-block:2px}
+ .sidefoot{padding-block:5px calc(5px + env(safe-area-inset-bottom))}
+}
+/* Floating map controls keep the venue fully visible even inside a short webview. */
+#bigMap[open]{border:0;padding:0;overflow:hidden;background:#eff3f6}
+#bigMap[open] #stage{position:absolute;inset:0;width:100%;height:100%;max-height:none;overflow:hidden}
+#bigMap .bigHead,#bigMap #bigFoot{position:absolute;z-index:7;pointer-events:none;left:0;right:0;margin:0;padding:0;border:0;background:transparent;min-height:0}
+#bigMap .bigHead{top:max(9px,env(safe-area-inset-top));padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));display:flex;justify-content:space-between}
+#bigMap .bigHead h2{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+#bigMap .bigHead button,#bigMap #bigTools,#bigMap #bigStops{pointer-events:auto;background:#fffffff5;box-shadow:0 1px 7px #243B5A18;border:1px solid #d8e3ee;border-radius:13px}
+#bigMap .bigHead button{min-height:36px;padding:0 11px;font-size:13px}
+#bigMap #bigFoot{bottom:calc(8px + env(safe-area-inset-bottom));margin:0 auto;width:min(95%,660px)}
+#bigMap #bigTools{gap:5px;padding:3px;max-width:366px}
+#bigMap #bigTools button,#bigMap .magnify{min-height:37px;font-size:13px;border-radius:10px}
+#bigMap #bigTools button{padding:0 9px}
+#bigMap #bigStops{margin-top:6px;padding:3px;max-width:100%}
+#bigMap #bigStops button{min-height:34px;padding-inline:9px;font-size:13px}
+#bigMap #stage #mapkey{top:53px;left:max(10px,env(safe-area-inset-left));right:auto;bottom:auto;width:max-content;padding:0}
+#bigMap #stage #mapkey .lineKey,#bigMap #compass{display:none}
+#bigMap #bubble{z-index:11;bottom:calc(109px + env(safe-area-inset-bottom));max-height:60%;overflow:auto}
+#bigMap #pick{bottom:calc(113px + env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html body{--grip:36px;--head:39px}
+ body>header{gap:10px}
+ body>header .brand img{width:24px;height:24px}
+ body>header .brand h1{font-size:15px}
+ body>header .event,body>header .gateWord{display:none}
+ #chooseGate,#appearanceToggle,#allTools{height:33px;min-height:33px;font-size:13px;padding-inline:9px}
+ body>main>aside{padding-inline:var(--padL) var(--padR)}
+ html:not(.mapOnly) body>main>aside{border-radius:0}
+ .sheetGrip{display:flex;padding:0;justify-content:center}
+ .sheetGrip .grabList{width:130px;gap:4px}
+ .sheetGrip .grabList span{height:4px;width:52px}
+ .sheetGrip :is(.snapDown,.snapUp){min-width:60px;font-size:12px}
+ html.mapOnly:not(.movingSheet) body>main>aside{padding:0;width:194px;left:max(10px,env(safe-area-inset-left));right:auto;bottom:max(6px,env(safe-area-inset-bottom));margin-inline:0}
+ html.mapOnly #workspace #stage #maptools{display:flex;flex-direction:column;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));border-radius:11px;width:auto}
+ html.mapOnly #workspace #stage #maptools button{height:34px;width:36px}
+ html.mapOnly #workspace #stage #mapkey{top:49px;left:max(10px,env(safe-area-inset-left));bottom:auto;padding:0;width:max-content}
+ html.mapOnly #workspace #stage #mapkey .lineKey,#workspace #compass{display:none}
+ #workspace #stage #layerSwitch{left:max(10px,env(safe-area-inset-left));top:9px}
+ #workspace #stage #layerSwitch #mapInfo{font-size:12px;height:29px;min-height:29px;padding:0 8px}
+ #workspace #stage #openMap{font-size:12px;top:8px;right:max(10px,env(safe-area-inset-right));min-height:33px;gap:4px;padding:0 9px}
+ #workspace #stage #bubble,#bigMap #stage #bubble{top:6px;bottom:auto;left:max(10px,env(safe-area-inset-left));width:min(360px,55vw);max-height:calc(100dvh - 20px - env(safe-area-inset-bottom));overflow:auto;transform:none}
+ html:not(.welcome) .sidefoot{padding:2px 8px max(3px,env(safe-area-inset-bottom))}
+ .sidefoot .track{display:none}
+ .sidefoot .progressRow{min-height:22px;font-size:12px}
+ #planNow{margin:1px 0 0;min-height:33px;height:33px;font-size:14px}
+ #list{padding:2px 6px 16px}
+ aside #routebar{min-height:39px;padding:2px 6px;gap:9px}
+ #routebar #nextSpot{min-width:0;gap:4px}
+ #routebar #nextSpot img{width:19px;height:19px}
+ #routebar #nextSpot span{display:flex;align-items:center;gap:9px;min-width:0}
+ #routebar #nextSpot b{font-size:14px;flex:none}
+ #routebar #nextSpot small{font-size:12px;margin:0}
+ #routebar .nextActions{display:flex;gap:6px;flex-direction:row}
+ #routebar .nextActions .btn{width:auto;font-size:13px;min-height:34px;padding:0 10px}
+ #routebar .followChoice{min-height:34px;padding:0;gap:5px}
+ #routebar .followShort{display:inline;font-size:13px}
+ #routebar .followChoice span{display:none}
+ .sidehead{padding:0 5px}
+ html:not(.welcome) .sidehead h2{font-size:15px}
+ #viewModes{padding:2px;margin:0 4px}
+ #viewModes button,#sortTrigger,.sidehead #imports{min-height:31px;height:31px;font-size:13px}
+ #viewModes img{width:18px;height:18px}
+ html:not(.welcome) .sidehead{display:flex;gap:12px;align-items:center}
+ .sidehead>.flex:first-child{flex:1;min-width:0}
+ #wishSearch{margin:2px 0;flex:1}
+ #search{height:32px}
+ #hint{margin:1px 0;font-size:11px}
+ /* Keep modes together. Only share a row when secondary controls fit. */
+ #sortTools{padding:2px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+ #sortTools #modes{flex:1 1 300px;min-width:0}
+ [data-screen=route] #sortTools #modes button{min-height:31px;height:auto;padding:2px;font-size:13px}
+ #sortTools #sortRow{padding:0;margin-left:auto}
+ html:not(.welcome) #viewModes:not([hidden]){position:absolute;top:1px;right:var(--padR);width:clamp(244px,39vw,372px);z-index:1}
+ html:not(.welcome) .sheetGrip{justify-content:flex-start}
+ #bigMap .bigHead{top:7px}
+ #bigMap #bigFoot{display:block;top:auto;bottom:max(7px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));left:auto;width:auto}
+ #bigMap #bigFoot #bigTools{display:flex;flex-direction:column;gap:2px;padding:2px}
+ #bigMap .bigHead button,#bigMap #bigTools button{min-height:32px;height:32px;font-size:12px;padding:0 9px;gap:3px}
+ #bigMap #bigFoot .magnify{flex:none;max-width:100%;background:white;flex-direction:column-reverse}
+ #bigMap #bigTools .magnify button{min-width:36px;width:36px}
+ #bigMap #ratio{font-size:11px;min-width:34px}
+ #bigMap #bigTools #allMap{font-size:0;gap:0;min-width:36px}
+ #bigMap #firstMap{display:none}
+ #bigMap #bigFoot #bigStops{display:none}
+ #bigMap #stage #mapkey{top:44px}
+ #bigMap #pick,#workspace #stage #pick{top:auto;bottom:9px;left:50%;transform:translateX(-50%)}
+ #bigMap #stage #mapkey button{height:31px;min-height:31px;font-size:12px;padding-inline:8px}
+ #toast,aside>#toast{position:fixed!important;left:50%!important;bottom:12px!important;top:auto!important;transform:translateX(-50%)!important;padding:8px 12px!important;margin:0!important;pointer-events:none}
+}
+
+@media (orientation:landscape) and (max-height:390px) and (max-width:1100px){
+ #list .hallToggle{position:static;min-height:28px;padding-block:2px}
+ [data-screen=route] #list .treeEntry{padding-block:2px}
+ #list .treeEntry .meta{display:none}
+ #list .treeEntry .rowtitle{margin:0;line-height:1.3}
+ #list{padding-bottom:5px}
+ html:not(.welcome) .sidefoot{padding-bottom:2px}
+}

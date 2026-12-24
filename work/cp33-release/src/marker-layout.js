@@ -94,7 +94,10 @@ const MarkerLayout=(()=>{
       // If the map itself leaves no room, show the booth above a static
       // caption. Never hide a selected pin, nor cover another marker.
       if(!spot&&(item.pin||item.priority<5)){
-        spot=separate(body,placed,bounds,radius)||separate(body,placed,free,radius);
+        spot=separate(body,placed,bounds,radius);
+        // A fitted overview must not place a marker beyond the visible map.
+        // Dense secondary pins can share their nearest visible neighbour.
+        if(!spot&&!item.pin&&item.priority<5)spot=separate(body,placed,bounds,radius+10);
       }
       if(!spot&&item.pin){
         // Extreme density on imported floor plans. Keep the true points in

@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const src=name=>fs.readFileSync(path.join(__dirname,'../cp33-release/src',name+'.js'),'utf8');
-const defs=src('app').split('const uid=')[1].split('function samples')[0];
+const defs=src('app').split('const uid=')[1].split('const fresh=')[0];
 const setup=[src('venue'),src('journey'),'const uid='+defs,src('mobile-pack'),src('mobile')].join('\n');
 require('../cp33-release/src/order.js');
 const fflate=require('../cp33-release/assets/vendor/fflate.js');

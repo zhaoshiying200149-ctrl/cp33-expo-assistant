@@ -25,13 +25,12 @@ function setDisplayStops(){
 function unvisitItem(id){
   const a=item(id); if(!a?.done)return;
   a.done=false;
-  Passages.unmark(S,a.booth);
   if(!S.deferred.includes(a.booth))S.visitTrail=S.visitTrail.filter(b=>b!==a.booth);
   dismiss();refresh();toast(a.booth+' 已恢复为未逛')
 }
 function openTools(){
   const tools=[
-    ['mapInfo','上传场地图','MapPlus'],
+    ...(M?[['defaultMap','恢复示意图','RotateCcw']]:[]),
     ...(isRouteView()&&!S.boothsOnly?[['booths','只看摊位','MapPinned']]:[]),
     ['save',isPlanned()?'保存路线':'保存摊位图','Download'],
     ['mobileHome','传到手机','QrCode'],['share','分享工具','Share2'],
@@ -46,9 +45,9 @@ function manageWish(){
     action('all','全部摊位','BookHeart')+action('must','只看必买','Star')+
     action('todo','待定位 · '+pending.length+' 摊','MapPin')+
     (visited.length||S.deferred.length? action('reset','重置进度','RotateCcw'):'')+
-    (S.items.length?action('clear',S.demo?'清空示例':'清空心愿单','Trash2',true):action('demo','载入示例清单','Files')))
+    (S.items.length?action('deleteWishes','批量删除','Trash2',true)+action('clear','清空心愿单','Trash2',true):action('cpp','导入心愿单','FileUp')))
 }
-const phoneWidth=()=>matchMedia('(max-width: 800px)').matches;
+const phoneWidth=()=>matchMedia('(max-width:800px), (orientation:landscape) and (max-height:540px) and (max-width:1100px)').matches;
 let sortExpanded=false;
 function present(){
   const route=isRouteView();
@@ -75,18 +74,18 @@ function present(){
 }
 function renderNext(){
   const block=$('routebar'),first=trip[0];
-  block.parentElement.hidden=!isRouteView()||!!S.boothsOnly;
+  block.parentElement.hidden=!isRouteView();
   if(block.parentElement.hidden){block.replaceChildren();return}
   if(!first){
     block.innerHTML=!groups.length?'暂无待逛摊位，切换到心愿单添加。':
-      visited.length===groups.length?'<button class="exitSummary" data-do="passage"><b>已逛完 · '+Passages.hm(tripInfo.exitAt)+' 预计离场</b><span>'+esc(tripInfo.exit?.short||'查看离场安排')+' ›</span></button>':!start?button('placeStart','请在图上标记入口','btn ink','MapPin'):
+      visited.length===groups.length?'<button class="exitSummary" data-do="history"><b>已全部逛完</b><span>查看已逛记录 ›</span></button>':!start?button('placeStart','请在图上标记入口','btn ink','MapPin'):
       button('todo',pending.length+' 个摊位待定位','btn','MapPin');
     return
   }
   const direction=first.pos?.level==='手动'?'手动标记':Journey.hall(first);
   const badge=first.onWay?'顺路回访':first.deferred?'回访':'下一站';
   const name=first.items.find(w=>!w.done)?.title||'';
-  const sub=[first.slot?first.slot.arrive+' 到':'',direction, name!==first.booth?name:''].filter(Boolean).join(' · ');
+  const sub=[direction, name!==first.booth?name:''].filter(Boolean).join(' · ');
   const call=(act,label,kind,ico)=>button(act,label,'btn '+kind,ico,first.booth);
   block.innerHTML='<button type="button" id="nextSpot" data-do="loc" data-v="'+esc(first.booth)+'"><img data-skin src="bunny/flag.svg" alt=""><span><b>'+badge+' '+esc(first.booth)+'</b><small>'+esc(sub)+'</small></span></button>'+
     '<div class="nextActions">'+(first.deferred&&trip.length===1?call('cancelLater','取消推迟','laterBtn','Undo2'):call('later',first.deferred?'再次推迟':'稍后再逛','laterBtn',''))+call('finish','已逛完','finishBtn','Check')+'</div>'+
@@ -114,9 +113,10 @@ function switchCanvasOnly(){
   dismiss();S.boothsOnly=!S.boothsOnly;setDisplayStops();BoothView.apply();present();save()
 }
 function toggleGate(open){
-  const el=$('gatePanel');
+  const el=$('gatePanel'),was=el.hidden;
   $('chooseGate').setAttribute('aria-expanded',String(open));el.hidden=!open;
-  if(!open)return;
+  if(!open){if(!was)forgetSheet('gate');return}
+  if(was)rememberSheet('gate',()=>toggleGate(false));
   const dirs=['东南侧','东北侧','东侧','东侧','北侧'];
   const option=(id,name,detail)=>{
     const selected=id===S.gate&&!start?.booth;

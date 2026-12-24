@@ -25,24 +25,28 @@ const renderWishTree=(()=>{
       `<button class="grip" data-do="priority" data-v="${id}" aria-label="调整 ${code} 优先级" title="拖动排序或点击填名次，也可用上下方向键">${ic('GripVertical')}</button>`:'';
     const rows=works.map((w,j)=>{
       const title=esc(w.title),uid=esc(w.uid);
-      const check=w.done?ic('Check'):!j&&route&&g.n?'<b>'+g.n+'</b>':'';
+      const shot=w.shotLabel===w.title&&typeof w.shotTitle==='string'&&w.shotTitle.startsWith('data:image/jpeg;base64,')
+        ?'<img class="shotTitle" alt="'+title+'" src="'+esc(w.shotTitle)+'">':'';
+      const check=w.done?ic('Check'):!j&&route&&g.n?'<b>'+g.n+'</b>':'<i class="visitMark" aria-hidden="true"></i>';
       const action=w.done?'unvisit':'visit';
       const label=w.done?'取消已逛':'标为已逛';
-      const heading=j?'':`<button class="idrow" data-do="loc" data-v="${code}">${code}${state}${placeLabel(g)}${tags}</button>`;
+      const heading=j?'':`<button class="idrow" data-do="loc" data-v="${code}"><b class="boothCode">${code}</b>${state}${placeLabel(g)}${tags}</button>`;
       const who=w.circle||w.original||w.status;
       const info=(who?'<span>'+esc(who)+'</span>':'')+
         (w.heat!=null?'<small>'+ic('Flame')+format(w.heat)+'</small>':S.mode==='hot'?'<small>热度未知</small>':'')+
         (w.price!=null?'<small>¥'+format(w.price)+'</small>':'');
-      return `<div class="workLine${w.done?' checkedWork':''}">
+      return `<div class="workLine${w.done?' checkedWork':''}" data-work="${uid}">
         <button class="visit" role="checkbox" data-do="${action}" data-v="${uid}" title="${label}" aria-label="${code} ${title} 已逛" aria-checked="${w.done}">${check}</button>
         <div class="workText">${heading}
-          ${route&&!j&&g.slot?'<button class="stopTime" data-do="passage" data-v="'+code+'">'+g.slot.arrive+'–'+g.slot.end+' · 停留 '+g.slot.duration+' 分'+(g.slot.rest?' · 含休息':'')+(g.slot.via==='detour'?' · 绕行':'')+' ›</button>':''}
-          <button class="rowtitle" data-do="edit" data-v="${uid}" title="${title}">${title===code?'未填作品名':title}</button>
+          <button class="rowtitle${shot?' hasShot':''}" data-do="detail" data-v="${uid}" title="${title}">${shot||(title===code?'未填作品名':title)}</button>
           ${info?'<div class="meta">'+info+'</div>':''}
         </div>
         <div class="cardact">
-          <button data-do="edit" data-v="${uid}" aria-label="编辑 ${code}" title="编辑摊位">${ic('Pencil')}</button>
-          <button data-do="remove" data-v="${uid}" aria-label="删除 ${code} ${title}" title="从心愿单删除">${ic('Trash2')}</button>
+          <button class="moreAct" type="button" data-do="rowMore" data-v="${uid}" aria-expanded="false" aria-label="更多 ${code} ${title}" title="编辑或删除">${ic('Ellipsis')}</button>
+          <div class="rowMore" hidden>
+            <button data-do="edit" data-v="${uid}" aria-label="编辑 ${code}" title="编辑摊位">${ic('Pencil')}编辑</button>
+            <button data-do="remove" data-v="${uid}" aria-label="删除 ${code} ${title}" title="从心愿单删除">${ic('Trash2')}删除</button>
+          </div>
         </div>
       </div>`
     }).join('');
@@ -54,10 +58,9 @@ const renderWishTree=(()=>{
   function summary(route){
     if($('sum'))$('sum').textContent=route?groups.length-visited.length:groups.length;
     if($('hint')){
-      const demo=S.demo&&!route?'示例清单，导入或添加后替换':'';
       const locate=pending.length?button('todo',pending.length+' 摊待定位','link','MapPin'):'';
-      $('hint').innerHTML=demo+locate;
-      $('hint').hidden=!demo&&!locate
+      $('hint').innerHTML=locate;
+      $('hint').hidden=!locate
     }
     if($('progress'))$('progress').innerHTML='已逛 <b>'+visited.length+'</b> / '+groups.length+' 摊'+
       (S.deferred.length?button('laterList','待回访 '+S.deferred.length,'link laterCount'):'');
@@ -106,7 +109,8 @@ const renderWishTree=(()=>{
       const title=k<0?'场馆待确认':Atlas.captions[k];
       const hallCode=k<0?'':Atlas.ids[k],folded=collapsed.has(key);
       const done=rows.filter(({g})=>g.done).length;
-      const count=rows.length+' 摊'+(done?' · 已逛 '+done:'');
+      const left=rows.length-done;
+      const count=route?('还剩 '+left+' 摊'):(done?'已逛 '+done+' / '+rows.length:rows.length+' 摊');
       return `<section class="wishHall">
         <button class="hallToggle" data-hall="${esc(key)}" aria-expanded="${!folded}" aria-controls="hallRows${i}">
           ${ic('ChevronDown')}<strong>${esc(title)}</strong><small>${esc(hallCode)}</small><span>${count}</span>

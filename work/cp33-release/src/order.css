@@ -27,14 +27,22 @@ aside #modes button[aria-pressed=true]{color:#bb2647}
 .grip{color:#697a91;touch-action:none;cursor:grab;display:grid;place-items:center;align-self:stretch;border-radius:7px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .grip .ico{width:22px;height:22px;pointer-events:none}
 .grip:hover,.grip:focus-visible,.drag-ghost .grip{color:#cc2547;background:#ffedf2}
-.reordering,.reordering *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
-.reordering #list .entry{transition:transform .13s ease}
-.reordering #list .vacant{opacity:0}
-.drag-ghost{position:fixed;pointer-events:none;z-index:1000;box-shadow:0 8px 20px #20334e26;border-radius:12px;background:white!important;outline:2px solid #ee5674;padding-block:13px}
-#undoBox{position:fixed;z-index:15;display:flex;align-items:center;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:min(420px,92vw);gap:14px;padding:5px 10px 5px 16px;color:white;background:#202c41;border-radius:12px;box-shadow:0 5px 16px #202c412e;font-size:.94rem}
-#undoText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#undoDelete{height:39px;color:#ffbdc8;flex:none;padding:0 6px}
-body:has(#undoBox:not([hidden])) #toast{bottom:82px}
+/* Prevent WebKit's text selection and link preview before a drag starts.
+   Keep the default scroll gestures everywhere except the handle itself. */
+#list.manual,#list.manual *,.drag-ghost,.drag-ghost *{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
+}
+#list.manual input,#list.manual textarea,#list.manual [contenteditable=true]{
+ -webkit-touch-callout:default;-webkit-user-select:text;user-select:text
+}
+.reordering #list,.reordering #list *{cursor:grabbing!important}
+.reordering #list{scroll-behavior:auto}
+.reordering #list .vacant{opacity:.18}
+
+.drag-ghost{position:fixed;pointer-events:none;overflow:hidden;will-change:transform;transition:none;z-index:1000;box-shadow:0 8px 20px #20334e26;border-radius:12px;background:white!important;outline:2px solid #ee5674;padding-block:13px}
+#undoBox{position:relative;z-index:5;display:flex;align-items:center;flex:none;width:auto;margin:6px 12px;gap:10px;padding:4px 8px 4px 14px;color:white;background:#202c41;border-radius:12px;box-shadow:0 5px 16px #202c412e;font-size:.94rem}
+#undoText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#undoDelete{min-height:44px;min-width:44px;color:#ffbdc8;flex:none;padding:0 10px}
 .sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:931px){
 .sidehead{padding-top:14px}.actions{margin:10px 0 7px}.actions .btn{height:40px}#hint{margin:8px 0}.search{margin:8px 0 6px}.search input{height:36px}.sidefoot{padding:9px 22px 14px}
@@ -51,4 +59,4 @@ body:has(#undoBox:not([hidden])) #toast{bottom:82px}
 }
 @media(max-width:660px){.toolbar .select,.toolbar #toCustom{width:100%;min-width:0}.toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar .select select{min-width:0}.toolbar #toCustom{padding:0 5px;font-size:.86rem}.toolbar .select select{font-size:.855rem}}
 @media(max-width:360px){.sorthead{padding-inline:10px}aside #modes button{font-size:.84rem;gap:3px}.toolbar .select{padding:0 5px}}
-@media(prefers-reduced-motion:reduce){.reordering #list .entry{transition:none}}
+

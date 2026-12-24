@@ -1,0 +1,36 @@
+.sheet:has(#source.compact){padding-top:10px}
+.sheet:has(#source.compact) .statRow{margin:3px 0 12px;padding:9px 0}
+#cardPage{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+#cards{text-align:center;margin-top:8px}
+#cardNote,.cardTip{color:var(--sub);font-size:13px;line-height:1.6}
+.cardNav{display:flex;justify-content:space-between;align-items:center;max-width:386px;margin:0 auto}
+.cardNav .link{min-height:41px}
+#cardPrev:disabled,#cardNext:disabled{color:#6c829c}
+.cardNav.single{justify-content:center}
+#cardNote{margin:2px auto 10px}
+.imageBox{margin:0 auto;width:100%;max-width:434px;border:1px solid #dce4ee;border-radius:13px;overflow:hidden;background:white}
+#cardImage{display:block;margin:0 auto;width:100%;max-width:100%;height:auto;image-rendering:pixelated;-webkit-touch-callout:default}
+#cardSave{width:100%;text-decoration:none;margin:14px auto 0;max-width:386px}
+.cardWarn{margin:12px 0;color:#9e3552;font-size:14px}
+.cardTip{max-width:386px;margin:9px auto 0}
+.cardPath{max-width:480px;padding:12px 10px;background:#edf7f5;border-radius:12px;font-size:14px;color:#185e55;margin:14px auto}
+.cardPath p{margin-top:3px}
+#cardMulti{font-size:13px}
+#textMode{border-top:1px solid var(--line)}
+#textMode>summary{padding-bottom:6px}
+#textMode .titleRow{margin-top:6px}
+#textMode #copy{background:#eaf2fe;color:#154d9a}
+#textMode #copy:hover{background:#daeafb}
+#makeFromText{width:100%;margin-top:10px}
+#tableSource>summary{font-size:13px}
+body.loaded #tableSource{display:none}
+@media(max-width:560px){
+  body.loaded main.wrap{padding-top:12px}
+  body.loaded main>h1,body.loaded main>.sub,body.loaded .how{display:none}
+  body.loaded .sheet{padding:8px 12px 14px}
+  body.loaded .statRow{margin:3px 0 10px;padding:9px 0}
+  #cardNote,.cardTip{font-size:12px}
+  .cardPath{font-size:13px}
+  .cardNav .link{font-size:14px}
+  #cardSave{margin-top:12px}
+}
