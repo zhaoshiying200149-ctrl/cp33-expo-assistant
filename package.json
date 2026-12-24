@@ -2,6 +2,7 @@
   "name": "cp33-expo-assistant",
   "version": "1.0.2",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "逛本地图 · CP33 逛展助手",
   "engines": {
     "node": ">=22"
