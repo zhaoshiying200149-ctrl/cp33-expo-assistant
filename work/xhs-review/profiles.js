@@ -224,8 +224,10 @@ const Profiles=(()=>{
   // Rebuild known fields only; never accept storage keys, handles or markup.
   function backup(s){
     const ids=new Map(s.items.map((row,i)=>[row.uid,i]));
+    const pickup=packPickup(s.items);
     return JSON.stringify({
       schema:'cp33-wish-1',event:s.event,routePlanned:s.routePlanned,panel:s.panel,mode:s.mode,
+      pickup:pickup.length?pickup:undefined,
       ...entry(s),short:!!(s.smart&&s.smart.short),mustFirst:s.mustFirst!==false,
       autoRank:s.autoRank,followAI:s.followAI,style:s.iconStyle,
       order:(s.manualOrder||[]).map(id=>ids.get(id)).filter(Number.isInteger),
@@ -250,6 +252,7 @@ const Profiles=(()=>{
       item.done=!!(flags&1);
       return item
     });
+    restorePickup(p.pickup,s.items,requireOk);
     requireOk(['short','hot','custom'].includes(p.mode)&&(entryCode(p.gate)||entryCode(p.ticket)));
     requireOk(Array.isArray(p.order)&&p.order.length<=s.items.length&&new Set(p.order).size===p.order.length);
     const manualOrder=p.order.map(i=>{requireOk(Number.isInteger(i)&&s.items[i]);return s.items[i].uid});
@@ -271,7 +274,8 @@ const Profiles=(()=>{
   function backupMenu(importing){
     const instructions=importing?'在输入框粘贴完整的备份文字。可以尝试输入法的剪贴板。':'点下方输入框选中全文，用系统复制功能另存到备忘录。若设备不支持复制，请截屏保存行程。文字备份不含截图标题小图和图片去重信息，请保留原截图。';
     const field='<textarea id="wishRecord" spellcheck="false" rows="6" maxlength="5000000" aria-label="清单备份文字"'+(importing?'':' readonly')+'></textarea>';
-    modal(importing?'恢复清单':'备份清单','<div class="profileNotes"><p>'+instructions+'</p></div>'+field+
+    const warning=!importing&&S.items.some(a=>a.pickup)?'<p><strong>备份含场取时间、场取码和你填写的手机号，请勿转发。</strong></p>':'';
+    modal(importing?'恢复清单':'备份清单','<div class="profileNotes">'+warning+'<p>'+instructions+'</p></div>'+field+
       end(button('profiles','返回'),button('confirm',importing?'核对备份':'选中全文','btn primary')));
     const input=$('wishRecord');
     if(!importing){
@@ -299,7 +303,7 @@ const Profiles=(()=>{
     modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
       '<p>'+(count+' 件展品 · 已逛 '+progress+' 件')+'</p></section>'+
       '<div class="profileButtons">'+out+'<button type="button" id="profileRestore" class="btn">粘贴备份</button></div>'+
-      '<div class="profileNotes"><p>清单和行程仅保存在这台设备的小红书内。清理数据或卸载可能导致记录丢失。备份文字含个人清单，请勿公开分享。</p>'+
+      '<div class="profileNotes"><p>清单和行程仅保存在这台设备的小红书内。清理数据或卸载可能导致记录丢失。备份文字含个人清单及你填写的场取码和手机号，请勿公开分享。</p>'+
       '<p>自动保存需要小红书 9.46 或以上版本。</p></div>'+
       end('<button type="button" class="link del" id="clearLocalProfile">'+clearLabel+'</button>',button('close','完成','btn primary')));
     if(count)$('profileBackup').onclick=()=>backupMenu(false);

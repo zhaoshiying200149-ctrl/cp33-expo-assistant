@@ -22,6 +22,8 @@ const MobilePack=(()=>{
      return row
    });
    const p={v:1,event:s.event,items,mode:s.mode,gate,arrival:'inside'};
+   const pickup=packPickup(s.items);
+   if(pickup.length)p.pickup=pickup;
    if(s.dayPlan)p.dayPlan=Passages.clean(s.dayPlan,s.items);
    if(hand)p.rank=hand.map(a=>ids.get(a.uid));
    const rows=boothRows(s.items);
@@ -91,6 +93,7 @@ const MobilePack=(()=>{
      a.done=!!(bits&4);return a
    });
    const index=i=>{check(Number.isInteger(i)&&i>=0&&i<items.length);return items[i]};
+   restorePickup(p.pickup,items,check);
    const rank=p.rank;
    if(rank)check(Array.isArray(rank)&&rank.length===items.length&&new Set(rank).size===rank.length);
    const manualOrder=rank?rank.map(i=>index(i).uid):null;

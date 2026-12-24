@@ -27,6 +27,7 @@ function fixture(ver=9492003,asyncOnly=false){
   return {g,storage,files,api,notes,P:g.P}
 }
 async function main(){
+  await require('../xhs/test-pickup-backup.cjs')(fixture(),state());
   {
     const {P,g,storage}=fixture('9460000',true);
     assert.equal(g.check('9.46.0'),false);

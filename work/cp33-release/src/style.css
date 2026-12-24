@@ -52,6 +52,38 @@ dialog::backdrop{background:#0d1a304f;backdrop-filter:blur(3px)}#inner{padding:2
 dialog h2{font-size:1.25rem}dialog p,dialog li,.dim{font-size:.94rem;line-height:1.75;color:var(--sub);overflow-wrap:anywhere}dialog p+p{margin-top:8px}dialog a:not(.btn){color:#bc2e4c;text-decoration:underline;text-underline-offset:.2em}dialog h3{font-size:1rem;margin:14px 0 4px}
 label.field{display:grid;gap:6px;margin-bottom:14px;font-weight:650;font-size:.94rem}.field input,.field textarea,.field select,.textinput{font:inherit;font-weight:400;width:100%;max-width:100%;border:1px solid #cfd9e2;border-radius:10px;padding:10px 12px;background:white;min-width:0}.field textarea{resize:vertical;min-height:136px}label.field{min-width:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.boxline{gap:9px;cursor:pointer}input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--rose)}
+/* The pickup switch is the native checkbox restyled, so it keeps its size, label and focus ring. */
+.pickupBox{margin-bottom:14px}.pickupSwitch{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;margin:16px 0 12px;cursor:pointer;font-weight:650;font-size:.94rem}
+.pickupSwitch input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px;height:26px;border-radius:13px;background:#cfd9e2;cursor:pointer;transition:background .18s}
+.pickupSwitch input[type=checkbox]:before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #1323424d;transition:transform .18s}
+.pickupSwitch input[type=checkbox]:checked{background:var(--rose)}.pickupSwitch input[type=checkbox]:checked:before{transform:translateX(18px)}
+.pickupPart+.pickupPart{margin-top:14px}
+.pickupBox .pickupNote{font-size:.8rem;line-height:1.55;margin-top:8px}
+.pickupLabel{display:block;margin-bottom:8px;font-weight:650;font-size:.94rem}
+.pickupList{display:grid;gap:8px;margin-bottom:8px}.pickupRow{display:flex;align-items:center;gap:8px}.pickupRow .textinput{flex:1}
+/* Captions line up with the code and phone columns; the space after them sits over the remove button. */
+.pickupCols{display:flex;gap:8px;margin-bottom:8px;font-weight:650;font-size:.94rem}.pickupCols span{flex:1;min-width:0}.pickupCols.multiple:after{content:"";width:40px;flex:none}
+@media(max-width:370px){.pickupRow,.pickupCols{gap:6px}.pickupRow .textinput{padding:10px 9px}}
+.pickupDrop{flex:none;width:40px;height:40px;border-radius:10px;color:#607187;display:grid;place-items:center}.pickupDrop:hover{background:#f3f6fa}
+.pickupAdd{width:100%;min-height:38px;border-style:dashed;color:#cd294b}.pickupAdd:hover{background:#fff1f4}
+.pickupTimeRow{display:flex;align-items:center;gap:8px}.pickupTimeRow .textinput{flex:1}
+.pickupPick{flex:none;width:40px;height:40px;border:1px solid #d8dfe7;border-radius:10px;background:white;color:#607187;display:grid;place-items:center}
+.pickupPick:hover{background:#f3f6fa}.pickupPick[aria-expanded=true]{color:#cd294b;border-color:#f3b6c1;background:#fff1f4}
+.pickupPick[aria-expanded=true] .ico{transform:rotate(180deg)}
+/* Time wheels: each column scrolls on its own and snaps one row at a time onto the middle line. */
+.wheel{--wheel:36px;margin-top:10px;padding:10px;border-radius:14px;background:var(--sky)}
+.wheelHead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 4px;font-size:.84rem;color:var(--sub)}
+.wheelHead .link{min-height:32px;font-size:.84rem}
+.wheelBody{position:relative;display:flex;align-items:center;justify-content:center;gap:2px}
+.wheelBand{position:absolute;left:8px;right:8px;top:calc(50% - var(--wheel)/2);height:var(--wheel);border-radius:10px;background:white;box-shadow:0 1px 4px #25395c14;pointer-events:none}
+.wheelCol{position:relative;width:72px;height:calc(var(--wheel)*5);overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;border-radius:10px;user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(transparent,#000 36%,#000 64%,transparent);mask-image:linear-gradient(transparent,#000 36%,#000 64%,transparent)}
+.wheelCol::-webkit-scrollbar{display:none}
+.wheelItem{display:flex;align-items:center;justify-content:center;height:var(--wheel);font-size:1.06rem;font-weight:650;font-variant-numeric:tabular-nums;color:#6b7d91;scroll-snap-align:center;scroll-snap-stop:always;cursor:pointer}
+.wheelItem.on{color:var(--rose)}
+.wheelPad{height:calc(var(--wheel)*2)}
+.wheelColon{position:relative;font-size:1.1rem;color:#9aa9b9}
+.wheelFoot{display:flex;justify-content:flex-end;padding-top:8px}
+.wheelFoot .btn{min-height:36px}
 .dfoot{gap:10px;margin-top:19px;justify-content:flex-end;flex-wrap:wrap}.dfoot .btn{min-height:43px}.wide{width:100%;margin-top:12px;white-space:normal;min-height:46px}.del{color:#c92849}.error{font-size:.92rem;color:#cb3046;margin:8px 0;white-space:pre-line}
 .qr{display:grid;place-items:center;margin:6px auto 12px}.qr svg{width:174px;height:174px}.center{text-align:center}.tip{border-radius:11px;background:#f2f5f8;padding:12px;margin:12px 0 0;gap:9px;font-size:.89rem;color:#44596e}.tip .ico{color:var(--teal)}
 #toast{position:fixed;z-index:12;left:50%;bottom:35px;transform:translateX(-50%);border-radius:12px;padding:12px 18px;background:#1c2c41;color:#fff;box-shadow:0 6px 25px #1c2c4128;min-width:200px;max-width:90vw;text-align:center;pointer-events:none;font-size:.94rem}

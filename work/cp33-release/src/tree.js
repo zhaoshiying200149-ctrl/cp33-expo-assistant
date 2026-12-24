@@ -21,6 +21,8 @@ const renderWishTree=(()=>{
     const complete=g.items.length-works.filter(w=>!w.done).length;
     const status=g.done?'已逛':complete?'已逛 '+complete+'/'+g.items.length:'未逛';
     const state=route?'':'<span class="treeStatus">'+status+'</span>';
+    // On-site pickup sits beside the visit state with its time, and drops off once the booth is done.
+    const pickup=g.pickup&&!g.done?'<span class="pickupTag">场取'+(g.pickupTimes?.length?'：'+g.pickupTimes.join('、'):'')+'</span>':'';
     const handle=manual&&!g.done?
       `<button class="grip" data-do="priority" data-v="${id}" aria-label="调整 ${code} 优先级" title="拖动排序或点击填名次，也可用上下方向键">${ic('GripVertical')}</button>`:'';
     const rows=works.map((w,j)=>{
@@ -30,7 +32,7 @@ const renderWishTree=(()=>{
       const check=w.done?ic('Check'):!j&&route&&g.n?'<b>'+g.n+'</b>':'<i class="visitMark" aria-hidden="true"></i>';
       const action=w.done?'unvisit':'visit';
       const label=w.done?'取消已逛':'标为已逛';
-      const heading=j?'':`<button class="idrow" data-do="loc" data-v="${code}"><b class="boothCode">${code}</b>${state}${placeLabel(g)}${tags}</button>`;
+      const heading=j?'':`<button class="idrow" data-do="loc" data-v="${code}"><b class="boothCode">${code}</b>${state}${pickup}${placeLabel(g)}${tags}</button>`;
       const who=w.circle||w.original||w.status;
       const info=(who?'<span>'+esc(who)+'</span>':'')+
         (w.heat!=null?'<small>'+ic('Flame')+format(w.heat)+'</small>':S.mode==='hot'?'<small>热度未知</small>':'')+

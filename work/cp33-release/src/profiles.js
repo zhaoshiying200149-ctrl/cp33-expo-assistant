@@ -285,6 +285,7 @@ const Profiles=(()=>{
     const backup=count?'<button class="btn ink" id="profileBackup" type="button">'+ic('FileDown')+'备份清单</button>':'';
     modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
       '<p>'+(count?count+' 件展品 · 已逛 '+progress+' 件':'尚未导入心愿单')+'</p></section>'+
+      (count&&S.items.some(a=>a.pickup)?'<p><strong>备份含场取时间、场取码和你填写的手机号，请勿转发。</strong></p>':'')+
       '<div class="profileButtons">'+backup+button('loadPocket','导入备份','btn','FileUp')+'</div>'+
       '<div class="profileNotes"><p>请在同一台设备、同一个浏览器中打开原网址。微信与系统浏览器的记录通常不互通。无痕浏览、切换网址或清除网站数据都可能让记录丢失。</p>'+
       '<p>清单和进度只保存在本机。备份文件包含清单、优先级与逛展进度，'+(M?'不含旧底图，':'')+'请勿公开分享个人备份。</p></div>'+
