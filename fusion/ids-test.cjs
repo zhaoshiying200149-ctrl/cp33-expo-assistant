@@ -17,6 +17,7 @@ for (const [hall,key,,first,,points] of rows) {
 }
 const {toLinked,fromLinked} = vm.runInNewContext(read(path.join(__dirname, 'ids.js'))+'\n;({toLinked,fromLinked})', {by});
 require(path.join(base,'src/read.js'));
+assert.equal(toLinked(globalThis.CPPReader.canonicalCode('1C086')),'壹C86')
 const extra = [];
 for (const code of by.keys()) {
   const mapped = fromLinked(code);

@@ -71,7 +71,7 @@ function css(){
    .replace(/(html.*?)--panelTop:.+$/gm,'$1--panelTop:calc(var(--head) + 36vh)}');
 }
 function map(){
- const engine=require(path.join(base,'engine.cjs'));
+ const engine=require(path.join(base,'engine.cjs'))({vendorEntrance:false});
  return get('map.js').replace('/* LINKED_MAP_CORE */',()=>engine)
    .replace(/<a href="https:[^>]+>CP33 终宣场地图<\/a>/,'CP33 终宣图')
    .replace('逛本地图 · 铁狼　｜　联图 · cn：pigeonry','设计者：铁狼&amp;江江&amp;pigeonry　｜　联图 · cn：pigeonry')

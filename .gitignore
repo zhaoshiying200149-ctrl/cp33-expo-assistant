@@ -1,4 +1,6 @@
 node_modules/
+.community/
+/admin-password.txt
 outputs/
 work/output/
 work/*/dist/

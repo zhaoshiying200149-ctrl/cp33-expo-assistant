@@ -19,6 +19,7 @@ const Atlas=(()=>{
   const gates=[
     ['常服普票入口',890,710,857,1098],['VIP 入口',953,107,1010,222],['普票 COSER 入口',1025,423,969,658]
   ];
+  gates[5]=['摊主入口 · 北登录厅 NH',560,132,602,332];
   const hallName=b=>{const prefix=b.match(/^(?:CPA|CPB|NH|[壹贰叁肆伍陆柒捌])/)?.[0]||'';return prefix==='伍'?'CPB':prefix==='陆'?'CPA':prefix};
   function hallLabel(j){
     const h=halls[j],offset=j===8?0:([0,1,5,6].includes(j)?1:-1)*(h[4]/2-27);

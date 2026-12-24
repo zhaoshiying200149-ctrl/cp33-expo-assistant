@@ -16,7 +16,7 @@
 #pins .gate[data-ticket="1"]{--ticket:#397f1b}
 #pins .gate[data-ticket="2"]{--ticket:#bd5300}
 #pins .gate[data-ticket] :is(strong,span){background:var(--ticket,#077863)}
-#gateOptions :is([data-gate="0"],[data-gate="1"],[data-gate="2"])::before{content:"";width:9px;height:9px;background:var(--mark);border-radius:50%;flex:none}
+#gateOptions :is([data-gate="0"],[data-gate="1"],[data-gate="2"],[data-gate="5"])::before{content:"";width:9px;height:9px;background:var(--mark);border-radius:50%;flex:none}
 #gateOptions .gateOption:not([aria-pressed=true]){padding-right:17px}
 #gateOptions .gatePair{display:grid;gap:1px;line-height:1.45;font-size:14px}
 #gateOptions .gatePair b{font-weight:600}
@@ -122,3 +122,11 @@
  .tg-station{font-size:13px}
  #bigMap .bigHead button{font-size:12px;gap:3px;padding:0 7px}
 }
+
+#tg[data-kind=vendor]{--tg:#087669;--tint:#edf9f6}
+#tg .tg-picks:has([data-visitor="5"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#tg .tg-picks [data-visitor="5"]::before{background:#087669}
+@media(max-width:440px){#tg .tg-picks:has([data-visitor="5"]){grid-template-columns:1fr 1fr}}
+
+#gateOptions [data-gate="5"]{--selection:#edf9f6;--mark:#087669}
+#pins .gate[data-ticket="5"]{--ticket:#087669}

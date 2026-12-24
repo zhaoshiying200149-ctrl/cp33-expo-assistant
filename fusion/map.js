@@ -15,8 +15,13 @@ const CPLinked=((host)=>{
  const original=id=>items()[id]?.booth||fromLinked(id)
  const startID=()=>{
    let {gate,manual}=host.state()
-   return gate?.booth?resolve(gate.booth):gate?.id==='own'?toLinked(manual?.linked)||'广场':['普票','VIP','东厅'][+gate?.id]||'广场'
+   return gate?.booth?resolve(gate.booth):gate?.id==='own'?toLinked(manual?.linked)||'广场':({0:'普票',1:'VIP',2:'东厅',5:'北厅'})[gate?.id]||'广场'
  }
+ let printing=false
+ const community=host.community?.({
+   host,arr,zoneIndex,axes,middles,uv,plaza,ctx,screen,paint,jumpIP,title,displayName,go,focusBooth,
+   view:()=>({vw,vh,zoom,minZoom,level,active,chosen,lanePick,hits}),resolve
+ })
  function position(code){
    const p=by.get(resolve(code))
    if(!p)return null
@@ -89,7 +94,7 @@ const CPLinked=((host)=>{
  function origin(){
    const id=startID(),p=by.get(id)
    if(p)focusBooth(original(id))
-   else moveTo(({'VIP':[1386,265],'普票':[1283,1477],'东厅':[1421,809]})[id]||plaza,1.4)
+   else moveTo(({'北厅':northEntry,'VIP':[1386,265],'普票':[1283,1477],'东厅':[1421,809]})[id]||plaza,1.4)
  }
  function focusBooth(b){
    let id=resolve(b),p=by.get(id);if(!p)return
@@ -146,7 +151,7 @@ const CPLinked=((host)=>{
    modal(displayName(p)+' · '+title(p.h)+' 馆','<div class="lkDetail"><strong>'+esc(p.name||p.row)+'</strong><p>'+esc(p.band?'所在摊段 '+p.band:'摊位位置按终宣图示意')+'</p></div><div class="lkActions">'+
     button('lkLocate','地图定位','btn','MapPin',id)+button('lkAdd','加入心愿单','btn primary','Plus',id)+
     button('linkedDoors','从这里找门','btn','DoorOpen',id)+button('lkStart','从这里出发','btn','Flag',id)+'</div>'+
-    (p.zone?row('lkZoneList',p.zone.id,p.zone.name,'查看专区与街道'):''))
+    (p.zone?row('lkZoneList',p.zone.id,p.zone.name,'查看专区与街道'):'')+(community?.entry(id)||''))
  }
  function hallsMenu(){
    const opts=[1,2,3,4,0,5,6,7].map(h=>{
@@ -173,6 +178,10 @@ const CPLinked=((host)=>{
      let zones=zoneIndex.filter(z=>norm(z.key).includes(q)||z.streets.some(g=>norm(g.name).includes(q)))
      for(const z of zones.slice(0,18)){
        let hit=z.streets.filter(g=>norm(g.name).includes(q))
+       if(community?.enabled){
+         out+=community.searchRows(z,hit)
+         continue
+       }
        out+=row('lkZoneList',z.id,title(z.h)+' 馆 · '+z.name,(hit.length?hit:z.streets).slice(0,3).map(g=>g.name).join('、')+'　·　查看摊段','Layers')
      }
      for(const p of arr){
@@ -234,6 +243,7 @@ const CPLinked=((host)=>{
  function print(only){
    const old={vw,vh,dpr,zoom,X,Y,level,hits,reserved,escapeLine,zoneOn}
    try{
+     printing=true
      vw=1644;vh=1618;dpr=1;zoom=1;X=Y=0;level=0;hits=[];reserved=[];escapeLine=null;zoneOn=false
      surface.width=vw;surface.height=vh
      ctx.setTransform(1,0,0,1,0,0);ctx.lineCap='round';ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle'
@@ -247,11 +257,12 @@ const CPLinked=((host)=>{
      mapLabels(allHalls)
      return surface.toDataURL('image/png')
    }finally{
+     printing=false
      ;({vw,vh,dpr,zoom,X,Y,level,hits,reserved,escapeLine,zoneOn}=old)
      surface.width=Math.round(vw*dpr);surface.height=Math.round(vh*dpr)
      draw()
    }
  }
- return {position,update,reorder,focusBooth,home,resize,clearPin,showLeg,magnify:scale,print,origin,
+ return {community,position,update,reorder,focusBooth,home,resize,clearPin,showLeg,magnify:scale,print,origin,
    snapshot:()=>({markers:navPins.map(({x,y,n,id,more})=>({x,y,n,id,more:more.map(a=>a.n)})),level,hall:active,sel,links,zoom,chosen:chosen?.name,exit:escapeLine?.d.dir,route:drawRoute?getRoute().order.map(displayName):[],start:startID(),points:arr.length,segments:drawRoute?getRoute().traces.length:0})}
 })(linkedHost)

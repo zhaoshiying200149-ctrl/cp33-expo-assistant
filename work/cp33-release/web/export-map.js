@@ -187,7 +187,7 @@ const ExportMap=(()=>{
       text((order?'第 '+order+' 站 · ':'')+detail,xx+99,yy+72,24,muted,col-106,550);
       const max=w-col-20;
       text(a.title,xx+col,yy+30,33,navy,max,660);
-      const labels=[a.must?'必买':'',a.urgent?'限量':'',a.price!=null?'¥'+format(a.price):'',
+      const labels=[a.must?'必买':'',a.urgent?'限量':'',a.quantity?a.quantity+' 件':'',a.price!=null?'总价 ¥'+format(a.price):'',
         !only&&g.deferred?'回访':'',!only&&g.passageNote||'',a.circle||'',a.heat!=null?'热度 '+a.heat:''];
       text(labels.filter(Boolean).join(' · '),xx+col,yy+72,26,a.must?rose:muted,max,500)
     });

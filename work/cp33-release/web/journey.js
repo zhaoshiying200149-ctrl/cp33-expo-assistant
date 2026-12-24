@@ -12,7 +12,13 @@ const Journey=(()=>{
    {key:'coser',line:'蓝线转橙线',gate:'东登录厅',walk:'沿蓝线经南广场，到 COSER 分流点后转橙线，前往东登录厅安检、检票。',
     drop:'涞港路',lot:'进博会 P8 地面停车场',address:'闵行区华翔路与舟虹路交叉口南 120 米'}
  ];
- const ok=id=>/^[0-2]$/.test(String(id));
+ // 3 and 4 were retired in older backups. Never reinterpret them as the NH entrance.
+ tickets[5]='摊主';groups[5]=['摊主'];captions[5]='摊主 北厅';direction[5]='北登录厅 NH';
+ visitors[5]={key:'vendor',line:'摊主',gate:'北登录厅 NH',
+   station:'2 号线 5 / 6 号口 · 17 号线 15 号口',
+   walk:'从国家会展中心站出站，沿外围通道到北广场，在 2、3 号馆之间的北登录厅入场。请认准「摊主入口」。',
+   drop:visitors[1].drop,lot:visitors[1].lot,address:visitors[1].address};
+ const ok=id=>/^[0125]$/.test(String(id));
  // The old 3 and 4 coordinates no longer apply. Preserve a custom origin and
  // visit history, and leave profiles without an identifiable ticket unselected.
  function gateId(id){
@@ -42,7 +48,7 @@ const Journey=(()=>{
  function notes(p){
    const v=p.native&&visitors[p.ti];
    return [
-     ...(v?[p.ticket+' → '+p.side+' · 地铁 2 号线国家会展中心站 5 / 6 号口',v.walk]:[]),
+     ...(v?[p.ti===5?'摊主 → 北登录厅 NH · '+v.station:p.ticket+' → '+p.side+' · 地铁 2 号线国家会展中心站 5 / 6 号口',v.walk]:[]),
      '西出口（4、5 号馆间）约 15:00 关闭。西南、北、东出口约 15:00 启用，以现场为准。',
      '地铁 2 号线走西或西南。接驳车在国展 P2（15:00–19:00）、北广场（16:00–19:00）。'
    ]

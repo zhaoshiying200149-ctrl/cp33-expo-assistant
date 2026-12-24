@@ -4,9 +4,9 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const src=path.join(__dirname,'src'),dist=path.join(__dirname,'dist');
 // The web app needs compression for wishlists and backups, but no map reader.
 const assets=path.join(__dirname,'assets');
-// Keep the five reference posters byte-for-byte intact. Include their digests
+// Keep the reference posters byte-for-byte intact. Include their digests
 // in the public URLs so an older browser or CDN cache cannot mix releases.
-const posters=['entry','exit','parking','leaving','metro'].map(key=>'guide/'+key+'.jpg');
+const posters=['entry','exit','parking','leaving','metro','vendor'].map(key=>'guide/'+key+'.jpg');
 fs.cpSync(assets,dist,{recursive:true,filter:file=>{
   const rel=path.relative(assets,file).split(path.sep).join('/');
   if(rel.startsWith('guide/'))return posters.includes(rel);
@@ -37,12 +37,12 @@ for(const f of ['mark.svg',...fs.readdirSync(path.join(dist,'bunny')).filter(n=>
 }
 const embed=s=>s.replace(/(?:bunny\/[a-z]+|mark)\.svg\b/g,k=>images[k]||k);
 const linked=name=>fs.readFileSync(path.join(__dirname,'../../fusion',name),'utf8').replace(/\r\n?/g,'\n');
-const engine=require('../../fusion/engine.cjs');
+const engine=require('../../fusion/engine.cjs')();
 const map=linked('map.js').replace('/* LINKED_MAP_CORE */',()=>engine);
 const code=[],styles=[];
-const html=embed(read('index.html').replace('<!-- LINKED_CONTROLS -->',()=>linked('controls.html')).replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));if(file==='app.js')code.push(linked('host.js'),map,'init();watchPassages();');return ''})
+const html=embed(read('index.html').replace('<!-- LINKED_CONTROLS -->',()=>linked('controls.html')).replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));if(file==='app.js')code.push(linked('../community/ui.js'),linked('../community/layer.js'),linked('host.js'),map,'init();watchPassages();');return ''})
   .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*"\s*\/?>/gi,(_,file)=>{styles.push(read(file));return ''})).replace(/\n{3,}/g,'\n');
-styles.push(linked('map.css'));
+styles.push(linked('map.css'),linked('../community/style.css'));
 if(code.length<25||styles.length<10||/<script\b/.test(html))throw Error('Unexpected asset list');
 const sample=Object.fromEntries(['map','wish','route'].map(k=>[k,images['bunny/'+k+'.svg']]));
 let rawJS='const CP33Look='+JSON.stringify(sample)+';\n'+embed(code.join('\n;\n').replace(/(['"])bunny\/\1\s*\+\s*([A-Za-z_$][\w$.]*)\s*\+\s*(['"])\.svg\3/g,(_,a,key)=>'CP33Look['+key+']'));

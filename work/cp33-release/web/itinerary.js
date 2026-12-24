@@ -103,7 +103,7 @@ function passageLeg(from,to,peak=false){
    return -1
  }
  const gate=from.pos||from.hall?null:from.id??start?.id;
- const entry=/^[0-2]$/.test(gate)?map.gates[gate]:null;
+ const entry=gate==='5'?[0]:/^[0-2]$/.test(gate)?map.gates[gate]:null;
  const hall=p=>p.pos?.level==='手动'||!p.hall?westWing(p):Atlas.halls.findIndex(h=>h[0]===p.hall);
  const a=entry?-1:hall(from),b=hall(to);
  if((!entry&&a<0)||b<0||a===b)return straight();
@@ -113,7 +113,7 @@ function passageLeg(from,to,peak=false){
    return {...finish([from,...(a===0?bridge:bridge.reverse()),to],'direct'),toHall:b===5?5:4}
  }
  if(!peak&&(from.pos?.level==='手动'||to.pos?.level==='手动'||gate==='own'))return straight();
- const adjacent=entry?!(M&&Number(gate)===0)&&[[4,7],[2,3],[3,4]][gate].includes(b):
+ const adjacent=entry?!(M&&Number(gate)===0)&&(gate==='5'?[1,2]:[[4,7],[2,3],[3,4]][gate]).includes(b):
    [[0,1],[2,3],[4,7],[5,6]].some(pair=>pair.includes(a)&&pair.includes(b));
  if(adjacent)return straight();
  const [i,...leave]=entry||map.halls[a],[j,...arrive]=map.halls[b],ring=map.ring;

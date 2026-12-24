@@ -6,7 +6,25 @@
 >
 > 欢迎分享仓库链接、提交改进。复制或修改须保留署名和许可。另行公开分发或对外托管须取得许可。第三方组件和素材按各自条款使用。详见[非商业使用许可](./LICENSE)。
 
-## V1.1.0 · CP33 联图与红线导航
+## v1.1.1 · 留言地图与场取清单
+
+[查看 v1.1.1 源码](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/tree/v1.1.1) · 设计者 铁狼、江江、pigeonry
+
+本版新增功能面向网页版。
+
+- **留言地图**。点击地图顶部的「打开留言地图」，按缩放层级查看全场公告、场馆、街道和摊位的讨论热度。街道入口支持搜索和地图定位。每个摊位有一个楼帖，打开时展示最新回复，可向上翻看更早楼层，回复框位于底部。
+- **留言板与全场公告**。场馆和街道留言板支持发帖、跟楼和分页。全场公告独立发帖，适合失物招领和现场求助。街道可发布最多 100 个主帖，场馆和全场公告各最多 500 个。管理员可置顶和删除主帖。
+- **个人名片**。访客无需注册即可浏览。发言前在「更多 → 个人资料」填写 CN，头像和名片选填。可选默认兔子头像或自选头像，名片最多附三张照片。首次发言后，任何访问者都可在楼层中点开头像查看公开名片。请留意个人信息安全。
+- **照片与热度性能**。帖内和名片默认加载缩略图，点开才加载大图。热度支持 Gzip、短时缓存和错峰刷新。本机 3000 人模型以每秒 300 个请求持续 60 秒，18,000 个请求全部成功。该模型中，默认使用缩略图时的平均响应体带宽约为 11.7 Mbit/s，点开大图的流量另计。
+- **场取与入场路线**。清单每项可填写总价、总件数和独立的场取备注，并附一张领取凭证。摊位号支持 `1C086` 等写法。地图及进出场指南补充北登录厅摊主入口，位于 2、3 馆之间。
+
+### 留言板运行方式
+
+本地使用 Node.js 24，先运行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm run build:web`，再执行 `npm start`。打开 [本地预览](http://127.0.0.1:58633/)。Node 服务在同一地址提供网页和 `/api/community/`。帖子和图片默认保存在 `.community/community.sqlite`，也可通过 `CP33_DATABASE` 指定数据库文件。心愿单和场取凭证保存在当前设备。
+
+静态包和离线 HTML 可继续用于地图和清单。留言板需要联网且由 Node 服务提供 API。反向代理示例见 [Nginx 配置](./community/nginx-location.conf.example)。服务端数据、管理员密码和本机压测输出由 Git 忽略。
+
+## 历史版本 V1.1.0 · CP33 联图与红线导航
 
 [下载 V1.1.0 和校验文件](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/V1.1.0) · 设计者 铁狼、江江、pigeonry
 
@@ -86,6 +104,12 @@ npm start
 
 本地访问 http://127.0.0.1:58633/ 。只构建网页时运行 `npm run build:web`。网页版静态目录为 `work/cp33-release/dist/`。腾讯云部署时，解压后 `index.html` 应在站点根目录。
 
+### 留言板管理员密码
+
+本地预览的管理员密码保存在仓库根目录的 `admin-password.txt`，重启后沿用文件中的密码。首次启动时，已有 `.community/admin-password.txt` 会用于迁移，否则会生成随机强密码。文件已加入 Git 忽略规则，部署时请将权限设为 `600`。
+
+服务优先读取 `CP33_ADMIN_PASSWORD` 环境变量，其次读取根目录的密码文件。指定 `CP33_DATABASE` 时，需要预先为服务设置环境变量或准备密码文件。
+
 ### 专项测试
 
 构建完成后，可按需验证网页的排序、批量删除、拖动、地图和移动端交互，以及小红书小工具的本机保存和导入流程。浏览器测试使用模拟数据。小红书真机预览和提审需使用同一份已核验的 ZIP。
@@ -104,6 +128,6 @@ node work/xhs-review/qa020.cjs full
 
 - [V1.0.2 场取版下载](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/tag/V1.0.2)
 - [V1.0.1 源码与发布包](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/tag/V1.0.1)
-- [最新自动构建](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/latest)
+- [最新自动构建](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/latest)
 
-推送到 `main` 后，GitHub Actions 会自动测试、打包并发布到 GitHub Releases。与主分支一起推送的 `V主版本.次版本.修订号` 标签优先用作发布版本。普通提交继续按构建编号发布。
+推送到 `main` 后，GitHub Actions 会自动测试、打包并发布到 GitHub Releases。与主分支一起推送的版本标签（例如 `v1.1.1`）优先用作发布版本。普通提交继续按构建编号发布。

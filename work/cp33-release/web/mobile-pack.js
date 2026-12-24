@@ -1,5 +1,5 @@
 'use strict';
-// No raw credentials, third-party URLs, device identifiers, images or account data.
+// No raw credentials, third-party URLs, device identifiers or account data.
 const MobilePack=(()=>{
  const prefix='#cp33=',limit=1450,maxFile=8*1024*1024;
  // Point to one existing row per booth, preferring its first unfinished work.
@@ -26,6 +26,12 @@ const MobilePack=(()=>{
    if(shared==='unset')p.needsGate=true;
    const pickup=packPickup(s.items);
    if(pickup.length)p.pickup=pickup;
+   const extras=[];
+   s.items.forEach((a,i)=>{
+     const note=a.pickup?a.pickupNote||'':'';
+     if(a.quantity||a.pickup&&a.pickupImage||note)extras.push([i,a.quantity||1,a.pickup?a.pickupImage||'':'',note])
+   });
+   if(extras.length)p.extras=extras;
    if(hand)p.rank=hand.map(a=>ids.get(a.uid));
    const rows=boothRows(s.items);
    function indices(codes,allow){
@@ -57,6 +63,7 @@ const MobilePack=(()=>{
    return p
  }
  function encode(p,base){
+   if(p.extras?.some(row=>row[2]))return null; // Never put a pickup photo in a QR or URL.
    const bytes=fflate.strToU8(JSON.stringify(p));
    if(bytes.length>131072)return null;
    const raw=fflate.zlibSync(bytes,{level:8});
@@ -83,7 +90,7 @@ const MobilePack=(()=>{
    const num=n=>{check(n==null||Number.isFinite(n)&&n>=0&&n<=1e12);return n??null};
    const point=(x,y)=>{check([x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=1));return {x,y}};
    check(p?.v===1&&Array.isArray(p.items)&&p.items.length>0&&p.items.length<=2000);
-   check(['short','hot','custom'].includes(p.mode)&&typeof p.gate==='string'&&/^[0-4]$/.test(p.gate));
+   check(['short','hot','custom'].includes(p.mode)&&typeof p.gate==='string'&&/^[0-5]$/.test(p.gate));
    check(p.needsGate===undefined||typeof p.needsGate==='boolean');
    const ticket=p.needsGate?'unset':Journey.gateId(p.gate);
    check(typeof p.arrival==='string'&&(Object.hasOwn(Journey.from,p.arrival)||p.arrival==='inside'));
@@ -97,6 +104,19 @@ const MobilePack=(()=>{
    });
    const index=i=>{check(Number.isInteger(i)&&i>=0&&i<items.length);return items[i]};
    restorePickup(p.pickup,items,check);
+   if(p.extras!==undefined){
+     check(Array.isArray(p.extras)&&p.extras.length<=items.length);
+     for(const row of p.extras){
+       check(Array.isArray(row)&&(row.length===3||row.length===4));
+       const [i,quantity,photo,note='']=row,a=index(i);
+       check(typeof note==='string'&&note.length<=4096&&(!note||a.pickup));
+       check(!a.quantity&&Number.isInteger(quantity)&&quantity>=1&&quantity<=99999);
+       check(typeof photo==='string'&&(!photo||(a.pickup&&photo.length<655000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(photo))));
+       a.quantity=quantity;
+       if(photo)a.pickupImage=photo;
+       if(note)a.pickupNote=note
+     }
+   }
    const rank=p.rank;
    if(rank)check(Array.isArray(rank)&&rank.length===items.length&&new Set(rank).size===rank.length);
    const manualOrder=rank?rank.map(i=>index(i).uid):null;

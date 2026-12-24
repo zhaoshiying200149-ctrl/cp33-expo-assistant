@@ -44,6 +44,12 @@ assert.deepEqual(linkedOptimize(['壹F47','捌A01'],'普票'),['捌A01','壹F47'
 for(const p of arr) assert.ok(grid(p.h).snap(p)>=0,p.id)
 console.log('Snapped to walkable grid',arr.length)
 verify([], '普票')
+for (const h of [2,3,0]){
+  const north=verify([arr.find(p=>p.h===h).id],'摊主')
+  assert.equal(north.start,'北厅')
+  assert.deepEqual(north.traces[0].points.slice(0,2),[[822,273],[822,412]])
+  assert.equal(north.legs[0].entry.gate,h===0?6:5)
+}
 verify(['壹F47','壹R24','贰IJ01','壹F47','?'], 'VIP')
 assert.equal(verify(['贰IJ01'],'壹F47').leave.h,1)
 assert.equal(verify(['捌A01'],'COSER').start,'东厅')

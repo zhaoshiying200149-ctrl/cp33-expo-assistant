@@ -74,7 +74,9 @@ async function check(browser, mini, blocked) {
       await el('#dlg .noticeConfirm').waitFor();
       const copy = await el('#dlg').innerText();
       for (const text of ['免责声明', '不保证能排上队', '禁止商用', '事先书面授权', '本工具或其代码', '广告变现', '我知道了']) assert(copy.includes(text), text);
-      assert.equal(await el('#dlg .routeTerms strong').innerText(), '禁止商用');
+      const terms = await el('#dlg .routeTerms strong').allTextContents();
+      assert.deepEqual(terms, mini ? ['禁止商用'] : ['个人信息安全', '禁止商用']);
+      if (!mini) assert.match(copy, /首次发言后，任何访问者都将可以查看您填写的全部信息/);
       assert.doesNotMatch(copy, /铁狼/);
       assert(await el('#dlg').evaluate(n => n.scrollWidth <= n.clientWidth + 1), 'Dialog overflow');
     }

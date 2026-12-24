@@ -42,7 +42,7 @@ const renderWishTree=(()=>{
       const who=w.circle||w.original||w.status;
       const info=(who?'<span>'+esc(who)+'</span>':'')+
         (w.heat!=null?'<small>'+ic('Flame')+format(w.heat)+'</small>':S.mode==='hot'?'<small>热度未知</small>':'')+
-        (w.price!=null?'<small>¥'+format(w.price)+'</small>':'');
+        (w.quantity?'<small>'+w.quantity+' 件</small>':'')+(w.price!=null?'<small>总价 ¥'+format(w.price)+'</small>':'');
       return `<div class="workLine${w.done?' checkedWork':''}" data-work="${uid}">
         <button class="visit" role="checkbox" data-do="${action}" data-v="${uid}" title="${label}" aria-label="${code} ${title} 已逛" aria-checked="${w.done}">${check}</button>
         <div class="workText">${heading}

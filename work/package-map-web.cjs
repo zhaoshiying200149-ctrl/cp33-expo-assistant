@@ -2,7 +2,7 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const f=require('./cp33-release/dist/vendor/fflate.js');
 const crypto=require('node:crypto');
-const posters=['entry','exit','parking','leaving','metro'].map(key=>'guide/'+key+'.jpg');
+const posters=['entry','exit','parking','leaving','metro','vendor'].map(key=>'guide/'+key+'.jpg');
 const dist=path.join(__dirname,'cp33-release/dist'),dir=path.join(__dirname,'../outputs'),files=Object.create(null);
 function visit(folder){
  // Preserve the original Windows archive order on Linux runners as well.

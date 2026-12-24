@@ -49,6 +49,9 @@ function drawLines(rr,print=false){
  ctx.save()
  line(path,'#fffffffa',w+(print?8:3.4))
  line(path,navRose,w,print?[19,14]:[w*2.1,w*1.85])
+ if(zoom>.77&&rr.legs.some(leg=>leg.entry.detour)){
+   label([587,912],'散场绕行',12,'#a02b46','#fff1f4')
+ }
  // Fine dotted leaders link the nearest walkable aisle to the desk at high zoom.
  if(zoom>=2&&!print){
    function leader(p,target){

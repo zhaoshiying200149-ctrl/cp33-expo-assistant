@@ -69,7 +69,7 @@ function mobileHome(){
 function webPocket(){
  if(!ready)return;
  if(S.demo||!S.items.length){
-   modal('手机打开逛本地图',qr(publicHome())+`<p class="center">扫码打开本站。导入自己的心愿单后，可以生成个人码，把清单带到手机。</p>${end(button('loadPocket','打开清单文件'),button('cpp','导入心愿单','btn ink','BookHeart'))}`);
+   modal('手机打开逛本地图',qr(publicHome())+`<p class="center">扫码打开本工具。导入自己的心愿单后，可以生成个人码，把清单带到手机。</p>${end(button('loadPocket','打开清单文件'),button('cpp','导入心愿单','btn ink','BookHeart'))}`);
    return
  }
  const pack=MobilePack.pack(S,M);
@@ -77,7 +77,7 @@ function webPocket(){
  const note=M?'<p>旧底图与图上标记不会传送，手机会使用内置示意图，请重新核对位置。</p>':'';
  modal('把清单带到手机',`<div class="pocket">${allowPocketRoute()?pocketTabs(false):''}
    <div class="pocketHead">${ic('BookHeart')}<strong>${S.items.length} 件 · ${groups.length} 摊${pack.later?.length?' · '+pack.later.length+' 摊稍后再逛':''}</strong><span>${esc(modeTitle())}</span></div>
-   ${png?png.view+'<p class="center">扫码打开本站，核对清单后确认导入。</p>':'<h3>清单较长，请使用清单文件</h3><p>把下方文件发到自己的手机，在「本机备份」中选择「导入备份」。</p>'}
+   ${png?png.view+'<p class="center">扫码打开本工具，核对清单后确认导入。</p>':'<h3>清单较长，请使用清单文件</h3><p>把下方文件发到自己的手机，在「本机备份」中选择「导入备份」。</p>'}
    <p class="pocketPrivacy">仅供自己使用。拿到${png?'二维码或':''}文件的人能看到这份清单、进度和路线。${pack.pickup?'<strong>也包含场取码和你填写的手机号。</strong>':''}请勿公开转发。</p>
    <p class="pocketHelp">只传当前内容，后续改动需重新传送。不会传递 CPP 登录状态。</p>${note}
    <div class="pocketButtons">${png?button('savePocketQr','保存个人码','btn ink','QrCode'):''}${button('savePocketFile','下载清单文件',png?'btn':'btn ink','FileDown')}</div>

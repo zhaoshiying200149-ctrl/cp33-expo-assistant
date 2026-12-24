@@ -1,6 +1,9 @@
 // Within the linked-map closure. Use the map's grid, geometry and optimiser.
 // Inputs are linked-map IDs, in the host app's order. No plan is saved here.
+const northEntry=[822,273]
+entrances['北厅']='北登录厅 NH · 摊主入口'
 function linkedStart(start) {
+  if (/摊主|北登录厅|^NH$/i.test(start)) return '北厅'
   if (by.has(start) || halls.includes(start) || Object.hasOwn(entrances, start)) return start
   if (/VIP/i.test(start)) return 'VIP'
   if (/COS|特殊|东厅|东登录/i.test(start)) return '东厅'
@@ -83,6 +86,8 @@ function linkedRoute(ids, start, detour = false) {
     else if (start === 'VIP' && (h === 1 || h === 2)) {
       leg.from = 3 - h
       leg.entry = portal(h, leg.from, q.x < 922.5 ? 1 : 0)
+    } else if (start === '北厅' && (h === 2 || h === 3)) {
+      leg.entry = {...portal(h,5-h),title:'北登录厅 NH · 摊主入口'}
     } else if (start === '东厅' && (h === 0 || h === 1)) {
       leg.entry = portal(h, 1 - h)
     } else leg.entry = portal(h, -1)
@@ -117,6 +122,8 @@ function linkedTraces({start, legs, leave}) {
     if (h0 >= 0) add([gates[h0][6].p])
     add(inside(leave.h, leave.path))
     add([door(leave.h, leave.ex)])
+  } else if (start === '北厅') {
+    add([northEntry,hubs[2],...([2,3].includes(first.h) ? [] : [plaza])],true)
   } else if (start === '普票') {
     add([[1283,1477],[937,1124],[822,1109],...(first.h === 6 ? [] : [plaza])], true)
   } else if (start === '东厅') {
@@ -129,7 +136,7 @@ function linkedTraces({start, legs, leave}) {
   for (const {h, from, to, entry, ex, lines} of legs) {
     if (!entry.id) {
       if (entry.detour) {
-        // The same west-side waypoints used by the green line on the base map.
+        // West-side crossing between halls 4 and 5 during departure.
         const west = [[609,622],[662,627],[605,789],[605,838],[662,990],[610,996]]
         add(from === 4 ? west : west.reverse(), true)
       } else {

@@ -54,6 +54,7 @@ function unvisitItem(id){
 }
 function openTools(){
   const tools=[
+    ...(CPLinked.community?[['cbProfile','个人资料','Pencil']]:[]),
     ['transport','进出场指南','Signpost'],['linkedCredits','关于联图','MapPinned'],
     ...(M?[['defaultMap','恢复示意图','RotateCcw']]:[]),
     ...(isRouteView()&&!S.boothsOnly?[['booths','只看摊位','MapPinned']]:[]),
@@ -63,7 +64,18 @@ function openTools(){
     ['manageList','管理心愿单','ListFilter'],['guide','使用帮助','CircleHelp'],
     ['disclaimer','免责声明','ShieldCheck']
   ];
-  modal('更多','<div class="toolOptions">'+tools.map(([doIt,t,k])=>button(doIt,t,'btn',k)).join('')+'</div><p class="deviceInfo">'+esc(Profiles.status())+' · <span data-offline-label>'+esc(OfflineTools.label())+'</span>'+'</p>')
+  const hiddenEntry=CPLinked.community?'<button type="button" class="cbBlank" aria-label="管理员入口"></button>':'';
+  modal('更多','<div class="toolOptions">'+tools.map(([doIt,t,k])=>button(doIt,t,'btn',k)).join('')+hiddenEntry+'</div><p class="deviceInfo">'+esc(Profiles.status())+' · <span data-offline-label>'+esc(OfflineTools.label())+'</span>'+'</p>')
+  const tile=$('inner').querySelector('.cbBlank')
+  if(tile){
+    let taps=0,last=0
+    tile.onclick=()=>{
+      const now=performance.now()
+      taps=now-last<800?taps+1:1
+      last=now
+      if(taps===5){taps=0;actions.cbAdmin()}
+    }
+  }
 }
 function manageWish(){
   const action=(a,t,ico='',del=false)=>button(a,t,'btn wide'+(del?' del':''),ico);

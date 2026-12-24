@@ -24,10 +24,12 @@ async function check(browser,width){
   await p.goto(url);
   if(notice)await tap('.noticeConfirm');
   await tap('#welcomeWays [data-do=add]');
-  await fill('#code','壹C08');await fill('#book','夏日来信');
+  await fill('#code','壹C08');await fill('#book','夏日来信');await fill('#quantity','2');
   assert(!await at('#pickup').isChecked());
   await tap('#pickup');
-  await fill(tel,'12345');await save();assert.match(await read('#err'),/补填/);
+  await fill(tel,'12345');await save();await edit();
+  assert.equal(await value(tel),'12345');
+  assert.equal(await value(code),'');
   await fill(code,'Q<26>');await fill(tel,'12a');await save();assert.match(await read('#err'),/手机号格式/);
   await fill(tel,'000 00-01');await tap('#pickupAdd');await fill('[aria-label="场取码 2"]','B-2');
   await tap('#pickupAdd');await tap('[aria-label="删除场取码 3"]');
@@ -39,27 +41,30 @@ async function check(browser,width){
   await at('[aria-label="分钟"]').press('End');
   await tap('[data-wheel=done]');assert.equal(await value('#pickupTime'),'10:59');
   await tap('#pickupPick');await tap('[data-wheel=clear]');assert.equal(await value('#pickupTime'),'');
-  await fill('#pickupTime','1030');await save();
+  await fill('#pickupTime','1030');await fill('#pickupNote','凭订单截图领取');await save();
   assert.equal(await read('.pickupTag'),'场取：10:30');
   assert.doesNotMatch(await read('#list'),/Q<26>|0000001|B-2/);
   await p.reload();await edit();
   assert.equal(await value(code),'Q<26>');assert.equal(await value(tel),'0000001');
   assert.equal(await value('[aria-label="场取码 2"]'),'B-2');
-  assert.equal(await value('#pickupTime'),'10:30');await tap('#dlg .close');
+  assert.equal(await value('#pickupTime'),'10:30');
+  assert.equal(await value('#quantity'),'2');assert.equal(await value('#pickupNote'),'凭订单截图领取');
+  await tap('#dlg .close');
   await menu('mobileHome');assert.match(await read('#inner'),/场取码.*手机号/);await tap('#dlg .close');
   await menu('profiles');assert.match(await read('#inner'),/场取码.*手机号/);
   const [download]=await Promise.all([p.waitForEvent('download'),tap('#profileBackup')]);
   const backup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
   assert.deepEqual(backup.pickup,[[0,'10:30',['Q<26>','0000001'],['B-2','']]]);
+  assert.deepEqual(backup.extras,[[0,2,'','凭订单截图领取']]);
   await tap('#dlg .close');
   await tap('#list [data-do=visit]');assert.equal(await p.locator('.pickupTag').count(),0);
   await tap('#list [data-do=unvisit]');assert.equal(await read('.pickupTag'),'场取：10:30');
   await edit();await tap('#pickup');await save();await p.reload();
   await edit();assert(!await at('#pickup').isChecked());await tap('#pickup');
-  for(const field of [code,tel,'#pickupTime'])assert.equal(await value(field),'');
+  for(const field of [code,tel,'#pickupTime','#pickupNote'])assert.equal(await value(field),'');
   await tap('#dlg .close');
   // Reload a list with multiple deadlines at the same booth; exercise wrapping and partial check-ins.
-  backup.pickup=[];backup.items=[];
+  backup.pickup=[];backup.items=[];delete backup.extras;
   for(let i=0;i<8;i++){
    backup.items.push(['壹C08','第'+i+'册']);
    backup.pickup.push([i,'1'+(7-i)+':30'])

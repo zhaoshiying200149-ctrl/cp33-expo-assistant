@@ -105,3 +105,19 @@ aside{border:0}.sidehead{padding:14px 16px 0}.sidehead h2{font-size:1.14rem}.act
 }
 @media(max-width:420px){header{padding:0 10px;gap:5px}.brand h1{font-size:1.1rem}.event{display:none}#modes button .ico{display:none}.select select{font-size:.86rem}#cpp{font-size:.8rem}#guide{width:29px}.dfoot{gap:7px}.dfoot .btn{padding:0 11px}.two{gap:8px}}
 @media(max-width:360px){.brand img{width:29px}header{gap:4px}#guide{width:25px}.select .ico:first-child{display:none}.event{display:none}#cpp{padding:0 6px}.toolbar{padding:7px}.toolbar .btn{font-size:.84rem}}
+
+.itemTotals,.pickupButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.itemTotals .field,.pickupRow input.textinput{min-width:0}
+.pickupButtons{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pickupButtons .btn{padding-inline:4px;font-size:14px}
+#pickupPreview:not(:empty){display:flex;gap:12px;margin-top:10px;align-items:center}
+#pickupPreview img{display:block;width:68px;height:68px;object-fit:contain;background:#f2f6fa;border-radius:9px}
+#pickupPreview.large{display:grid}
+#pickupPreview.large img,.pickupFull img{width:100%;height:auto}
+.pickupPrivate{font-size:14px;margin:6px 0 12px;padding:9px 12px;background:#f1f6fa;border-radius:10px;overflow-wrap:anywhere}
+.pickupPrivate summary{color:#225579;cursor:pointer}
+@media(max-width:400px){.itemTotals .field,.pickupCols,.pickupButtons .btn{font-size:12px}.itemTotals input,.pickupRow input.textinput{padding-inline:6px}}
+
+.pickupLabel span{font-weight:400;color:#64778a;font-size:.88em}
+#editor #pickupNote{display:block;width:100%;min-height:96px;line-height:1.55;resize:vertical;font-family:inherit}
+.pickupPrivate p{white-space:pre-wrap}

@@ -1,4 +1,5 @@
 const linkedHost={
+ community:location.protocol==='file:'?null:createBoardLayer,
  el:$,esc,ic,toast,modal,close,button,download,dismiss,
  expose:()=>{if(!bigMap.open)window.phoneHome?.expose()},
  expand:()=>{if(!bigMap.open&&phoneWidth())window.phoneHome?.snap('map',false)},
