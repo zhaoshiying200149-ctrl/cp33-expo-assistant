@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "逛本地图 · CPP 心愿单助手",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "在 CPP 的想看的展品页面，通过工具栏核对并导入当前页的 CP33 展品。非官方工具。",
   "minimum_chrome_version": "102",
   "permissions": [

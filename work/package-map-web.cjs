@@ -5,7 +5,10 @@ const crypto=require('node:crypto');
 const posters=['entry','exit','parking','leaving','metro'].map(key=>'guide/'+key+'.jpg');
 const dist=path.join(__dirname,'cp33-release/dist'),dir=path.join(__dirname,'../outputs'),files=Object.create(null);
 function visit(folder){
- for(const d of fs.readdirSync(path.join(dist,folder),{withFileTypes:true})){
+ // Preserve the original Windows archive order on Linux runners as well.
+ const entries=fs.readdirSync(path.join(dist,folder),{withFileTypes:true});
+ entries.sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:a.name.toLowerCase()>b.name.toLowerCase()?1:0);
+ for(const d of entries){
    const name=path.posix.join(folder,d.name);
    assert(!d.name.startsWith('.')&&!d.isSymbolicLink(),name);
    if(d.isDirectory()){visit(name);continue}

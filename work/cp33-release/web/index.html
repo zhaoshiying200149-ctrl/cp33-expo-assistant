@@ -9,7 +9,7 @@
 <title>逛本地图 · CP33 逛展助手</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=14"><link rel="stylesheet" href="order.css?v=2">
 <link rel="stylesheet" href="journey.css?v=4"><link rel="stylesheet" href="mobile.css?v=13"><link rel="stylesheet" href="map-view.css?v=8">
-<script defer src="icons.js?v=3"></script><script defer src="qrcode.js"></script><script defer src="importer.js"></script><script defer src="route-engine.js?v=13"></script><script defer src="smart-rank.js?v=13"></script><script defer src="order.js?v=18"></script><script defer src="venue.js?v=4"></script><script defer src="journey.js?v=16"></script><script defer src="itinerary.js?v=18"></script><script defer src="vendor/fflate.js"></script><script defer src="read.js?v=12"></script><script defer src="cpp-assistant.js?v=13"></script><script defer src="cpp-flow.js"></script><script defer src="mobile-pack.js?v=16"></script><script defer src="mobile.js?v=19"></script><script defer src="wish-search.js"></script><script defer src="live-route.js"></script><script defer src="passage-ui.js?v=19"></script><script defer src="lanes.js?v=17"></script><script defer src="profiles.js?v=19"></script><script defer src="offline-ui.js"></script><script defer src="appearance.js?v=19"></script><script defer src="booth-view.js?v=19"></script><script defer src="marker-layout.js?v=19"></script><script defer src="export-map.js?v=19"></script><script defer src="tree.js"></script><script defer src="behavior.js"></script><script defer src="wish-delete.js"></script><script defer src="welcome.js"></script><script defer src="app.js?v=21"></script><script defer src="drag.js?v=9"></script>
+<script defer src="icons.js?v=3"></script><script defer src="qrcode.js"></script><script defer src="importer.js"></script><script defer src="route-engine.js?v=13"></script><script defer src="smart-rank.js?v=13"></script><script defer src="order.js?v=18"></script><script defer src="venue.js?v=4"></script><script defer src="booth-scene.js"></script><script defer src="journey.js?v=16"></script><script defer src="itinerary.js?v=18"></script><script defer src="vendor/fflate.js"></script><script defer src="read.js?v=12"></script><script defer src="cpp-assistant.js?v=13"></script><script defer src="cpp-flow.js"></script><script defer src="mobile-pack.js?v=16"></script><script defer src="mobile.js?v=19"></script><script defer src="wish-search.js"></script><script defer src="live-route.js"></script><script defer src="passage-ui.js?v=19"></script><script defer src="lanes.js?v=17"></script><script defer src="profiles.js?v=19"></script><script defer src="offline-ui.js"></script><script defer src="appearance.js?v=19"></script><script defer src="booth-view.js?v=19"></script><script defer src="marker-layout.js?v=19"></script><script defer src="export-map.js?v=19"></script><script defer src="tree.js"></script><script defer src="behavior.js"></script><script defer src="wish-delete.js"></script><script defer src="welcome.js"></script><script defer src="app.js?v=21"></script><script defer src="drag.js?v=9"></script>
 <link rel="stylesheet" href="visit.css?v=16"><link rel="stylesheet" href="passage.css?v=17"><script defer src="dock.js?v=20"></script>
 <link rel="stylesheet" href="profiles.css?v=19"><link rel="stylesheet" href="appearance.css?v=19"><link rel="stylesheet" href="views.css?v=20"><link rel="stylesheet" href="marker-layout.css?v=19">
 <link rel="stylesheet" href="tree.css"><link rel="stylesheet" href="map-state.css"><link rel="stylesheet" href="interactions.css">
@@ -21,7 +21,7 @@
 </head>
 <body>
 <header>
-<div class="brand"><img src="mark.svg" width="44" height="44" alt=""><div class="brandCopy"><h1>逛本地图</h1><small>设计者：铁狼</small></div></div>
+<div class="brand"><img src="mark.svg" width="44" height="44" alt=""><div class="brandCopy"><h1>逛本地图</h1><small class="lkByline"><span>设计者：铁狼&amp;江江&amp;pigeonry</span> <span>xhs-id：buyaoshangban</span></small></div></div>
 <div class="event"><b>CP33</b><span>上海　12.26 – 12.27</span></div>
 <div class="space"></div>
 <div class="gateAnchor">
@@ -76,10 +76,12 @@
   <button type="button" id="planNow" class="btn primary"><i data-i="Route"></i>路线规划</button></div>
 </aside>
 <section id="workspace">
-<div id="stage">
+<div id="stage"><!-- LINKED_CONTROLS -->
 
-    <div id="view" tabindex="0" aria-label="摊位分区与路线图，支持缩放和拖动">
-      <div id="world"><div id="base"></div><svg id="wire" xmlns="http://www.w3.org/2000/svg"></svg><div id="pins"></div></div>
+    <div id="view" tabindex="0" aria-label="场馆及摊位图，点场馆逐层放大，支持双指缩放和拖动">
+      <div id="world"><div id="base"></div></div>
+       <svg id="wire" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"></svg>
+       <div id="pins"></div>
     </div>
     <button id="openMap" aria-label="全屏看图" aria-haspopup="dialog"><i data-i="Expand"></i>全屏看图</button>
     <div id="layerSwitch"><button id="transport" class="btn" type="button" data-do="transport" aria-haspopup="dialog"><i data-i="Signpost"></i>进出场指南</button><span id="mapInfo"></span></div>

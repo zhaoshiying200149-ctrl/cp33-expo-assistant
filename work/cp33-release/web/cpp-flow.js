@@ -46,7 +46,7 @@ window.addEventListener('pageshow',()=>{
   resume()
 });
 function paste(value=''){
-  modal('粘贴心愿单','<div class="cppPhone cppPaste"><p>复制 CPP「想看的展品」中的文字，或从导出表格连同表头一起复制。也可每行输入一个摊位号，空格后写作品名。</p>'+
+  modal('粘贴心愿单','<div class="cppPhone cppPaste"><p>复制 CPP「想看的展品」中的文字，或从导出表格连同表头一起复制。也可每行粘贴「摊位号 作品名」，如创摊01、壹游01、CPA02、CPB02、CPS75。</p>'+
     pasteBox('raw','粘贴表格、展品卡片或摊位号和作品名')+end(button('cpp','返回'),button('parse','识别内容','btn primary'))+'</div>');
   const box=$('raw'),clip=$('clipRead');
   const update=watchWishText(value,()=>clip.hidden=!!box.value.trim());
@@ -114,7 +114,7 @@ function preview({items,event,exhibits=0,jointGroups=[],skipped=0,duplicates=0,i
     '<p class="cppSource">'+esc(filename||event||'心愿单')+(filename&&event?' · '+esc(event):'')+'</p>'+
     '<div class="cppStats"><b id="cppSummary">'+recognized+' 件展品 · '+count+' 个摊位</b>'+
       (duplicates?'<span>已去重 '+duplicates+' 条</span>':'')+'</div>'+
-    '<p class="cppDate">'+dayNote+'</p>'+warning+jointChoices+
+    '<p class="cppDate">导入'+('12 月 '+linkedDay+' 日清单')+'。'+dayNote+'</p>'+warning+jointChoices+
     '<div class="preview" id="cppRows">'+review()+'</div>'+
     '<p id="cppMerge" role="status"></p>'+
     (merge?'<label class="boxline"><input id="replace" type="checkbox">替换原清单，清除进度和手动标记</label>':'')+
@@ -158,7 +158,7 @@ function commitWishImport(merged,keepProgress,event,count){
     delete S.dayPlan;delete S.timeBudget;delete S.trialList;S.routePlanned=false;S.panel='wish';S.boothsOnly=false
   }
   S.items=merged;S.demo=false;S.event=event||(keepProgress?S.event:'本机清单');
-  close();dismiss();fit();refresh(true,true);
+  close();dismiss();fit();CPLinked.home();refresh(true,true);
   toast('已导入 '+count+' 个摊位'+(pending.length?'，'+pending.length+' 个待定位':!isPlanned()||S.boothsOnly?'，地图已更新':'，已重新规划'))
 }
 // WEB_READ_START
@@ -242,6 +242,7 @@ function parseWishLines(raw){
       const right=CPPReader.booths(parts[1]);
       if(parts.length===2&&parts[0]&&right.length){append(right.map(booth=>({booth,title:parts[0].slice(0,240)})));continue}
     }
+    if(!codes.length&&CPPReader.needsCompanyPrefix(token)){note(i,'企业摊请补全 CPA、CPB 或 CPS 前缀 · '+s.slice(0,60));continue}
     if(!codes.length){note(i,/^(?:待定|未定|暂无|未公布)/.test(token)?'摊位号待定 · '+s.slice(0,60):'未识别到摊位号 · '+s.slice(0,60));continue}
     let rest=body.slice(token.length).replace(/^[\s,，;；|｜:：]+/,'');
     if(!rest&&i+1<lines.length){

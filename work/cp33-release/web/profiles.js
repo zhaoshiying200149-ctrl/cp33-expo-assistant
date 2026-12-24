@@ -1,7 +1,20 @@
 'use strict';
 // Reuse the original browser-local guest record. No identity is needed.
+// The unmodified guest key is day one, including older installations.
+// Picking a date is explicit. Do not guess a date from a mixed wishlist.
+function linkedReadDay(){
+  const day=new URLSearchParams(location.search).get('day');
+  const key='book-hunt-33:active-day';
+  if(day==='26'||day==='27'){
+    try{localStorage.setItem(key,day)}catch{}
+    return day
+  }
+  try{if(localStorage.getItem(key)==='27')return '27'}catch{}
+  return '26'
+}
+const linkedDay=linkedReadDay();
 const Profiles=(()=>{
-  const prefix='book-hunt-33:v2:',key=prefix+'guest',mapKey=key+':map';
+  const prefix='book-hunt-33:v2:'+(linkedDay==='27'?'day27:':''),key=prefix+'guest',mapKey=key+':map';
   // This preference belongs to the device, never to an imported or shared list.
   const noticeKey='cp33.notice.read.v1';
   async function noticeRead(){
@@ -159,7 +172,7 @@ const Profiles=(()=>{
     const cached=read(key);
     let rec=latest(cached,disk),legacy=false;
     removeLocal(prefix+'visitor');
-    if(!valid(rec?.state)){
+    if(linkedDay==='26'&&!valid(rec?.state)){
       const old=await get(db,'state'),backup=read('book-hunt-fallback');
       const state=valid(old)&&(!old.demo||!valid(backup))?old:backup;
       if(valid(state)){rec={state,at:0};legacy=true}
@@ -259,10 +272,10 @@ const Profiles=(()=>{
     // Queue after pending writes. Only remove the guest record and its backups.
     const db=ctx.db||await connect();
     const disk=await write(db,store=>{
-      for(const k of [key,mapKey,'state','map',noticeKey])store.delete(k)
+      for(const k of [key,mapKey,...(linkedDay==='26'?['state','map']:[])])store.delete(k)
     });
     if(db!==ctx.db)db?.close();
-    const local=[key,prefix+'visitor','book-hunt-fallback','cp33-public-additions-v1',noticeKey].map(removeLocal).every(Boolean);
+    const local=[key,prefix+'visitor',...(linkedDay==='26'?['book-hunt-fallback','cp33-public-additions-v1']:[])].map(removeLocal).every(Boolean);
     if(!disk||!local){
       ctx.saved=false;ctx.mapSaved=false;ctx.clearing=false;broadcast();
       modal('未能确认全部清除','<p>浏览器限制了部分存储操作。请关闭其他逛本地图页面，检查本机存储权限后重试。</p>'+
@@ -281,7 +294,7 @@ const Profiles=(()=>{
     // With no offline page installed, never force a disconnected navigation.
     close();forgetRemoval();dismiss();loadId++;
     S=fresh();M=null;indexMap();refresh(false,true);
-    open().then(()=>notify('已清除本机数据，可以重新导入心愿单。'))
+    open().then(()=>notify('已清除当天数据，可以重新导入心愿单。'))
   }
   window.addEventListener('storage',e=>{
     if(e.key===key&&e.newValue===null&&current&&!current.clearing)resetView()
@@ -291,7 +304,7 @@ const Profiles=(()=>{
     const count=S.demo?0:S.items.length;
     const progress=S.demo?0:S.items.filter(a=>a.done).length;
     const backup=count?'<button class="btn ink" id="profileBackup" type="button">'+ic('FileDown')+'备份清单</button>':'';
-    modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
+    modal('本机备份 · 12 月 '+linkedDay+' 日','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
       '<p>'+(count?count+' 件展品 · 已逛 '+progress+' 件':'尚未导入心愿单')+'</p></section>'+
       (count&&S.items.some(a=>a.pickup)?'<p><strong>备份含场取时间、场取码和你填写的手机号，请勿转发。</strong></p>':'')+
       '<div class="profileButtons">'+backup+button('loadPocket','导入备份','btn','FileUp')+'</div>'+
@@ -302,7 +315,7 @@ const Profiles=(()=>{
       const pack=MobilePack.pack(S,M);
       download(new Blob([JSON.stringify(pack)],{type:'application/json'}),'逛本地图-个人备份.cp33.json')
     };
-    $('clearLocalProfile').onclick=()=>question('清除本机数据？','将删除这个浏览器里的心愿单、进度、场地图、手动标记和偏好设置，无法撤销。已下载的备份、CPP 收藏和离线程序不受影响。','确认清除',clearLocal)
+    $('clearLocalProfile').onclick=()=>question('清除当天数据？','仅删除本机 12 月 '+linkedDay+' 日的心愿单、进度、场地图、手动标记和偏好设置，无法撤销。已下载的备份、CPP 收藏和离线程序不受影响。','确认清除',clearLocal)
   }
   return Object.freeze({open,save,status,persistence,menu,noticeRead,acceptNotice})
 })();

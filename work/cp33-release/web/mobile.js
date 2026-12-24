@@ -52,10 +52,10 @@ function offlinePocket(){
    ${pocketTabs(true)}
    <p class="pocketIntro">${code?'用支持文本的扫一扫查看路线，可复制到备忘录。无需打开网页。':'清单较长，单个文字码放不下。可下载完整清单发到手机。'}</p>
    ${code?code.view:''}
-   <div class="pocketButtons">${trip.length?button('png','保存路线图','btn ink','Download'):''}${code?button('saveOfflineQr','保存离线文字码','btn','QrCode'):button('txt','下载完整清单','btn','FileDown')}</div>
+   <div class="pocketButtons">${trip.length?button('png','保存路线图','btn ink','Download'):''}${code?button('saveOfflineQr','保存离线文字码','btn','QrCode'):button('txt','下载完整清单 TXT','btn','FileDown','full')}</div>
    <p class="pocketHelp">${trip.length?'相机不识别文字码时，把路线图发到手机，存进相册。':'没有待走的路线，可先检查起点、摊位定位和已逛进度。'}${trip.length&&S.items.length>36?'多页图片请逐张保存，也可下载完整清单。':''}</p>
    <p class="pocketPrivacy">含私人心愿单，请勿公开转发。离线内容不会自动更新。</p>
-   ${code?button('txt','下载完整清单 TXT','link pocketLoad','FileDown'):''}
+   ${code?button('txt','下载完整清单 TXT','link pocketLoad','FileDown','full'):''}
    ${button('loadPocket','打开清单文件','link pocketLoad','FileUp')}
    </div>`);
  actions.saveOfflineQr=()=>code?.save()

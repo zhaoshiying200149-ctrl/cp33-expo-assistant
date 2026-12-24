@@ -3,6 +3,30 @@
 // ordered, stops and map clusters are transient projections, never saved copies.
 function isPlanned(){return S.routePlanned===true}
 function isRouteView(){return isPlanned()&&S.panel==='route'}
+// Migrate 029 aliases without removing works or changing their IDs, flags or pickup data.
+function migrateBoothCodes(state){
+  const aliases=new Map();
+  for(const a of state.items){
+    const code=CPPReader.canonicalCode(a.booth);
+    if(!code||code===a.booth)continue;
+    aliases.set(a.booth,code);
+    if(a.title===a.booth)a.title=code;
+    a.booth=code;
+  }
+  if(!aliases.size)return false;
+  for(const name of ['deferred','visitTrail']){
+    // Keep the last occurrence so a check-in is still the current origin.
+    const list=(state[name]||[]).map(code=>aliases.get(code)||code);
+    state[name]=[...new Set(list.reverse())].reverse();
+  }
+  const pins=state.pins||{};
+  for(const [from,to] of aliases){
+    if(!Object.hasOwn(pins,from))continue;
+    if(!Object.hasOwn(pins,to))pins[to]=pins[from];
+    delete pins[from];
+  }
+  return true;
+}
 function normalizeWishState(){
   S.arrival='inside';
   S.iconStyle=S.iconStyle==='bunny'?'bunny':'simple';
@@ -30,7 +54,7 @@ function unvisitItem(id){
 }
 function openTools(){
   const tools=[
-    ['transport','进出场指南','Signpost'],
+    ['transport','进出场指南','Signpost'],['linkedCredits','关于联图','MapPinned'],
     ...(M?[['defaultMap','恢复示意图','RotateCcw']]:[]),
     ...(isRouteView()&&!S.boothsOnly?[['booths','只看摊位','MapPinned']]:[]),
     ['save',isPlanned()?'保存路线':'保存摊位图','Download'],
@@ -70,7 +94,7 @@ function present(){
   const gateTitle=gate?(Journey.ok(gate.id)?Journey.tickets[gate.id]:gate.name):'选入场口';
   $('gateCaption').textContent=Journey.captions[gate?.id]||gateTitle;
   $('chooseGate').setAttribute('aria-label','票种与入场口，'+gateTitle);
-  $('mapInfo').innerHTML=ic('Layers')+'<span>'+esc(M?M.name+(M.pages>1?' · 第 '+M.page+' 页':''):'场馆示意图')+'</span>'+(!M||M.known?'<small>仅定位到馆或片区</small>':'');
+  $('mapInfo').innerHTML=ic('Layers')+'<span>'+esc(M?M.name+(M.pages>1?' · 第 '+M.page+' 页':''):'场馆示意图')+'</span>'+(!M?'<small>点展馆放大，查看街区和摊号</small>':M.known?'<small>仅定位到馆或片区</small>':'');
   if(isRouteView()&&S.boothsOnly)$('mapInfo').innerHTML=button('booths','显示路线','link','Route');
   renderList();renderRoute();Appearance.apply();draw();
 }
@@ -98,9 +122,9 @@ function startPlanning(){
   if(!groups.length)return;
   if(visited.length===groups.length)return visitHistory();
   if(!start){toggleGate(true);return}
-  if(!groups.some(g=>!g.done&&g.pos)){toast('请先点摊位号，在地图上标记位置');resetFilter('pending');return}
+  if(!groups.some(g=>!g.done&&g.pos)){toast('请先点摊位号，核对展馆和编号');resetFilter('pending');return}
   S.routePlanned=true;S.panel='route';S.boothsOnly=false;
-  dismiss();expandList(false);refresh(true,true)
+  dismiss();expandList(false);CPLinked.home();refresh(true,true)
 }
 function changeView(panel){
   if(!isPlanned()||S.panel===panel)return;

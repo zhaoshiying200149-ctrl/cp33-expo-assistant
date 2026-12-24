@@ -145,7 +145,7 @@ const MarkerLayout=(()=>{
     // Batch all DOM reads before writing the individual transforms. The
     // original button boxes stay centred on their geographic coordinates.
     const x=p=>dx+p*s,y=p=>dy+p*s;
-    const mx=el=>x(parseFloat(el.style.left)),my=el=>y(parseFloat(el.style.top));
+    const mx=el=>x(Number(el.style.getPropertyValue('--map-x'))),my=el=>y(Number(el.style.getPropertyValue('--map-y')));
     const items=[];
     for(const r of records){
       const {el,label}=r,w=el.offsetWidth,h=el.offsetHeight;
@@ -156,12 +156,12 @@ const MarkerLayout=(()=>{
     const bounds={l:fitX?3:-Infinity,r:fitX?viewW-3:Infinity,
                   t:fitY?3:-Infinity,b:fitY?viewH-3:Infinity};
     const reserve=[],labels=[],paths=[];
-    if(base){
+    if(base&&zoom<1.55){
       // Hall names remain part of the base image even without interactive
       // overlays. Keep the pin placement clear of their printed labels.
       for(let i=0;i<Atlas.halls.length;i++){
-        const p=Atlas.hallLabel(i);
-        reserve.push(box(x(p.x),y(p.y),s*88,s*60));
+        const p=BoothScene.signPosition(i);
+        reserve.push(box(x(p.x),y(p.y),Math.max(40,s*90),Math.max(31,s*64)));
       }
       labels.push(box(x(742),y(701),s*140,s*120));
       for(const [cx,cy,w] of [[560,423,116],[220,424,88],[915,394,88],[963,450,219],
@@ -192,6 +192,7 @@ const MarkerLayout=(()=>{
       }
     }
     const result=pack(items,{bounds,compact,reserve,labels,paths});
+    if(base&&typeof BoothScene!=='undefined')BoothScene.reservePins(result,dx,dy,zoom);
     const shown=new Set(result.map(r=>r.item.el));
     for(const {el} of items)if(!shown.has(el))el.hidden=true;
     for(const r of result){

@@ -18,9 +18,15 @@
 #inner #shotWarning:not(:empty){padding:10px 12px;border-radius:10px;background:#fff2e3;color:#994a0c}
 #inner #shotProgress:empty,#inner #shotWarning:empty,#inner .shotFlag:empty,#shotPager:empty{display:none}
 #inner .shotRow{padding:10px 12px 13px;margin:11px 0;border:1px solid #dbe5f0;border-radius:15px;background:white}
-#inner .shotLine label{display:flex;align-items:center;min-height:31px;font-size:14px;font-weight:630;color:#203a58;cursor:pointer}
+#inner .shotRow:focus-within{border-color:#76abeb;box-shadow:0 0 0 2px #deedff}
+#inner .shotJump{display:flex;justify-content:space-between;flex-wrap:wrap}
+#inner .shotJump [hidden]{display:none}
+#inner .shotJump select,#inner .shotJump button{border:0;border-radius:9px;background:#edf5ff;color:#135eb9;font:inherit;font-size:14px;font-weight:600;padding:0 9px;min-height:40px;cursor:pointer}
+#inner .shotJump button{background:#fff2dd;color:#914909}
+#inner .shotLine label{display:flex;align-items:center;flex-shrink:0;min-height:38px;font-size:14px;font-weight:630;color:#203a58;cursor:pointer}
 #inner .shotLine input{margin:0 7px 0 0;width:18px;height:18px;accent-color:#1765c8}
-#inner .shotFlag{padding:3px 8px;border-radius:7px;font-size:12px;color:#914909;background:#fff2dd}
+#inner .shotFlag{margin-left:6px;padding:3px 8px;border-radius:7px;font-size:12px;color:#914909;background:#fff2dd}
+#inner .shotFlag:empty{display:none}
 #inner .shotView{display:block;width:100%;height:auto;margin:4px 0 8px}
 #inner .shotOff .shotView,#inner .shotOff .shotFields{opacity:.48}
 #inner .shotFields{display:grid;grid-template-columns:minmax(99px,37%) minmax(0,1fr);grid-column-gap:10px}
@@ -28,6 +34,13 @@
 #inner .shotFields input{display:block;width:100%;min-width:0;font:inherit;font-size:16px;border:1px solid #cddbe9;border-radius:9px;background:#f9fbfd;color:#192d48;padding:9px 8px;margin-top:5px;height:43px}
 #inner .shotFields input:focus{outline:2px solid #cce2ff;border-color:#1964bf}
 #inner .shotFields input.shotBooth{color:#115099;font-weight:700}
+#inner .shotView.shotStrip{padding:4px 6px;border:1px solid #e4ebf1;border-radius:8px;margin:3px 0 10px}
+#inner .shotFields.shotGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-row-gap:9px}
+#inner .shotGrid .shotWide{grid-column:1 / -1}
+#inner .shotGrid .shotHeat{font-variant-numeric:tabular-nums}
+#inner .shotGrid .shotExtra{color:#375d89;font-size:13px}
+#inner .shotExtra summary{line-height:36px;cursor:pointer}
+#inner .shotExtra .shotSnippet{display:block;width:auto;max-width:100%;max-height:65px;margin:0 0 6px}
 #inner .shotBottom{background:white;position:sticky;bottom:0;padding:10px 0 3px;z-index:2;border-top:1px solid #e3ebf4}
 #inner .shotBottom .dfoot{margin:7px 0 0;flex-wrap:nowrap}
 #inner .shotBottom button{flex:1}
@@ -35,6 +48,6 @@
 #inner #shotCounts{color:#116356;font-weight:600;font-size:13px;line-height:1.55}
 #shotPager{font-size:14px;margin:6px 0}
 #shotPager button{min-height:42px}
-.treeEntry .rowtitle .shotTitle{display:block;width:100%;max-width:320px;min-width:0;height:auto}
-.treeEntry .rowtitle.hasShot{width:100%}
+.treeEntry .rowtitle .shotTitle{display:block;width:auto;max-width:100%;min-width:0;height:auto}
+.treeEntry .rowtitle.hasShot{width:100%;max-width:320px}
 .treeEntry .checkedWork .shotTitle{opacity:.65}

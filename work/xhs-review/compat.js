@@ -3,6 +3,8 @@
 (()=>{
   const supply=(obj,key,method)=>{if(!(key in obj))Object.defineProperty(obj,key,{value:method,writable:true,configurable:true})};
   supply(window,'globalThis',window);
+  supply(String.prototype,'trimStart',function(){return this.replace(/^\s+/,'')});
+  supply(String.prototype,'trimEnd',function(){return this.replace(/\s+$/,'')});
   supply(Object,'hasOwn',(obj,name)=>Object.prototype.hasOwnProperty.call(obj,name));
   supply(Object,'fromEntries',pairs=>{const out={};for(const [key,val] of pairs)Object.defineProperty(out,key,{value:val,enumerable:true,writable:true,configurable:true});return out});
   supply(Array.prototype,'at',function(i){i=Math.trunc(+i)||0;return this[i<0?this.length+i:i]});

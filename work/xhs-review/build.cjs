@@ -2,6 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const compiler=require('esbuild'),fflate=require('../cp33-release/assets/vendor/fflate.js'),acorn=require('acorn');
 const base=path.join(__dirname,'../cp33-release'),dist=path.join(__dirname,'dist');
+const wishBuild=require('./import-build.cjs');
+const linked=require('./linked-build.cjs');
 const get=(dir,file)=>fs.readFileSync(path.join(dir,file),'utf8').replace(/\r\n?/g,'\n');
 const source=file=>get(path.join(base,'src'),file),own=file=>get(__dirname,file);
 const has=(s,what)=>{const pos=s.indexOf(what);if(pos<0)throw Error('Cannot find '+what);return pos};
@@ -26,6 +28,7 @@ function convert(file){
    // Keep the chosen point anchored. Adjacent booth markers can move instead.
    return s.replace("const priority=pin&&has('active')?","const priority=has('ownStart')?-1:pin&&has('active')?")
      .replace('const placed=occupied.filter(close),fixed=reserve.filter(close);','const placed=occupied.filter(close),fixed=item.priority===-1?[]:reserve.filter(close);');
+ case 'venue.js':return wishBuild.venue(s);
  case 'passages.js':return s.replace("!known?'自定义底图无法核验通道，请看现场指引':",'');
  case 'passage-ui.js':
    return s.replace("=>'<label>'+title+'<span class=\"dpNumber\">","=>'<label class=\"minuteField\">'+title+'<span class=\"dpNumber\">");
@@ -116,14 +119,13 @@ function convert(file){
  case 'interactions.css':
    return s.replaceAll(',.toolOptions [data-do=mapInfo]','').replace(/^.*(?:\.ownGate|bunny\/upload\.svg).*$/gm,'');
  case 'cpp-flow.js':
-   return own('card-import.js')+'\n'+own(file)+'\n'+cut(from(s,'// SHARED_CPP_FLOW'),'// WEB_READ_START','// WEB_READ_END')
+   return own('card-import.js')+'\n'+own(file)+'\n'+wishBuild.paste(cut(from(s,'// SHARED_CPP_FLOW'),'// WEB_READ_START','// WEB_READ_END'))
      .replace("filename?button('import','重选文件'):","")
-     .replace('const text=CPPReader.clipboardText(raw);','const text=miniWishRows(CPPReader.clipboardText(raw));')
      .replace('只在本机识别，确认后才会加入清单。','确认后才会加入心愿单。')
      .replace('请先粘贴心愿单。','请用输入法的剪贴板插入文字，或选择心愿单截图。')
  case 'cpp-assistant.js':return from(s,'function importKey(a)');
  case 'read.js':
-   return until(s,'  const tag=n=>')+'\nroot.CPPReader=Object.freeze({fromText,fromTable,parseLines,booth,booths,amount,clipboardText});})(window);';
+   return until(s,'  const tag=n=>')+'\nroot.CPPReader=Object.freeze({fromText,fromTable,parseLines,booth,booths,canonicalCode,needsCompanyPrefix,amount,clipboardText});})(window);';
  case 'importer.js':
    return until(s,'  // Decode only the visible sheets').replace('文件损坏或格式不受支持，请从 CPP 重新导出 .xlsx。','表格格式有误，请重新复制。')+'\nroot.CPImport=Object.freeze({paste});})(window);';
  case 'export-map.js':
@@ -132,8 +134,8 @@ function convert(file){
  default:return s
  }
 }
-const code=[own('compat.js'),own('notice.js'),own('shot-scan.js'),own('shot-names.js'),own('shot-flow.js')],styles=[];
-let html=source('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,f)=>{const js=convert(f);if(js)code.push(js);return ''})
+const code=['compat.js','notice.js','paste-fields.js','shot-scan.js','shot-names.js','shot-fields.js','shot-labels.js','shot-flow.js'].map(own),styles=[];
+let html=source('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,f)=>{const js=linked.patch(f,convert(f));if(js)code.push(js);return ''})
  .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*"\s*\/?>/gi,(_,f)=>{styles.push(convert(f));return ''})
  .replace(/<input hidden id="(?:loadPocket|xlsx|photo)".*?>/g,'')
  .replace(/<select hidden id="entry".*?<\/select>/,'')
@@ -148,13 +150,18 @@ let html=source('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*
 styles.push(own('safe.css'),own('notice.css'),own('shot.css'));
 html=localWords(html);
 styles.push(own('drawer.css'));
+html=linked.html(html);
+styles.push(linked.css(),own('linked.css'));
+code.push(own('linked-host.js'),linked.map());
 assert.ok(code.length>20&&styles.length>12);
 let raw=localWords(code.join('\n;\n'));
+assert(raw.includes('WishPaste.read(text)')&&raw.includes('function canonicalCode(value)'));
 assert(!/CPIndex|CP33_PUBLIC|catalogRows|openDirectory|openLibrary|展品库|searchPublic|catalog-data|catalog-parse|[Cc]atalog\b|\.library|\.libField|\.libRow/.test(raw+html+styles.join('')),'Library dependency left in package');
 assert(!/\bseed\b/.test(convert('app.js')),'A removed entry still depends on a catalog item');
-const retired=(raw+html+styles.join('')).match(/场地图|底图|待定位|手动定位|手动标记|标记入口|校正位置|识别待核|CPMap\.|mapMenu|installMap|readMap\(|\$\('(?:photo|entry)'\)|placeStart|choosePhoto|firstPin|customPos|correctGate|defaultMap:|data-do=mapInfo|geolocation|getLocation\s*\(/);
+const retired=(raw+html+styles.join('')).match(/场地图|(?<!湖)底图|待定位|手动定位|手动标记|标记入口|校正位置|识别待核|CPMap\.|mapMenu|installMap|readMap\(|\$\('(?:photo|entry)'\)|placeStart|choosePhoto|firstPin|customPos|correctGate|defaultMap:|data-do=mapInfo|geolocation|getLocation\s*\(/);
 assert(!retired,'Unexpected custom map dependency: '+retired?.[0]);
-assert(raw.includes('在图上选起点')&&raw.includes('if(pick){assign(')&&raw.includes('if(state.fromStart)return null;')&&(raw.match(/S.fromStart=false;/g)||[]).length===2,'Start picker needs gate, pointer and visit handlers');
+assert(raw.includes('在图上选起点')&&raw.includes('if(host.isPicking()){pickHere(')&&raw.includes('if(state.fromStart)return null;')&&(raw.match(/S.fromStart=false;/g)||[]).length===2,'Start picker needs gate, pointer and visit handlers');
+assert(!/localStorage|sessionStorage|indexedDB|target="_blank"|摊主入口|摊主 COSER/.test(raw+html),'No external or obsolete map hooks');
 new vm.Script(raw);
 const opt={charset:'utf8',minify:true,target:['es2017','chrome61'],legalComments:'none'};
 const license=get(path.join(base,'assets'),'lucide-license.txt').trim();
@@ -190,7 +197,7 @@ const zip=fflate.zipSync(zipEntries,{level:9,mtime:new Date(2026,11,22)});
 const entries=fflate.unzipSync(zip);
 for(const key in zipEntries)assert.deepStrictEqual(entries[key],zipEntries[key]);
 const sizes=Object.values(zipEntries).reduce((total,v)=>total+v.length,0);
-assert.ok(sizes<30*1024*1024&&zip.length<10*1024*1024&&Object.keys(entries).length<2000);
+assert.ok(sizes<5*1024*1024&&zip.length<2*1024*1024&&Object.keys(entries).length<2000);
 fs.mkdirSync(path.join(dist,'bunny'),{recursive:true});for(const f of Object.keys(files))fs.writeFileSync(path.join(dist,f),files[f]);
 fs.writeFileSync(path.join(__dirname,'CP33.zip'),zip);
 console.log('XHS mini tool',Object.keys(entries).length,'files,',sizes,'raw bytes,',zip.length,'compressed; ES2017 verified.');

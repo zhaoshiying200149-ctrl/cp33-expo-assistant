@@ -30,7 +30,7 @@ patch('"unsupported","此浏览器无法保存离线网页。请提前将路线�
       '"ready","本地文件已包含场馆图和排序程序，可离线查看、打卡和重新规划。"');
 patch('出发前用常用浏览器打开一次。离线时请从同一浏览器的收藏重新进入，别清理网站数据。微信有时会拦截断网打开，建议另存图片。',
       '打开同一个文件继续使用。移动文件、清理数据或切换浏览器前，请先在本机备份。');
-patch('href="./cp33-helper.zip?v=102"', 'href="data:application/zip;base64,' + read('cp33-helper.zip','base64') + '"');
+patch('href="./cp33-helper.zip?v=103"', 'href="data:application/zip;base64,' + read('cp33-helper.zip','base64') + '"');
 const embedded=new Set();
 js=js.replace(/guide\/(?:entry|exit|parking|leaving|metro)\.jpg\?v=[a-f0-9]{16}/g,url=>{
   const name=url.split('?')[0];

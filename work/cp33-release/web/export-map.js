@@ -3,7 +3,7 @@
 // its own index row, including works sharing a booth or a coarse area marker.
 const ExportMap=(()=>{
   const width=1680,margin=48,inner=width-2*margin;
-  const navy='#162d47',muted='#506982',rose='#ce3059',jade='#007661',blue='#175bd3';
+  const navy='#162d47',muted='#506982',rose='#f43f5e',jade='#007661',blue='#175bd3';
   const collator=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
   function code(i){
     let s='';
@@ -23,7 +23,7 @@ const ExportMap=(()=>{
   }
   // Reserve space for hall names on the built-in map. All coordinates below
   // are final image pixels; at phone width badges stay about 18 pixels across.
-  function place(open,px,py,rect,blocked=[]){
+  function place(open,px,py,rect,blocked=[],only=false){
     const pins=[],keys=new Map(),r=39;
     const within=(x,y)=>x>=rect.left+r&&x<=rect.right-r&&y>=rect.top+r&&y<=rect.bottom-r;
     const clear=(x,y)=>within(x,y)&&blocked.every(b=>
@@ -54,7 +54,7 @@ const ExportMap=(()=>{
             pin=pins.find(p=>Math.hypot(p.x-cx,p.y-cy)<2*r+16);
           }
           if(!pin){
-            pin={x:cx,y:cy,r,key:code(pins.length),count:0};
+            pin={x:cx,y:cy,r,key:!only&&g.n?String(g.n):code(pins.length),count:0};
             pins.push(pin);
           }
         }
@@ -74,28 +74,30 @@ const ExportMap=(()=>{
   }
   function capture(only){
     const {open,rows}=entries(groups,only?[]:trip,only);
-    const route=only?null:journey(),info=only?null:tripInfo;
-    const from=only?null:{...start,x:start.x*W,y:start.y*H};
-    const mapW=W,mapH=H,sc=Math.min(inner/W,1480/H);
-    const x0=(width-mapW*sc)/2,y0=178,px=p=>x0+p.x*sc,py=p=>y0+p.y*sc;
-    const rect={top:y0-24,left:margin-24,bottom:y0+mapH*sc+24,right:width-margin+24};
+    const route=only?null:journey();
+    const mapW=1644,mapH=1618,sc=Math.min(inner/mapW,1480/mapH);
+    const x0=(width-mapW*sc)/2,y0=178;
+    // Host coordinates are still 1120 by 840. Scale each axis independently.
+    const sx=mapW*sc/W,sy=mapH*sc/H;
+    const px=p=>x0+p.x*sx,py=p=>y0+p.y*sy;
+    const rect={top:y0-20,left:x0-20,bottom:y0+mapH*sc+20,right:x0+mapW*sc+20};
     const reserve=[];
-    const plaques=[];
-    if(!M){
-      Atlas.halls.forEach((h,i)=>{
-        const p=Atlas.hallLabel(i);
-        plaques.push(p);reserve.push({x:px(p),y:py(p),w:94*sc,h:64*sc})
-      });
-      if(!only)for(const [x,y] of [[90,423],[112,104]])
-        reserve.push({x:px({x}),y:py({y}),w:146*sc,h:54*sc});
+    // Keep the white-outlined letter badges away from the hall captions.
+    for(const [x,y] of [[1315,1094],[1316,524],[1107,315],[536,315],
+        [328,524],[328,1094],[536,1303],[1107,1303],[822,809]]){
+      reserve.push({x:x0+x*sc,y:y0+y*sc,w:x===822?136:100,h:66});
     }
-    const closed=info?.time.peak&&info.known?{x:M?W*341/1179:315,y:M?H*643/1166:423}:null;
-    if(closed)reserve.push({x:px(closed),y:py(closed),w:44,h:44});
-    if(route?.points?.length){
-      const [x,y]=route.points[0];
-      reserve.push({x:px({x}),y:py({y})-36,w:218,h:95})
+    let from=null;
+    if(!only){
+      // A visited booth and a custom origin both use linked booth positions.
+      // Ticket IDs 0/1/2 match the first vertex in linkedTraces().
+      const here=start.booth?CPLinked.position(start.booth):
+        start.id==='own'&&S.custom?.linked?CPLinked.position(S.custom.linked):null;
+      const [x,y]=[[1283,1477],[1386,265],[1421,809]][Number(start.id)]||[822,809];
+      from={...start,x:W*(here?.x??x/mapW),y:H*(here?.y??y/mapH)};
+      reserve.push({x:px(from),y:py(from),w:74,h:74});
     }
-    const {keys,pins}=place(open,px,py,rect,reserve);
+    const {keys,pins}=place(open,px,py,rect,reserve,only);
     const placed=keys.size,unplaced=open.length-placed;
     const nextKey=only?null:keys.get(trip[0]?.booth);
     const notes=route?Journey.notes(route,start):[];
@@ -104,22 +106,9 @@ const ExportMap=(()=>{
     const poster=S.event||'COMICUP 33';
     const label=only?'摊位图':'路线图';
     const summary=only?'':'待逛 '+trip.length+' 摊'+(trip.length?'  ·  下一站 '+trip[0].booth:'');
-    let source=M?.src;
-    if(!M){
-      // Zone text at the centre of a marked block would sit under the badge.
-      // The complete zone and hall are printed alongside each booth below.
-      let svg=Atlas.pic(!only,route)
-        .replace(/<text [^>]*font-size="21"[^>]*paint-order="stroke">(?:[A-Z]–[A-Z]|创)<\/text>/g,'')
-        .replace(/stroke="#fff" stroke-width="[456]" paint-order="stroke"/g,'')
-        .replace(/stroke="white" stroke-width="[456]" paint-order="stroke"/g,'')
-        .replace('width="1120" height="840"','width="2240" height="1680"');
-      if(from&&Math.abs(from.x-560)<68&&Math.abs(from.y-62)<45)
-        svg=svg.replace('x="560" y="72">北广场','x="459" y="72">北广场');
-      if(only)svg=svg.replace(/<path d="M(?:97 105|28 423)[^>]+\/>/g,'');
-      source='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
-    }
-    return {only,route,info,from,notes,nextKey,caption,poster,label,summary,placed,unplaced,
-      source,mapW,mapH,sc,x0,y0,px,py,closed,keys,pins,plaques,sheets:pages(rows),total:rows.length}
+    const source=CPLinked.print(only);
+    return {only,notes,nextKey,caption,poster,label,summary,placed,unplaced,
+      source,mapW,mapH,sc,x0,y0,px,py,keys,pins,sheets:pages(rows),total:rows.length}
   }
   function pen(c){
     const font=(size,weight)=>{c.font=(Math.round(weight/100)*100)+' '+size+'px "Microsoft YaHei","PingFang SC",sans-serif'};
@@ -152,45 +141,28 @@ const ExportMap=(()=>{
     return {text,box,dot,badge}
   }
   function map(c,v,img,draw){
-    const {only,route,from,info,nextKey,px,py,pins,sc,x0,y0,mapW,mapH,closed}=v;
+    const {only,nextKey,pins,sc,x0,y0,mapW,mapH}=v;
     const {text,box,dot,badge}=draw;
     c.drawImage(img,x0,y0,mapW*sc,mapH*sc);
-    if(!only){
-      c.save();c.textBaseline='alphabetic';
-      printApproach(c,route,sc,px,py);RouteLanes.print(c,info.legs,sc,px,py);
-      c.restore();
-      // On the default plan, the north approach runs under the NH caption.
-      // Restore the interior of each label above the strokes, like map signs.
-      for(const p of v.plaques)if(img.width&&img.height){
-        const sx=img.width/mapW,sy=img.height/mapH;
-        c.drawImage(img,(p.x-41)*sx,(p.y-26)*sy,82*sx,52*sy,
-          px(p)-41*sc,py(p)-26*sc,82*sc,52*sc)
-      }
-      if(closed){
-        const x=px(closed),y=py(closed);
-        dot(x,y,23,'white');dot(x,y,19,'#bd3a1a');box(x-12,y-3,24,6,'white',3)
-      }
-      if(!pins.some(pin=>Math.hypot(pin.x-px(from),pin.y-py(from))<86))
-        badge('起',px(from),py(from),31,jade)
-    }
+    // The linked image includes all walking lines and the origin label.
     for(const pin of pins){
       const {x,y,r,key}=pin;
-      badge(key,x,y,r,only?jade:key===nextKey?blue:rose);
+      badge(key,x,y,r,only?jade:rose);
       if(key===nextKey){
-        const sx=x+28,sy=y-27;
-        dot(sx,sy,20,'white');dot(sx,sy,17,'#643c00');
-        c.fillStyle='#ffda52';c.beginPath();
+        const sx=x+38,sy=y-38;
+
+        c.fillStyle='#ffbf14';c.beginPath();
         for(let i=0;i<10;i++){
-          const a=i*Math.PI/5-Math.PI/2,b=i%2?6:14;
+          const a=i*Math.PI/5-Math.PI/2,b=i%2?10:22;
           if(i)c.lineTo(sx+b*Math.cos(a),sy+b*Math.sin(a));else c.moveTo(sx+b*Math.cos(a),sy+b*Math.sin(a))
         }
-        c.fill()
+        c.closePath();c.strokeStyle='#fff';c.lineWidth=7;c.lineJoin='round';c.stroke();c.fill();c.strokeStyle='#c87a00';c.lineWidth=1.5;c.stroke()
       }
     }
     let y=Math.ceil(y0+mapH*sc)+33;
     if(!only){
-      box(margin,y,inner,92,'#edf4ff',18);
-      text('蓝线下一段  ·  虚线后续  ·  以现场通行为准',margin+24,y+25,28,blue,inner-48,700);
+      box(margin,y,inner,92,'#fff3f5',18);
+      text('红色虚线为路线  ·  金星为下一站  ·  通行以现场为准',margin+24,y+25,28,rose,inner-48,700);
       text(v.summary,margin+24,y+65,28,navy,inner-48);y+=103
     }
     return y
@@ -200,11 +172,11 @@ const ExportMap=(()=>{
     const {only,keys,nextKey}=v;
     const gap=24,w=(inner-gap*(columns-1))/columns;
     text('摊位索引',margin,y+39,37,navy,236,800);
-    text('按字母找图中圆点  ·  相邻或同片区摊位共用一个圆点',margin+202,y+40,29,muted,inner-210,500);
+    text(only?'按字母找图中圆点  ·  相邻摊位共用圆点':'按编号找图中圆点  ·  相邻摊位共用首站编号',margin+202,y+40,29,muted,inner-210,500);
     y+=81;
     chunk.forEach(({g,a,order},i)=>{
       const xx=margin+i%columns*(w+gap),yy=y+Math.floor(i/columns)*106;
-      const k=keys.get(g.booth),tone=only?jade:k===nextKey?blue:rose;
+      const k=keys.get(g.booth),tone=only?jade:rose;
       box(xx,yy,w,98,'#f1f5fa',17);
       if(k)badge(k,xx+46,yy+49,31,tone);
       else text('待标',xx+47,yy+50,26,muted,82,700,'center');
@@ -243,7 +215,7 @@ const ExportMap=(()=>{
         notes.slice(0,4).forEach((line,n)=>text(line,margin+24,y+40+44*n,n?26:29,n?navy:jade,inner-48,n?500:700));
         y+=212
       }
-      text('图中位置按片区示意，具体摊位以现场为准。',margin,y+32,26,muted);
+      text('联图 cn：pigeonry  ·  摊位位置及通道以现场为准。',margin,y+32,26,muted);
       text((i+1)+' / '+v.sheets.length,width-margin,y+32,29,muted,230,650,'right');
       const blob=await new Promise(resolve=>cn.toBlob(resolve,'image/png'));
       if(!blob)throw Error('png');

@@ -1,0 +1,18 @@
+const linkedHost={
+ el:$,esc,ic,toast,modal,close,button,download,dismiss,
+ expose:()=>{if(!bigMap.open)window.phoneHome?.expose()},
+ expand:()=>{if(!bigMap.open&&phoneWidth())window.phoneHome?.snap('map',false)},
+ transport:()=>Transport.open('entry'),
+ state:()=>({list:groups,trip,gate:start,chosen:active,pins:S.pins,one:PassagePanel.one(),route:isRouteView()&&!S.boothsOnly,peak:!!tripInfo?.time.peak,only:S.boothsOnly,mustFirst:S.mustFirst!==false,manual:S.custom}),
+ bubbleOpen:()=>!$('bubble').hidden,
+ isPicking:()=>pick,
+ pickAt:(pt,id)=>{const target=pick;assign(pt[0]/1644,pt[1]/1618);if(target==='@')S.custom.linked=id;else S.pins[target].linked=id;refresh()},
+ lookup:b=>group(b), locate:b=>locateStop(b),
+ code:b=>norm(b),
+ add:(b,name)=>{edit();$('code').value=b;if(name)$('book').value=name;$('book').focus()},
+ tools:actions, bind:fn=>Object.assign(actions,fn),
+ updateDay:v=>{if(v!=='26'&&v!=='27')return;const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('day',v);location.replace(u.href)},
+ order:(hand,tr)=>WishOrder.order(hand,'short',tr),
+ setOrigin:(id,p)=>{if(!p)return;S.custom={x:p.x,y:p.y,linked:id};S.gate='own';S.visitTrail=[];indexMap();refresh();toast('已从 '+id+' 出发')},
+ routeOn:()=>isRouteView(),
+}

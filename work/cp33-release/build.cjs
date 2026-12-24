@@ -23,6 +23,8 @@ const fflate=require('./dist/vendor/fflate.js');
 const helperDir=path.join(__dirname,'../cpp-helper');
 const files=['manifest.json','16.png','32.png','48.png','128.png','popup.css','popup.html','popup.js','read.js','transfer.js','fflate.js','fflate.LICENSE.txt'];
 const ext=Object.fromEntries(files.map(name=>[name,fs.readFileSync(path.join(helperDir,name))]));
+// The helper reads the same booth codes and CPP layouts as the website.
+ext['read.js']=fflate.strToU8(read('read.js'));
 const manifest=JSON.parse(fflate.strFromU8(ext['manifest.json']));
 ext['manifest.json']=fflate.strToU8(JSON.stringify(manifest,null,2));
 const transfer=fflate.strFromU8(ext['transfer.js']).replace(/const homepage='[^']+';/,"const homepage='"+homepage.href+"';");
@@ -34,9 +36,13 @@ for(const f of ['mark.svg',...fs.readdirSync(path.join(dist,'bunny')).filter(n=>
   images[f]='data:image/svg+xml;base64,'+fs.readFileSync(path.join(dist,f)).toString('base64')+'#/'+f;
 }
 const embed=s=>s.replace(/(?:bunny\/[a-z]+|mark)\.svg\b/g,k=>images[k]||k);
+const linked=name=>fs.readFileSync(path.join(__dirname,'../../fusion',name),'utf8').replace(/\r\n?/g,'\n');
+const engine=require('../../fusion/engine.cjs');
+const map=linked('map.js').replace('/* LINKED_MAP_CORE */',()=>engine);
 const code=[],styles=[];
-const html=embed(read('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));return ''})
+const html=embed(read('index.html').replace('<!-- LINKED_CONTROLS -->',()=>linked('controls.html')).replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));if(file==='app.js')code.push(linked('host.js'),map,'init();watchPassages();');return ''})
   .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*"\s*\/?>/gi,(_,file)=>{styles.push(read(file));return ''})).replace(/\n{3,}/g,'\n');
+styles.push(linked('map.css'));
 if(code.length<25||styles.length<10||/<script\b/.test(html))throw Error('Unexpected asset list');
 const sample=Object.fromEntries(['map','wish','route'].map(k=>[k,images['bunny/'+k+'.svg']]));
 let rawJS='const CP33Look='+JSON.stringify(sample)+';\n'+embed(code.join('\n;\n').replace(/(['"])bunny\/\1\s*\+\s*([A-Za-z_$][\w$.]*)\s*\+\s*(['"])\.svg\3/g,(_,a,key)=>'CP33Look['+key+']'));

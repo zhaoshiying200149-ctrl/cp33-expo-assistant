@@ -6,7 +6,7 @@ document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=ic(e.dataset.i));
 const button=(act,label,kind='btn',icon='',value='')=>`<button type="button" class="${kind}" data-do="${act}" data-v="${esc(value)}">${icon?ic(icon):''}${label}</button>`;
 const format=n=>n==null?'':n.toLocaleString('zh-CN',{maximumFractionDigits:2}), f=()=>'<div class="space"></div>';
 const uid=()=>crypto.getRandomValues(new Uint32Array(3)).join('_');
-const norm=s=>String(s??'').normalize('NFKC').toUpperCase().replace(/[\s\u200b]/g,'').replace(/[—–‐]/g,'-').replace(/^[【\[]|[】\]]$/g,'').replace(/^([一二三四五六七八12345678])(?:\.1H?|H(?=[A-Z甲乙丙丁戊己庚辛壬癸创])|[号號]?馆)?(?=[A-Z甲乙丙丁戊己庚辛壬癸创]|\d+$)/,(_,x,off,src)=>/^\d+$/.test(src)?x:'壹贰叁肆伍陆柒捌'['一二三四五六七八12345678'.indexOf(x)%8]).replace(/^([壹贰叁肆伍陆柒捌])馆/,'$1').replace(/^伍CPB/,'CPB').replace(/^陆CPA/,'CPA').replace(/号$/,'');
+const norm=s=>globalThis.CPPReader?.canonicalCode(s)||String(s??'').normalize('NFKC').toUpperCase().replace(/[\s\u200b]/g,'').replace(/[—–‐]/g,'-').replace(/^[【\[]|[】\]]$/g,'').replace(/^([一二三四五六七八12345678])(?:\.1H?|H(?=[A-Z甲乙丙丁戊己庚辛壬癸创])|[号號]?馆)?(?=[A-Z甲乙丙丁戊己庚辛壬癸创]|\d+$)/,(_,x,off,src)=>/^\d+$/.test(src)?x:'壹贰叁肆伍陆柒捌'['一二三四五六七八12345678'.indexOf(x)%8]).replace(/^([壹贰叁肆伍陆柒捌])馆/,'$1').replace(/^伍CPB/,'CPB').replace(/^陆CPA/,'CPA').replace(/号$/,'');
 const key=s=>norm(s).replace(/[-·]/g,'').replace(/([A-Z甲乙丙丁戊己庚辛壬癸创])0+(?=\d)/g,'$1');
 const sameItem=a=>JSON.stringify([a.booth,a.title,a.circle||'']);
 const valid=b=>!!b&&b.length<=48&&/\d/.test(b)&&/^[A-Z0-9\u3400-\u9fff·+\-_.()]+$/.test(b);
@@ -138,19 +138,26 @@ function download(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
 const modeNames={short:'按距离',hot:'按热度',custom:'自定义'};
-const strategies={short:['距起点由近到远','少走回头路'],hot:['热度从高到低']};
+const strategies={short:['距起点由近到远','按馆顺路 · 少走回头路'],hot:['热度从高到低']};
 function isSmart(){return S.mode==='short'&&!!S.smart?.short}
 function modeTitle(){return S.mode==='custom'?(S.autoRank&&start?'AI 智能排序':'自定义优先级'):strategies[S.mode][+isSmart()]}
 let ordered=[],boothIndex=new Map(),tripInfo=null;
-function textOut(copy=false){
+function textOut(copy=false,full=false){
  if(!isPlanned()||S.boothsOnly)return BoothView.downloadText(copy);
  const row=(a,i)=>{
    const g=boothIndex.get(a.booth);
-   return (a.done?'已逛':(i+1)+'.')+' '+a.booth+'　'+a.title+(a.circle?' / '+a.circle:'')+(a.must?' 必买':'')+(a.urgent?' 限量':'')+(a.price!=null?' ¥'+a.price:'')+(a.heat!=null?' 热度 '+a.heat:'')+'　'+(a.done?'':g.n?'第 '+g.n+' 站':'未排')+' '+(g.pos?.level||'待定位')+(g.deferred?' 待回访':'');
+   return (a.done?'已逛':(i+1)+'.')+' '+a.booth+'　'+a.title+(a.circle?' / '+a.circle:'')+(a.must?' 必买':'')+(a.urgent?' 限量':'')+(a.price!=null?' ¥'+a.price:'')+(a.heat!=null?' 热度 '+a.heat:'')+'　'+(a.done?'':g.n?'第 '+g.n+' 站':'未排')+' '+(g.pos?.level||'待定位')+(!a.done&&g.deferred?' 待回访':'');
  };
- const str=['逛本地图　'+S.event,(start?.booth?'从 '+start.booth+' 出发':start?.name||'起点待选'),modeTitle(),'散场时路线按 4、5 号馆直连绕行处理，留意现场分流。',...Journey.notes(journey(),start),...(trip.length?[(trip[0].onWay?'顺路回访　':trip[0].deferred?'回访　':start?.booth?'下一站　':'首站　')+trip[0].booth+'　'+firstHall(trip[0])]:[]),...trip.map((g,i)=>(i+1)+'　'+g.booth+'　'+Journey.hall(g)+(g.passageTip?'　'+g.passageTip:'')+(g.deferred?'　待回访':'')), '', '心愿单明细','顺序仅供参考，通道及供货以现场为准。','',...ordered.map(row)].join('\n');
+ // A booth may have both checked and pending works. Keep the route pending-only.
+ const details=ordered.map(row);
+ if(full){
+   const done=S.items.filter(a=>a.done);
+   details.unshift('待逛 '+ordered.length+' 件');
+   details.push('','已逛 '+done.length+' 件',...done.map(row))
+ }
+ const str=['逛本地图　'+S.event,(start?.booth?'从 '+start.booth+' 出发':start?.name||'起点待选'),modeTitle(),'散场时路线按 4、5 号馆直连绕行处理，留意现场分流。',...Journey.notes(journey(),start),...(trip.length?[(trip[0].onWay?'顺路回访　':trip[0].deferred?'回访　':start?.booth?'下一站　':'首站　')+trip[0].booth+'　'+firstHall(trip[0])]:[]),...trip.map((g,i)=>(i+1)+'　'+g.booth+'　'+Journey.hall(g)+(g.passageTip?'　'+g.passageTip:'')+(g.deferred?'　待回访':'')), '', '心愿单明细','顺序仅供参考，通道及供货以现场为准。','',...details].join('\n');
  if(copy===true)return str;
- download(new Blob(['\ufeff',str],{type:'text/plain;charset=utf-8'}),'我的逛展清单-'+modeNames[S.mode]+'.txt');close()
+ download(new Blob(['\ufeff',str],{type:'text/plain;charset=utf-8'}),(full?'我的完整清单-':'我的逛展清单-')+modeNames[S.mode]+'.txt');close()
 }
 async function pngOut(only=!!S.boothsOnly){return ExportMap.save(only)}
 function setGate(id){
@@ -196,10 +203,8 @@ on('undoDelete',()=>{
  S.items.splice(after>=0?after:before>=0?before+1:at,0,a);S.demo=demo;
  if(S.manualOrder&&!S.manualOrder.includes(a.uid))S.manualOrder.splice(deletion.manualSlot>=0?deletion.manualSlot:at,0,a.uid);
  if(deletion.pin&&!S.pins[a.booth])S.pins[a.booth]=deletion.pin;
- if(deletion.laterSlot>=0&&!S.deferred.includes(a.booth)){
-   S.deferred.splice(deletion.laterSlot,0,a.booth);
-   if(deletion.trailSlot>=0&&!S.visitTrail.includes(a.booth))S.visitTrail.splice(deletion.trailSlot,0,a.booth);
- }
+ if(deletion.laterSlot>=0&&!S.deferred.includes(a.booth))S.deferred.splice(deletion.laterSlot,0,a.booth);
+ if(deletion.trailSlot>=0&&!S.visitTrail.includes(a.booth))S.visitTrail.splice(deletion.trailSlot,0,a.booth);
  forgetRemoval();dismiss();refresh();toast('已恢复 '+a.booth)
 });
 function activeOrigin(){return start?.booth?boothIndex.get(start.booth):null}
@@ -228,7 +233,7 @@ function stopButtons(g){
 function goHomeAfterStop(){
  close();dismiss();
  if(bigMap.open)leaveBigMap();
- window.phoneHome?.show('home');if(isRouteView())fit();refresh(true,true)
+ window.phoneHome?.show('home');if(isRouteView())CPLinked.home();refresh(true,true)
 }
 function deferVisit(booth){
  const g=group(booth);
@@ -365,7 +370,7 @@ const actions={
  fromGate:()=>{S.visitTrail=[];dismiss();fit();refresh();openItinerary()},
  cppGuide,cppPaste,parseCPP,mobileHome,webPocket,offlinePocket,loadPocket:()=>$('loadPocket').click(),
  close:()=>{loadId++;close()},continueVisit:()=>{actions.close();window.phoneHome?.show('home')},import:()=>$('xlsx').click(),parse:parseText,paste,cpp,share,guide,more:manage,
- save:exportMenu,txt:textOut,copyList:OfflineTools.copyList,offline:OfflineTools.menu,prepareOffline:OfflineTools.retry,png:()=>pngOut(false),boothPng:()=>pngOut(true),
+ save:exportMenu,txt:scope=>textOut(false,scope==='full'),copyList:OfflineTools.copyList,offline:OfflineTools.menu,prepareOffline:OfflineTools.retry,png:()=>pngOut(false),boothPng:()=>pngOut(true),
  defaultMap:restoreVenue,
  reset:()=>question('重置进度？','已逛和待回访标记都会清除，展品和地图将保留。','重置',()=>{S.items.forEach(a=>a.done=false);S.visitTrail=[];S.deferred=[];refresh(true,true)}),
  clear:()=>WishDelete.clearAll(),deleteWishes:()=>WishDelete.open(),
@@ -377,8 +382,8 @@ const actions={
 
  finish:b=>finishVisit(b),later:deferVisit,cancelLater,laterList:()=>resetFilter('later'),history:visitHistory,restore:restoreVisit,aiRank,undoRank,
  todo:()=>resetFilter('pending'),all:()=>resetFilter('all'),must:()=>resetFilter('must'),open:()=>resetFilter('open'),
- placeStart:()=>place(),customPos:()=>place(),start:()=>{if(start){window.phoneHome?.expose();center(start.x*W,start.y*H);toast('当前起点为'+start.name)}else place()},
- in:()=>zoomAt(1.35),out:()=>zoomAt(1/1.35),fit:()=>{dismiss();fit(true);draw()}
+ placeStart:()=>place(),customPos:()=>place(),start:()=>{if(start){window.phoneHome?.expose();CPLinked.origin();toast('当前起点为'+start.name)}else place()},
+ in:()=>CPLinked.magnify(1.65),out:()=>CPLinked.magnify(1/1.65),fit:()=>CPLinked.home()
 };
 // A map pointerup can insert a new action under the finger before the browser
 // dispatches click. Suppress only that follow-up click, never the next gesture.
@@ -414,11 +419,17 @@ document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.pr
 async function init(){
  const loaded=await Profiles.open();
  const noticeRead=await Profiles.noticeRead();
- if(loaded){S=loaded.state;M=loaded.map}
+ if(loaded){S=loaded.state;M=null}
  // Only 017 records explicitly flagged as samples receive the empty first-run screen.
  if(S.demo===true){Object.assign(S,{items:[],demo:false,routePlanned:false,panel:'wish',boothsOnly:false,visitTrail:[],deferred:[],manualOrder:null,rankBackup:null,autoRank:false})}
  S.arrival="inside";if(!S.routePlanned)S.boothsOnly=false;
- const gateChanged=Journey.normalizeGate(S);
+ let gateChanged=Journey.normalizeGate(S);
+ // The two projections have different origins. Do not route from a stale pixel.
+ if(S.gate==='own'&&!S.custom?.linked){
+   S.gate=S.ticket;gateChanged=true;
+   toast('旧版自定起点需在新地图上重新点选，已保留清单和打卡。')
+ }
+ const codesChanged=migrateBoothCodes(S);
  if(!Object.hasOwn(modeNames,S.mode))S.mode='short';
  delete S.budget;
  delete S.aiGate;
@@ -426,7 +437,7 @@ async function init(){
  if(!Array.isArray(S.deferred))S.deferred=[];
  S.smart={short:!!S.smart?.short};
  const openPaste=!location.hash&&new URLSearchParams(location.search).has('paste');
- S.filter='all';ready=true;indexMap();refresh(gateChanged);OfflineTools.start();
+ S.filter='all';ready=true;indexMap();refresh(gateChanged||codesChanged||!loaded);OfflineTools.start();
  // Let the user dismiss the notice before opening an incoming wishlist or paste link.
  function resumeImport(){
    setupPocket();
@@ -438,12 +449,12 @@ async function init(){
    showDisclaimer()
  }
 }
-init();
+
 function indexMap(){
  W=M?.w||1120;H=M?.h||840;
- $('base').innerHTML=M?'<img draggable="false" alt="本机保存的场地图">':Atlas.pic();if(M)$('base').firstChild.src=M.src;
+ $('base').innerHTML=M?'<img draggable="false" alt="本机保存的场地图">':'';if(M)$('base').firstChild.src=M.src;
+
  $('world').style.width=W+'px';$('world').style.height=H+'px';
- $('wire').setAttribute('viewBox','0 0 '+W+' '+H);
  labels=new Map();if(M)for(const l of M.labels){
    let id=key(l.text);if(!id)continue;
    if(!labels.has(id))labels.set(id,l);
@@ -458,13 +469,7 @@ function indexMap(){
  if(!entrances.some(g=>g.id===S.gate))S.gate=S.ticket==='unset'?'unset':entrances.find(g=>g.id===S.ticket)?.id||entrances[0]?.id||'';
  fit();
 }
-function locate(code){
- if(Object.hasOwn(S.pins,code))return {...S.pins[code],level:'手动',hall:Atlas.hallName(code)};
- const l=labels.get(key(code));
- if(l)return {x:l.x,y:l.y,level:'识别待核',hall:Atlas.hallName(code)};
- if(!M||M.known)return Atlas.locate(code,M?.known);
- return null
-}
+function locate(code){return CPLinked.position(code)}
 function calc(){
  normalizeWishState();
  start=entrances.find(h=>h.id===S.gate);let entries=new Map();
@@ -476,6 +481,9 @@ function calc(){
    const pickupTimes=[...new Set(pickups.map(a=>timeOf(a.pickupTime)).filter(Boolean))].sort();
    return {booth,items,done:!un.length,must:live.some(a=>a.must),urgent:live.some(a=>a.urgent),pickup:!!pickups.length,pickupTimes,heat:heats.length?Math.max(...heats):null,pos,hall:pos?.hall||'',x:pos?.x*W,y:pos?.y*H}
  });
+ // Resolve the displayed booth coordinates before choosing the origin, sorting
+ // stops and measuring legs. Manual points and uploaded maps keep their own coordinates.
+
  pending=groups.filter(g=>!g.done&&!g.pos);visited=groups.filter(g=>g.done);
  boothIndex=new Map(groups.map(g=>[g.booth,g]));
  const later=new Set(S.deferred);
@@ -536,6 +544,10 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 function layout(focus){
  const w=view.clientWidth,h=view.clientHeight;
  if(!w||!h||!W||!H)return;
+ // Match the integer CSS size used for the map canvas, even on fractional grid tracks.
+ for(const overlay of view.querySelectorAll('#wire,.cp33Surface')){
+  overlay.style.width=w+'px';overlay.style.height=h+'px';
+ }
  const immersive=bigMap.open||typeof document!=='undefined'&&document.documentElement.classList.contains('mapOnly');
  const wide=w>h*1.5,mobile=w<660;
  const top=immersive?(wide?6:12):mobile?14:42;
@@ -558,7 +570,7 @@ function animateView(from,to,done){
   }
   const t0=performance.now(),dur=250;
   const step=now=>{
-    const t=Math.min(1,(now-t0)/dur),e=1-(1-t)**3;
+    const t=clamp((now-t0)/dur,0,1),e=1-(1-t)**3;
     zoom=from.zoom+(to.zoom-from.zoom)*e;
     dx=from.dx+(to.dx-from.dx)*e;
     dy=from.dy+(to.dy-from.dy)*e;
@@ -570,6 +582,7 @@ function animateView(from,to,done){
   zoomAnim=requestAnimationFrame(step);
 }
 function fit(animate=false){
+ BoothScene.clear();
   stopZoomAnim();
   const from=viewSnap();
   zoom=1;layout();applyView();
@@ -582,19 +595,28 @@ function constrainAxis(pos,size,frame){
  const edge=Math.min(frame*.27,75);
  return clamp(pos,Math.min((frame-size)/2,frame-size-edge),Math.max((frame-size)/2,edge))
 }
+function maxMapZoom(){return M?12:clamp(36*zoom/scale,12,144)}
 function applyView(){
  if(!viewW||!viewH)return;
  dx=constrainAxis(dx,W*scale,viewW);dy=constrainAxis(dy,H*scale,viewH);
  $('world').style.transform=`translate3d(${dx}px,${dy}px,0) scale(${scale})`;
- $('world').style.setProperty('--inv',1/scale);
+ // Draw overlays in the viewport. Resampling a zoomed compositing layer
+ // can blur even vector paths and text on hardware-accelerated displays.
+ $('wire').setAttribute('viewBox',[-dx/scale,-dy/scale,viewW/scale,viewH/scale].join(' '));
+ const pins=$('pins');
+ pins.style.setProperty('--map-left',dx+'px');
+ pins.style.setProperty('--map-top',dy+'px');
+ pins.style.setProperty('--map-unit',scale+'px');
+ pins.classList.toggle('detailPins',scale>=2.2);
+
  stage.classList.toggle('compactPins',W*scale<520&&viewW<700);
- const ratio=Math.round(zoom*100)+'%';
+ const ratio=zoom>=10&&!M?Number(zoom.toFixed(1))+'×':Math.round(zoom*100)+'%';
  if($('ratio').textContent!==ratio)$('ratio').textContent=ratio;
- $('in').disabled=$('moreMap').disabled=zoom>=11.999;
+ $('in').disabled=$('moreMap').disabled=zoom>=maxMapZoom()-.001;
  $('out').disabled=$('lessMap').disabled=zoom<=.751;
 }
 function updateTransform(mult,fromX,fromY,toX=fromX,toY=fromY){
- const next=clamp(zoom*mult,.75,12),k=next/zoom;
+ const next=clamp(zoom*mult,.75,maxMapZoom()),k=next/zoom;
  dx=toX-(fromX-dx)*k;dy=toY-(fromY-dy)*k;zoom=next;scale*=k;
  applyView()
 }
@@ -652,7 +674,7 @@ function openBigMap(x,y){
  rememberSheet('map',()=>leaveBigMap());
  // Start fitted, without zooming into the first stop or cropping the venue.
  fit();draw();lastTap=null;
- if(focus)center(focus.x,focus.y);
+ CPLinked.resize();
  $('exitMap').focus({preventScroll:true});
 }
 function leaveBigMap(){
@@ -706,7 +728,7 @@ bigMap.addEventListener('keydown',e=>{
  if(e.key==='+'||e.key==='=')actions.in();else if(e.key==='-')actions.out();else if(e.key==='0')actions.fit();else return;
  e.preventDefault()
 });
-const coords=(x,y)=>'left:'+x+'px;top:'+y+'px';
+const coords=(x,y)=>'--map-x:'+x+';--map-y:'+y;
 const points=()=>start?[activeOrigin()||{x:start.x*W,y:start.y*H},...trip]:[];
 function labelCoversHall(g,sc,left,wide,pad,tall){
  if(M||g.y*sc<tall*3)return false;
@@ -719,51 +741,15 @@ function clusterName(a){
  if(a.length===2)return a.map(g=>g.booth).join(' / ');
  return a[0].booth+(a.length>1?' +'+(a.length-1):'')
 }
-function draw(){
- if(!(scale>0))return;
- const only=!isRouteView()||!!S.boothsOnly;
- const single=!only&&PassagePanel.one();
- const legs=only?[]:single?tripInfo.legs.slice(0,1):tripInfo.legs;
- const closed=!only&&tripInfo.known&&(tripInfo.time.peak||tripInfo.legs[0]?.peak);
- const warning=closed?`<g transform="translate(${M?W*341/1179:315} ${M?H*643/1166:423}) scale(${1/scale})" aria-label="4、5 馆直连关闭">
-    <circle r="9" fill="#c13819" stroke="white" stroke-width="2"/><path stroke="white" stroke-linecap="round" stroke-width="3" d="M-4 0H4"/>
-    ${scale>=1.15?'<text x="13" y="4" text-anchor="start" font-size="12" font-weight="700" fill="#a23316" stroke="white" stroke-width="4" paint-order="stroke">关闭</text>':''}</g>`:'';
- $('wire').innerHTML=only?'':RouteLanes.svg(legs,scale)+warning;
- const clusters=new Map(),here=only?null:activeOrigin();
- // A pin can represent several booths in a single hall/zone. Keep their
- // shared coordinates intact, including when only some have been visited.
- const source=only?groups:stops;
- source.filter(g=>g.pos&&(!single||g===trip[0]||g.booth===active)).forEach(g=>{const id=g.x+':'+g.y;if(!clusters.has(id))clusters.set(id,[]);clusters.get(id).push(g)});
- let out='';
- for(const a of clusters.values()){
-   const g=a.find(g=>g.booth===active)||(only&&a.find(p=>!p.done))||a[0];
-   const title=clusterName(g!==a[0]?[g,...a.filter(v=>v!==g)]:a);
-   const shared=here&&here.x===g.x&&here.y===g.y,star=!only&&trip[0]&&a.includes(trip[0]);
-   const on=g.booth===active,back=a.every(p=>p.deferred);
-   const raised=labelCoversHall(g,scale,g.x/W>.68,Math.min(154,title.length*11+18),16,13);
-   const done=a.filter(p=>p.done).length;
-   const status=only?(done===a.length?'allDone':done?'mixedVisit':'notDone'):'';
-   const state=only?(done===a.length?'，已逛':done?'，'+a.map(p=>p.booth+(p.done?' 已逛':p.deferred?' 待回访':' 未逛')).join('，'):'，未逛'):'';
-   const symbol=only?(done===a.length?ic('Check'):done?ic('Check')+'<i></i>':'<i></i>'):
-     a.length===2&&a[0].n&&a[1].n?a.map(p=>p.n).join('·'):g.n||ic('MapPin');
-   out+=`<button class="pin ${status} ${star?'nextStar':''} ${raised?'raised':''} ${g.x/W>.68?'left':''} ${on?'active':''} ${shared?'atOrigin':''} ${!only&&back?'returnPin':''}" style="${coords(g.x,g.y)}" data-do="mark" data-v="${esc(star?trip[0].booth:g.booth)}" aria-label="查看摊位 ${esc(title+state)}${star?'，星标下一站 '+esc(trip[0].booth):''}${back?'，待回访':''}${shared?'，与当前起点同位置':''}"><strong>${symbol}</strong>${star?'<i class="goldStar" aria-hidden="true">'+ic('Star')+'</i>':''}<span>${esc(title)}</span></button>`
- }
- if(here&&trip.length&&!clusters.has(here.x+':'+here.y)){
-   out+=`<button class="gate active herePin ${here.x/W>.6?'left':''}" style="${coords(here.x,here.y)}" data-do="start" aria-label="当前起点 ${esc(here.booth)}"><strong>${ic('Locate')}</strong><span>当前</span></button>`;
- }
- if(!only&&!here&&start){
-   out+=`<button class="gate active ${start.x>.6?'left':''}" data-ticket="${esc(start.id)}" style="${coords(start.x*W,start.y*H)}" data-do="start"><strong>${ic('Flag')}</strong><span>${esc(start.name)}</span></button>`;
- }
- $('pins').innerHTML=out;
- if(typeof MarkerLayout!=='undefined')MarkerLayout.layout($('pins'),{scale,W,H,dx,dy,viewW,viewH,base:!M,closed,boothsOnly:only,simple:S.iconStyle!=='bunny',legs})
-}
-function dismiss(){const hadBubble=!$('bubble').hidden;active='';$('bubble').hidden=true;$('bubble').replaceChildren();$('pick').hidden=true;pick=null;$('view').classList.remove('placing');document.querySelectorAll('.entry.selected').forEach(e=>e.classList.remove('selected'));draw();if(bigMap.open)syncStops();if(hadBubble&&!bigMap.open)forgetSheet('bubble')}
+function draw(){if(ready) CPLinked.update()}
+function dismiss(){if(ready) CPLinked.clearPin();const hadBubble=!$('bubble').hidden;active='';$('bubble').hidden=true;$('bubble').replaceChildren();$('pick').hidden=true;pick=null;$('view').classList.remove('placing');document.querySelectorAll('.entry.selected').forEach(e=>e.classList.remove('selected'));draw();if(bigMap.open)syncStops();if(hadBubble&&!bigMap.open)forgetSheet('bubble')}
 function locateStop(b,focus=true,workId=''){
- const nearbyIds=typeof MarkerLayout==='undefined'?[]:MarkerLayout.nearby(b);
+ BoothScene.clear();
+ const nearbyIds=[];
  dismiss();const g=group(b);if(!g)return;
- if(!g.pos){place(b);return}
+ if(!g.pos){edit(g.items[0].uid);return}
  window.phoneHome?.focusStop?.(g);
- active=b;if(focus)panTo(g.x,g.y);
+ active=b;CPLinked.focusBooth(b);
  const plain=!isRouteView()||S.boothsOnly||g.done;
  const live=plain?g.items:g.items.filter(a=>!a.done||a.uid===workId);
  const selected=live.find(a=>a.uid===workId)||live[0]||g.items[0];
@@ -771,8 +757,8 @@ function locateStop(b,focus=true,workId=''){
  const area=g.pos.level==='片区'?'同片区':g.pos.level==='馆级'?'同馆':'同位置';
  const related=p=>button('mark',esc(p.booth)+(plain?(p.done?' ✓ 已逛':p.deferred?' ○ 待回访':' ○ 未逛'):''),'link '+(p.done?'seen':'unseen'),null,p.booth);
  const tool=(act,title,icon,value='')=>`<button type="button" class="close stopTool" data-do="${act}" data-v="${esc(value)}" aria-label="${title}" title="${title}">${ic(icon)}</button>`;
- $('bubble').innerHTML=`<div class="flex stopHead"><b>${esc(b)} · ${esc(g.pos.level)} ${esc(g.pos.zone||'')}</b>
-   ${tool('place','校正位置','MapPin',b)}${tool('edit','编辑','Pencil',selected.uid)}${tool('dismiss','关闭摊位详情','X')}</div>`+
+ $('bubble').innerHTML=`<div class="flex stopHead"><b>${esc(b)} · ${esc(g.pos.zone||g.pos.level)}</b>
+   ${tool('linkedDoors','从这里找门','DoorOpen',b)}${tool('edit','编辑','Pencil',selected.uid)}${tool('dismiss','关闭摊位详情','X')}</div>`+
    (!plain&&g.passageNote?'<div class="viaHint">'+esc(g.passageNote)+'</div>':'')+
    live.map(a=>(a.uid===workId&&live.length>1?'<p class="chosenWork">':'<p>')+(plain?'<b class="'+(a.done?'seen':'unseen')+'">'+(a.done?'✓ 已逛':g.deferred?'○ 待回访':'○ 未逛')+'</b>　':'')+esc(a.title)+'　'+esc(a.circle||'')+'</p>').join('')+
    (same.length?'<p>'+area+'　'+same.map(related).join(' ')+'</p>':'')+
@@ -828,10 +814,17 @@ view.onpointermove=e=>{
  if(!dragged&&Math.hypot(x-p.sx,y-p.sy)<(e.pointerType==='touch'?7:4))return;
  dragged=true;lastTap=null;stopZoomAnim();dx+=x-p.x;dy+=y-p.y;p.x=x;p.y=y;applyView()
 };
+function zoomIntoMap(target){
+ stopZoomAnim();const from=viewSnap();
+ const z=clamp(zoom*target.s/scale,.75,maxMapZoom());scale*=z/zoom;zoom=z;
+ dx=viewW*.5-target.p[0]*scale;dy=viewH*.5-target.p[1]*scale;applyView();
+ const to=viewSnap();restoreView(from);animateView(from,to)
+}
 function tapMap(p){
  const {x,y,act,value}=p,px=(x-dx)/scale,py=(y-dy)/scale;
  if(pick){assign(px/W,py/H);return}
  if(act&&Object.hasOwn(actions,act)){lastTap=null;actions[act](value);return}
+ if(!M&&!active){const target=BoothScene.target(x,y,px,py);if(target){lastTap=null;zoomIntoMap(target);return}}
  const now=performance.now();
  if(lastTap&&now-lastTap.t<340&&Math.hypot(x-lastTap.x,y-lastTap.y)<34){
    lastTap=null;
@@ -890,7 +883,7 @@ const pickupRow=(row,i)=>'<div class="pickupRow"><input class="textinput" type="
 const wheelCol=(name,count)=>'<div class="wheelCol" tabindex="0" role="listbox" aria-label="'+name+'"><div class="wheelPad"></div>'+Array.from({length:count},(_,i)=>'<div class="wheelItem" role="option">'+String(i).padStart(2,'0')+'</div>').join('')+'<div class="wheelPad"></div></div>';
 function edit(id){
  const a=item(id)||{},isNew=!a.uid;
- modal(isNew?'添加摊位':'编辑摊位',`<form id="editor">${field('code','摊位号（必填）',a.booth,'例如 壹C08、贰戊25、CPB16')}${field('book','作品名',a.title,'选填')}${field('circle','摊位名或社团',a.circle,'选填')}
+ modal(isNew?'添加摊位':'编辑摊位',`<form id="editor">${field('code','摊位号（必填）',a.booth,'如 壹C08、创摊01、CPB02、CPS75')}${field('book','作品名',a.title,'选填')}${field('circle','摊位名或社团',a.circle,'选填')}
  <div class="two">${field('price','价格（元）',a.price,'未知留空','number')}${field('heat','CPP 热度',a.heat,'选填','number')}</div>
  <div class="two"><label class="boxline"><input type="checkbox" id="must" ${a.must?'checked':''}>必买优先</label>
  <label class="boxline"><input type="checkbox" id="urgent" ${a.urgent?'checked':''}>限量 / 签绘</label></div>
@@ -971,6 +964,7 @@ function edit(id){
  };
  $('editor').onsubmit=e=>{
   e.preventDefault();const booth=norm($('code').value);
+  if(CPPReader.needsCompanyPrefix(booth))return error('请补全企业摊前缀，例如 CPA02、CPB02 或 CPS03。');
   if(!valid(booth))return error('请输入包含数字的完整摊位号，例如壹C08。');
   const on=$('pickup').checked,time=timeInput.value.trim(),rows=typed();
   if(on&&time&&!timeOf(time))return error('场取时间请按 24 小时制填写，例如 10:30。');
@@ -983,7 +977,7 @@ function edit(id){
   if(isNew)S.items.push(o)
   else {const prev=a.booth; Object.assign(a,o,{uid:id,done:a.done}); if(!o.pickup){delete a.pickup;delete a.pickupCodes;delete a.pickupTime} if(prev!==booth&&!S.items.some(w=>w.booth===prev)){S.deferred=S.deferred.map(b=>b===prev?booth:b); S.visitTrail=S.visitTrail.map(b=>b===prev?booth:b)}}
   close();dismiss();refresh(true,true);
-  toast('已保存 '+booth+(!locate(booth)?'，点摊位号可手动定位':isPlanned()?'，路线已更新':''));
+  toast('已保存 '+booth+(!locate(booth)?'，点摊位号可核对编号':isPlanned()?'，路线已更新':''));
  };
 }
 const cppUrl='https://www.allcpp.cn/mng/wannaBuy.do';
@@ -999,7 +993,7 @@ function share(){
 function guide(){
  modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。无需注册。</p>'+routeDisclaimer()+
  '<h3>离线逛展</h3><p>提前联网打开，查看「更多」里的离线状态。建议把路线图另存到相册。访问 CPP 官网需要联网。场馆通行以现场指引为准。</p>'+
- '<h3>准备心愿单</h3><p>在「导入心愿单」里选择 CPP 表格、粘贴、浏览器助手或手动添加。逛展途中，点路线列表末尾的「＋ 导入心愿单」可继续添加。编辑摊位时可设置必买。内置地图只定位到馆或片区，点摊位号可手动校正。</p>'+
+ '<h3>准备心愿单</h3><p>在「导入心愿单」里选择 CPP 表格、粘贴、浏览器助手或手动添加。逛展途中，点路线列表末尾的「＋ 导入心愿单」可继续添加。编辑摊位时可设置必买。点展馆放大，再点街区查看摊号。摊位按场地图估算，未匹配的编号可能只标到馆或片区，点清单里的摊位号可手动校正。</p>'+
  '<h3>进出场指南</h3><p>点地图左上角的「进出场指南」，按票种看入场路线、下车点和停车场。离场可按交通方式查出口、接驳时间和原图。现场可能提前分流，请听从广播和工作人员指引。</p>'+
  '<h3>规划路线</h3><p>选好票种和入口，点「路线规划」。点「逛摊顺序」右侧的排序按钮，可选按热度、按距离、自定义或 AI 智能排序。AI 在本机结合起点、距离、热度和必买标记安排先后。勾选「逛完后用 AI 重排」，每次点「已逛完」都会从这一摊重新安排余下路线。自定义时可以拖动或点击手柄调整顺序。场馆通行以现场指引为准。</p>'+
  '<h3>逛摊与回访</h3><p>点「已逛完」从刚打卡的位置继续。排队太久可以点「稍后再逛」，逛完另外两摊后，顺路时会提醒回访。切到心愿单可核对红色未逛和绿色已逛的摊位，点勾可恢复。拖动地图和清单之间的横条。上拉看完整清单，下拉看全图。双指可以缩放地图。</p>'+

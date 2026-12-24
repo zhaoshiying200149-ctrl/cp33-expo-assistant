@@ -26,14 +26,72 @@
   const metadata=new RegExp('('+typeNames+')(\\s*)([\\d０-９][\\d０-９,.，万千kKwW]*)(\\s*)('+states+')','gi');
   const rejectLine=/^(?:登录|注册|想看的展品|已有的展品|标为已有|标为想看|删除|编辑|推荐|收藏|加入心愿单|取消收藏|热度|下一页|上一页|展开|收起|详情|查看详情|举报|UID\b|个人信息|账号|昵称|用户名|手机号|邮箱|读者|好友|关注|粉丝|发布时间|上传人|[#￥¥])/i;
   const hallMap='壹贰叁肆伍陆柒捌玖';
+  // Use the printed CP33 codes for the map, wishlist and the CPP helper.
+  // A hall prefix can be repeated by spreadsheet exports. Never infer A/B/S
+  // from a bare company number, or strip digits from a malformed range.
+  function canonicalCode(value){
+    let s=normal(value).replace(/\s/g,'').replace(/[‐‑–—−_·]/g,'-')
+      .replace(/館/g,'馆').replace(/攤/g,'摊').replace(/號/g,'号').replace(/創/g,'创')
+      .replace(/^(?:摊位号?|摊号|展位号?):?/,'').replace(/号$/,'');
+    if(!s||s.length>64||/^\d+$/.test(s))return '';
+    const boxed=s.match(/^(?:(?:CP|COMICUP)33)?[【\[]([^【】\[\]]+)[】\]]$/);
+    if(boxed)s=boxed[1];
+    s=s.replace(/^企业(?:馆|展位|摊位?|区)?[-:]?(?=[1-8一二三四五六七八壹贰叁肆伍陆柒捌])/,'');
+    const head=s.match(/^([1-8一二三四五六七八壹贰叁肆伍陆柒捌])(?:\.1H?(?:号?馆)?|号?馆|H(?=[A-Z壹贰叁肆伍陆柒捌创游企]))?[-:]?/);
+    const hall=head?hallMap['12345678一二三四五六七八壹贰叁肆伍陆柒捌'.indexOf(head[1])%8]:'';
+    if(head){
+      s=s.slice(head[0].length);
+      if(s.startsWith(hall))s=s.slice(1).replace(/^馆?[-:]?/,'');
+    }
+    const parts=s.match(/^(.*?)[-:]?(\d{1,5})$/);
+    if(!parts)return '';
+    const prefix=parts[1],n=String(Number(parts[2])).padStart(2,'0');
+    if(!hall||hall==='壹'){
+      if(/^(?:创摊?|原创摊)(?:区|位)?$/.test(prefix))return '壹创'+n;
+      if(/^(?:游|原创游戏|游戏)(?:摊位?|区)?$/.test(prefix))return '壹游'+n;
+    }
+    if(!hall||hall==='伍'||hall==='陆'){
+      const p=prefix.replace(/^企(?:业)?(?:馆|展位|摊位?|区)?[-:]?/,'');
+      const cp=p.match(/^(CP-?)?([ABS])(?:馆|区|摊位?)?$/);
+      if(cp&&(cp[1]||p!==prefix||hall))return 'CP'+cp[2]+n;
+      // The small unlettered stands on the 5.1 and 6.1 plans are CPB/CPA.
+      if(hall&&(!p||p==='H')&&(!/^[56]$/.test(head[0])))return (hall==='伍'?'CPB':'CPA')+n;
+    }
+    if(hall&&/^(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸])$/.test(prefix))return hall+prefix+n;
+    return '';
+  }
+  function needsCompanyPrefix(value){
+    return /^企(?:业)?(?:馆|展位|摊位?|区)?[-—·:]?\d+号?$/.test(normal(value).replace(/\s/g,''));
+  }
+  // Only join a leading, complete code. Tabs delimit fields, and numbers
+  // after an already complete code are part of the work title.
+  function compactCodeStart(line){
+    if(!/[ \u3000]/.test(line)||/^\s*(?:COMICUP|CP)\s*\d+\s*[【\[]/i.test(line))return line;
+    const head=line.match(/^(?:[ \u3000]*(?:展位号|摊位号|摊号|摊位编号|摊位|展位)\s*[:：]?)?[ \u3000]*/)[0];
+    const body=line.slice(head.length);
+    const parts=body.slice(0,96).matchAll(/[^ \t\u3000\n]+/g);
+    for(const m of parts){
+      const end=m.index+m[0].length;
+      if(end>80||body.slice(0,end).includes('\t'))break;
+      const code=canonicalCode(body.slice(0,end));
+      if(code)return m.index?head+code+body.slice(end):line;
+      if(m.index&&needsCompanyPrefix(body.slice(0,end)))return head+normal(body.slice(0,end)).replace(/\s/g,'')+body.slice(end);
+      if(!m.index&&(booth(m[0])||/^\d+$/.test(m[0])))break;
+    }
+    return line;
+  }
+
   function booth(value) {
     let x=normal(value).replace(/\s+/g,'').replace(/[‐–—]/g,'-').replace(/^(?:摊位号|摊位|展位号|摊号):?/,'');
     const m=x.match(/(?:【|\[)([^】\]]+)(?:】|\])$/);
     if(m)x=m[1];
+    const code=canonicalCode(x);
+    if(code)return code;
+    if(needsCompanyPrefix(x))return '';
     x=x.replace(/号$/,'').replace(/^([1-9一二三四五六七八九壹贰叁肆伍陆柒捌玖])(?:\.1H?|[号號]?[館馆])?[-·]?(?=[A-Z甲乙丙丁戊己庚辛壬癸创企])/,
       (_,h)=>hallMap[('123456789一二三四五六七八九'+hallMap).indexOf(h)%9]);
     if(/^(?:CP|DAY|UID|ID|DID|TEL|QQ)\d+$|^D[12]$/.test(x))return '';
-    return /^(?:[壹贰叁肆伍陆柒捌玖]?(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)|[壹贰叁肆伍陆柒捌玖]|CP[AB])[-·]?\d{1,5}[A-Z]?$/.test(x)?x:'';
+    return /^(?:[壹贰叁肆伍陆柒捌玖]?(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)|[壹贰叁肆伍陆柒捌玖]|CP[AB])[-·]?\d{1,5}[A-Z]?$/.test(x)?x:'';
   }
   // Require a full match for every booth. Never turn a malformed suffix
   // into a valid first stop, or lose the second half of a paired booth.
@@ -43,6 +101,7 @@
     const boxed=s.match(/^(?:(?:COMICUP|CP)\s*33\s*)?[【\[]([^【】\[\]]+)[】\]]$/);
     if(boxed)s=boxed[1];
     if(/[【】\[\]]/.test(s))return [];
+    if(needsCompanyPrefix(s))return [];
     const codes=new Set();
     for(let part of s.split(/\s*[/、,;|&+~]\s*/)){
       const one=booth(part);
@@ -51,7 +110,7 @@
       while(part){
         // Hall prefixes let us split 壹R60壹R61. A letter before a digit
         // belongs to the following code in R60R61.
-        const token=part.match(/^(?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:\.1H?|[号號]?[館馆])?[-·]?)?(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)[-·]?\d{1,5}(?:[A-Z](?!\d))?号?/);
+        const token=part.match(/^(?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:\.1H?|[号號]?[館馆])?[-·]?)?(?:[A-Z]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)[-·]?\d{1,5}(?:(?!CP[ABS])[A-Z](?!\d))?号?/);
         const code=token&&booth(token[0]);
         if(!code)return [];
         codes.add(code);
@@ -160,6 +219,7 @@
       .replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g,'\n')
       .replace(/[\u0000\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufffc]/g,'')
       .replace(/[\u00a0\u2007\u202f\u3000]/g,' ');
+    text=text.split('\n').map(compactCodeStart).join('\n');
     // Whitespace can stand between the two full hall codes of a single
     // exhibit. Keep title text and the tabs of ordinary TSV rows intact.
     text=text.replace(/^([壹贰叁肆伍陆柒捌玖][A-Za-z]{1,3}\d{1,5}[A-Za-z]?) +([壹贰叁肆伍陆柒捌玖][A-Za-z]{1,3}\d{1,5}[A-Za-z]?)(?=[ \t]+\S|$)/gm,'$1/$2');
@@ -191,8 +251,8 @@
         .replace(/(共\s*[\d０-９,，]+\s*件展品)/g,'\n$1\n')
         .replace(/((?:COMICUP|CP[A-Z]*)[ \t]*\d+)(?=[ \t]*国家会展中心|[ \t]+20\d\d[-./年]|[ \t]*\n[ \t]*(?:共|摊位号))/gi,'\n$1 ')
         .replace(/[ \t](相关推荐|猜你喜欢|热门推荐|推荐展品|其他活动|已有的展品|广告)(?=\s|$)/g,'\n$1\n')
-        .replace(/((?:[壹贰叁肆伍陆柒捌玖](?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)[-·]?[\d０-９]{1,5}[A-Za-z]?[/、,，;；|&+~]?)+)[ \t]*(?=[【《\[])/g,'\n$1\t')
-        .replace(/[ \t]((?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:号馆)?(?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|企业?)|CP[AB])[-·]?[\d０-９]{1,5}[A-Za-z]?)(?=\s)/g,'\n$1')
+        .replace(/((?:[壹贰叁肆伍陆柒捌玖](?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)[-·]?[\d０-９]{1,5}[A-Za-z]?[/、,，;；|&+~]?)+)[ \t]*(?=[【《\[])/g,'\n$1\t')
+        .replace(/[ \t]((?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:号馆)?(?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)|CP[ABS])[-·]?[\d０-９]{1,5}[A-Za-z]?)(?=\s)/g,'\n$1')
         .replace(metadata,(all,type,a,heat,b,state,index,source)=>{
           const glue=index&&!/\s/.test(source[index-1]);
           if(!glue&&a&&b)return all;
@@ -514,5 +574,5 @@
     if(official)readCPP(official);else scan(doc.body||doc.documentElement);
     return result();
   }
-  root.CPPReader=Object.freeze({read,fromText,fromTable,parseLines,booth,booths,amount,clipboardText});
+  root.CPPReader=Object.freeze({read,fromText,fromTable,parseLines,booth,booths,canonicalCode,needsCompanyPrefix,amount,clipboardText});
 })(globalThis);

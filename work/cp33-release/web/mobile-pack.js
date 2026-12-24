@@ -100,13 +100,16 @@ const MobilePack=(()=>{
    const rank=p.rank;
    if(rank)check(Array.isArray(rank)&&rank.length===items.length&&new Set(rank).size===rank.length);
    const manualOrder=rank?rank.map(i=>index(i).uid):null;
-   const rows=boothRows(items);
+   // A 029 backup can refer separately to e.g. 贰A4 and 贰A04.
+   // Check the original row references, then fold aliases into the same stop.
+   const original=items.map((a,i)=>({booth:p.items[i][0],done:a.done}));
+   const rows=boothRows(original);
    function readBooths(indices,allow){
      const codes=new Set();
      if(indices===undefined)return codes;
      check(Array.isArray(indices)&&indices.length<=rows.size);
      for(const i of indices){
-       const {booth}=index(i);
+       index(i);const {booth}=original[i];
        check(!codes.has(booth)&&allow(booth,i));
        codes.add(booth)
      }
@@ -120,7 +123,9 @@ const MobilePack=(()=>{
    if(mixed)check([...visits].some(b=>later.has(b)));
    check(p.ai===undefined||typeof p.ai==='boolean');
    check(p.followAI===undefined||typeof p.followAI==='boolean');
-   const progress={visitTrail:[...visits],deferred:[...later]};
+   const canonical=b=>items[rows.get(b)].booth;
+   const merged=values=>[...new Set([...values].map(canonical).reverse())].reverse();
+   const progress={visitTrail:merged(visits),deferred:merged(later)};
    if(p.ai!==undefined)progress.autoRank=p.ai;
    if(p.followAI===false)progress.followAI=false;
    check(!p.pins||Array.isArray(p.pins)&&p.pins.length<=items.length);
