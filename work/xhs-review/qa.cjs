@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('../qa-accept-notice.cjs');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const entries=require('../cp33-release/dist/vendor/fflate.js').unzipSync(fs.readFileSync(path.join(__dirname,'CP33.zip')));
@@ -33,7 +34,8 @@ async function run(b,width,height,old=false){
  const L=s=>p.locator(s),tap=s=>L(s).first().tap(),act=k=>tap('#dlg [data-do="'+k+'"]'),shot=async tag=>{await p.waitForTimeout(200);await p.screenshot({path:path.join(__dirname,name+'-'+tag+'.png')})},close=()=>tap('#dlg .close');
  const tools=async k=>{await tap('#allTools');const txt=await L('#dlg').innerText();assert(!/分享工具|传到手机|下载|离线使用|账号同步|PDF/.test(txt));await act(k)};
  try{
-  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();assert.equal(await L('#list .treeEntry').count(),0);await shot('start');
+  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();
+  await acceptNotice(p);assert.equal(await L('#list .treeEntry').count(),0);await shot('start');
   assert(!await L('#viewModes').isVisible());assert.equal(await L('[target=_blank],a[download],#xlsx').count(),0);
   const h=await L('#allTools').boundingBox();if(!old)assert(h.y>=74);
   const noManual=async()=>{

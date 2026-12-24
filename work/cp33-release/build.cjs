@@ -4,12 +4,18 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const src=path.join(__dirname,'src'),dist=path.join(__dirname,'dist');
 // The web app needs compression for wishlists and backups, but no map reader.
 const assets=path.join(__dirname,'assets');
+// Keep the five reference posters byte-for-byte intact. Include their digests
+// in the public URLs so an older browser or CDN cache cannot mix releases.
+const posters=['entry','exit','parking','leaving','metro'].map(key=>'guide/'+key+'.jpg');
 fs.cpSync(assets,dist,{recursive:true,filter:file=>{
   const rel=path.relative(assets,file).split(path.sep).join('/');
+  if(rel.startsWith('guide/'))return posters.includes(rel);
   if(rel.startsWith('vendor/'))return ['vendor/fflate.js','vendor/fflate.LICENSE.txt'].includes(rel);
   return rel!=='bunny/train.svg'&&rel!=='bunny/upload.svg'
 }});
-const read=file=>fs.readFileSync(path.join(file.startsWith('vendor/')?dist:src,file),'utf8').replace(/\r\n?/g,'\n');
+// Resolve web-specific files first. The mini tools continue to use src directly.
+const web=path.join(__dirname,'web');
+const read=file=>fs.readFileSync(path.join(file.startsWith('vendor/')?dist:fs.existsSync(path.join(web,file))?web:src,file),'utf8').replace(/\r\n?/g,'\n');
 const write=(file,data)=>fs.writeFileSync(path.join(dist,file),data);
 const homepage=new URL(process.env.CP33_PUBLIC_URL||'https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/');
 if(homepage.protocol!=='https:'||homepage.search||homepage.hash||!homepage.pathname.endsWith('/'))throw Error('Expected HTTPS site root with a trailing slash');
@@ -34,6 +40,13 @@ const html=embed(read('index.html').replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*
 if(code.length<25||styles.length<10||/<script\b/.test(html))throw Error('Unexpected asset list');
 const sample=Object.fromEntries(['map','wish','route'].map(k=>[k,images['bunny/'+k+'.svg']]));
 let rawJS='const CP33Look='+JSON.stringify(sample)+';\n'+embed(code.join('\n;\n').replace(/(['"])bunny\/\1\s*\+\s*([A-Za-z_$][\w$.]*)\s*\+\s*(['"])\.svg\3/g,(_,a,key)=>'CP33Look['+key+']'));
+const guideUrls=posters.map(name=>{
+  const bytes=fs.readFileSync(path.join(assets,name));
+  if(bytes.readUInt16BE(0)!==0xffd8||!rawJS.includes(name))throw Error('Invalid or unused guide: '+name);
+  const url=name+'?v='+crypto.createHash('sha256').update(bytes).digest('hex').slice(0,16);
+  rawJS=rawJS.replaceAll(name,url);
+  return './'+url;
+});
 new vm.Script(rawJS);
 const common={charset:'utf8',minify:true,legalComments:'inline',target:['chrome90','safari15','firefox100']};
 const js=esbuild.transformSync(rawJS,{...common,loader:'js'}).code;
@@ -41,7 +54,7 @@ const css=esbuild.transformSync(embed(styles.join('\n')),{...common,loader:'css'
 const sw=read('worker.template.js');
 const build=crypto.createHash('sha256').update([js,css,html,sw].join('\n')).digest('hex').slice(0,12);
 const script='cp33-'+build+'.js',style='cp33-'+build+'.css';
-const worker=sw.replaceAll('__BUILD__',build).replace('__ASSETS__',JSON.stringify(['./'+script,'./'+style]));
+const worker=sw.replaceAll('__BUILD__',build).replace('__ASSETS__',JSON.stringify(['./'+script,'./'+style,...guideUrls]));
 const page=html.replace('</head>','<meta name="cp33-build" content="'+build+'">\n<link rel="stylesheet" href="'+style+'">\n<script defer src="'+script+'"></script>\n</head>');
 new vm.Script(js);new vm.Script(worker);
 write(script,js);write(style,css);write('index.html',page);write('sw.js',worker);

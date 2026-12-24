@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('./qa-accept-notice.cjs');
 // node work/test-delete-020.cjs [https://your-host/]
 // No persistent profile. Mock the local build by default. Permit only same-origin GET on live sites.
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
@@ -37,6 +38,7 @@ async function run(browser){
   }
   try{
     await p.goto(site.href,{timeout:35000});await l('#welcomeTip').waitFor();
+    await acceptNotice(p);
     console.log('Build',await l('meta[name=cp33-build]').getAttribute('content'));
     await hidden('#deleteWishes');await load();
     await tap('#planNow');await tap('#routebar [data-do=finish]');await pause(450);

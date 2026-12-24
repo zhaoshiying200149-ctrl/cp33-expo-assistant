@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('./qa-accept-notice.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const out=path.resolve(__dirname,'../outputs'),shots=path.resolve(__dirname,'output/playwright/mobile-merge');
 fs.mkdirSync(shots,{recursive:true});
@@ -16,7 +17,8 @@ async function test(b,mini){
  const names=['春日寄信','纸飞机与山谷','海岸通信','雨天散步','星星日记'];
  const list=['摊位号\t作品名\t热度\t社团名称',...names.map((s,i)=>'壹B82\t'+s+'\t'+(300+10*i)+'\t山海画室'),'贰W36\t寄往云端\t121\t飞鸟社','叁H38\t潮汐来信\t299\t夏日放映室'].join('\n');
  try{
-  await page.goto(start);await l('.treeEntry').waitFor();
+  await page.goto(start);await l('#welcomeTip').waitFor();
+  await acceptNotice(page);
   await tap('#appearanceToggle');await tap('[data-look=bunny]');
   await page.waitForFunction(()=>document.querySelector('.brand img').naturalWidth>0);
   await tap('#appearanceToggle');await tap('[data-look=simple]');

@@ -1,0 +1,254 @@
+/* Both panels share the same, independently scrollable tree. */
+#list {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px 12px;
+  scroll-padding-block: 8px;
+}
+.wishHall { margin-top: 5px; min-width: 0 }
+#routeImport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 70px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border: 1.5px dashed #88b4eb;
+  border-radius: 14px;
+  color: #115fc5;
+  background: #f1f7ff;
+  font-size: 16px;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+#routeImport .ico { width: 44px; height: 44px; stroke-width: 2.4; flex: none }
+#routeImport:focus-visible { outline: 3px solid #195fbb; outline-offset: 2px }
+@media (hover:hover) {
+  #routeImport:hover { background: #e4f0ff; border-color: #3683dc }
+}
+#routeImport:active { background: #d9eaff }
+@media (max-height:420px) {
+  #routeImport { min-height: 50px; margin: 6px 0 0; padding: 2px 10px }
+  #routeImport .ico { width: 38px; height: 38px }
+}
+.hallToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 11px 4px 8px;
+  font-size: 15px;
+  color: var(--ink);
+  background: #f2f5f8;
+  border-radius: 9px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.hallToggle:hover { background: #eaf0f6 }
+.hallToggle .ico { width: 16px; height: 16px; color: #53647b; stroke-width: 2.4 }
+.hallToggle[aria-expanded=false] .ico { transform: rotate(-90deg) }
+.hallToggle small, .hallToggle span {
+  color: #53647b;
+  font-weight: 500;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hallToggle span { margin-left: auto }
+.hallRows { margin-left: 15px; border-left: 1px solid #e4eaf1; padding-left: 7px }
+#list .entry.treeEntry, .treeEntry.drag-ghost {
+  align-items: stretch;
+  padding: 7px 1px 7px 6px;
+  scroll-margin: 0;
+  border-radius: 8px;
+  gap: 4px;
+}
+#list .entry.treeEntry:last-child { border-bottom: none }
+#list.manual .treeEntry:not(.visited), .treeEntry.drag-ghost {
+  grid-template-columns: 28px minmax(0,1fr);
+  padding-left: 0;
+}
+#list.manual .treeEntry.visited { grid-template-columns: minmax(0,1fr) }
+.treeEntry .workLine {
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  gap: 4px;
+  align-items: start;
+}
+.treeEntry .workLine + .workLine { padding-top: 5px; margin-top: 5px; align-items: center }
+.treeEntry .workText { min-width: 0; align-self: center }
+.treeEntry .rowtitle { font-size: 14px; margin: 1px 0; line-height: 1.45 }
+.treeEntry .meta { font-size: 12px; margin-top: 1px }
+.treeEntry .meta span:only-child { max-width: 100% }
+.treeEntry .cardact { gap: 0; align-self: center; position: relative }
+.treeEntry .cardact .moreAct { width: 44px; height: 44px; color: #5a6e86; border-radius: 10px; display: grid; place-items: center }
+.treeEntry .cardact .ico { width: 16px; height: 16px }
+.treeEntry .rowMore { position: fixed; z-index: 6; display: grid; gap: 4px; min-width: 108px; padding: 6px; background: #fff; border: 1px solid #d9e1ea; border-radius: 12px; box-shadow: 0 8px 20px #20334e1f }
+.treeEntry .rowMore[hidden] { display: none }
+.treeEntry .rowMore button { display: flex; align-items: center; min-height: 44px; width: 100%; justify-content: flex-start; gap: 8px; padding: 0 10px; border-radius: 8px; color: #31445c }
+.treeEntry .rowMore [data-do=remove] { color: #bc4253 }
+.treeEntry .boothCode { font-size: 17px; font-weight: 800 }
+.treeEntry .idrow {
+  gap: 4px 6px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.treeEntry .idrow .placeLevel { font-weight: 500; font-size: 12px; color: #596b80 }
+.treeEntry .idrow .tag { padding: 0 5px; font-size: 12px }
+.treeEntry .treeStatus {
+  background: #ffedf0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 6px;
+}
+.treeEntry .pickupTag {
+  background: #e7efff;
+  color: #1d5bd8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 6px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.treeEntry.wishStop .idrow { color: #c02848 }
+.treeEntry.wishStop.visited .workText, .treeEntry.wishStop.visited .visit { opacity: .7 }
+.treeEntry.wishStop.visited .idrow { color: #006b55 }
+.treeEntry.wishStop.visited .treeStatus { background: #d6f5e8 }
+.treeEntry .visit {
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+}
+.treeEntry .visit .visitMark,
+.treeEntry .visit b,
+.treeEntry .visit .ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.treeEntry .visit[aria-checked=false] .visitMark { border: 1.7px solid #ec5970 }
+.treeEntry .visit[aria-checked=true] .ico,
+.treeEntry .visit[aria-checked=true] {
+  color: #fff;
+}
+.treeEntry .visit[aria-checked=true] .ico {
+  background: var(--teal);
+  border: 1.7px solid var(--teal);
+}
+.treeEntry .checkedWork .rowtitle { color: #33655b; text-decoration: none }
+.treeEntry .visit .ico { stroke-width: 3 }
+.treeEntry.plannedStop .visit b {
+  border: 1px solid #ffd4dc;
+  background: #fff0f3;
+  color: #c42746;
+}
+.treeEntry.firstStop .visit b { background: var(--rose); color: white; border-color: var(--rose) }
+.treeEntry .visit:hover { box-shadow: 0 0 0 3px #2b5f8e15 }
+.treeEntry .grip { position: relative; border-radius: 8px; -webkit-tap-highlight-color: transparent }
+.treeEntry .grip:active { color: #be2346; background: #ffe6ec }
+#list.manual .grip::before {
+  content: ""; position: absolute; left: -10px; right: -4px;
+  top: -3px; bottom: -3px; touch-action: none;
+}
+.treeEntry.drag-ghost { padding-top: 4px; padding-bottom: 4px }
+.treeEntry.drag-ghost .rowMore { display: none }
+#list.manual .treeEntry.dropBefore, #list.manual .treeEntry.dropAfter { background: #fff0f4 }
+#list.manual .treeEntry.dropBefore::before, #list.manual .treeEntry.dropAfter::before {
+  content: ""; position: absolute; left: -8px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--rose); pointer-events: none;
+}
+.treeEntry.dropBefore::before { top: -3px }
+.treeEntry.dropAfter::before { bottom: -3px }
+.treeEntry .works .cancelLater { font-size: 13px; min-height: 28px }
+.treeEntry.dropBefore { box-shadow: inset 0 3px var(--rose) }
+.treeEntry.dropAfter { box-shadow: inset 0 -3px var(--rose) }
+/* Both manual views share the same rank and drop targets. */
+#manualViews {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: #eff3f7;
+}
+#manualViews button {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: #53647b;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+#manualViews button[aria-pressed=true] { color: white; background: #205db2 }
+@media(max-width:380px) {
+  #manualViews button { padding-inline: 6px; font-size: 13px }
+  #manualViews:not([hidden]) + #sum { padding-inline: 5px }
+}
+#list .sequenceRows { border: 0; padding-left: 0; margin-left: 0 }
+.treeEntry .routeHall {
+  padding: 1px 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.treeEntry.drag-ghost[data-move] {
+  display: flex;
+  align-items: center;
+  padding: 0 9px 0 4px;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.drag-ghost[data-move] .works { display: none }
+.drag-ghost[data-move] .grip { flex: 0 0 28px }
+.drag-ghost[data-move]::before {
+  content: attr(data-booth);
+  order: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drag-ghost[data-move]::after {
+  content: attr(data-move);
+  order: 2;
+  margin-left: auto;
+  border-radius: 7px;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: white;
+  background: #bd2448;
+}
+#list.manual .treeEntry.justMoved:not(.dropBefore):not(.dropAfter) {
+  background: #ffe7ee;
+  box-shadow: inset 3px 0 var(--rose);
+}
+#list.manual .justMoved .visit b { background: #bd2448; color: white; border-color: #bd2448 }
+#list.manual .justMoved .grip { color: #bd2448; background: transparent }
+#list.manual .wishHall .treeEntry[data-rank] .idrow { scroll-margin-top: 38px }
+@media(max-width:930px) {
+  #list { padding-inline: 9px }
+  .hallRows { margin-left: 12px; padding-left: 5px }
+  .hallToggle { min-height: 38px }
+  .treeEntry .cardact .moreAct { width: 44px; height: 44px }
+  .treeEntry .visit { min-width: 44px; min-height: 44px; margin-top: 0 }
+  #list.manual .treeEntry:not(.visited), .treeEntry.drag-ghost { grid-template-columns: 30px minmax(0,1fr) }
+}

@@ -350,6 +350,7 @@ function shiftItem(id,target,after,focus=false){
  if(focus&&handle){handle.focus({preventScroll:true});handle.scrollIntoView({block:'nearest'})}
 }
 const actions={
+ disclaimer:showDisclaimer,acceptNotice,
  appearance:()=>Appearance.menu(),booths:()=>BoothView.toggle(),profiles:()=>Profiles.menu(),
  legView:()=>PassagePanel.toggle(),
  catalog:()=>openDirectory($('search').value),
@@ -404,6 +405,7 @@ document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files
 document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();let file=e.dataTransfer.files[0];if(/\.(xlsx?|csv|tsv)$/i.test(file.name))readList(file);else toast("请拖入心愿单表格（XLSX、CSV 或 TSV）")});
 async function init(){
  const loaded=await Profiles.open();
+ const noticeRead=await Profiles.noticeRead();
  if(loaded){S=loaded.state;M=loaded.map}
  // Only 017 records explicitly flagged as samples receive the empty first-run screen.
  if(S.demo===true){Object.assign(S,{items:[],demo:false,routePlanned:false,panel:'wish',boothsOnly:false,visitTrail:[],deferred:[],manualOrder:null,rankBackup:null,autoRank:false})}
@@ -416,8 +418,17 @@ async function init(){
  if(!Array.isArray(S.deferred))S.deferred=[];
  S.smart={short:!!S.smart?.short};
  const openPaste=!location.hash&&new URLSearchParams(location.search).has('paste');
- S.filter='all';ready=true;indexMap();refresh(false);setupPocket();OfflineTools.start();
- if(openPaste&&!$('dlg').open)paste()
+ S.filter='all';ready=true;indexMap();refresh(false);OfflineTools.start();
+ // Let the user dismiss the notice before opening an incoming wishlist or paste link.
+ function resumeImport(){
+   setupPocket();
+   if(openPaste&&!$('dlg').open)paste()
+ }
+ if(noticeRead)resumeImport();
+ else{
+   $('dlg').addEventListener('close',resumeImport,{once:true});
+   showDisclaimer()
+ }
 }
 init();
 function indexMap(){
@@ -999,12 +1010,13 @@ function share(){
  actions.confirm=async()=>{try{await navigator.clipboard.writeText(url);close();toast('已复制工具链接')}catch{$('url').select();error('链接已选中，请复制。')}}
 }
 function guide(){
- modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。无需注册。清单、个人底图和进度保存在当前设备的浏览器中。换浏览器或清理数据前，请先在「更多」做本机备份，另存原始底图。</p>'+
+ modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。无需注册。</p>'+routeDisclaimer()+
  '<h3>离线逛展</h3><p>提前联网打开，查看「更多」里的离线状态。建议把路线图另存到相册。访问 CPP 官网需要联网。场馆通行以现场指引为准。</p>'+
  '<h3>准备心愿单</h3><p>在「导入心愿单」里选择 CPP 表格、粘贴、浏览器助手或手动添加。也可搜索展品库。点铅笔设置必买。内置地图只定位到馆或片区，点摊位号可手动校正。</p>'+
  '<h3>规划路线</h3><p>选好票种和入口，点「路线规划」。点「逛摊顺序」右侧的排序按钮，可选按热度、按距离、自定义或 AI 智能排序。AI 在本机结合起点、距离、热度和必买标记安排先后。勾选「逛完后用 AI 重排」，每次点「已逛完」都会从这一摊重新安排余下路线。自定义时可以拖动或点击手柄调整顺序。场馆通行以现场指引为准。</p>'+
  '<h3>逛摊与回访</h3><p>点「已逛完」从刚打卡的位置继续。排队太久可以点「稍后再逛」，逛完另外两摊后，顺路时会提醒回访。切到心愿单可核对红色未逛和绿色已逛的摊位，点勾可恢复。拖动地图和清单之间的横条。上拉看完整清单，下拉看全图。双指可以缩放地图。</p>'+
- '<h3>本机数据与隐私</h3><p>仅在本机解析导入文件并计算路线，不向本站上传心愿单。访问网页时托管服务可能处理 IP、请求时间等访问日志。清单持续保留到手动清除或浏览器回收空间，可在「更多 → 本机备份」中清除。共用设备时请留意隐私。</p>'+
+ '<h3>本机数据与隐私</h3><p>清单、个人底图和进度保存在当前设备的浏览器中。换浏览器或清理数据前，请先在「更多」做本机备份，另存原始底图。</p>'+
+ '<p>仅在本机解析导入文件并计算路线，不向本站上传心愿单。访问网页时托管服务可能处理 IP、请求时间等访问日志。清单持续保留到手动清除或浏览器回收空间，可在「更多 → 本机备份」中清除。共用设备时请留意隐私。</p>'+
  '<h3>清单和分享</h3><p>「更多」里可传到手机、保存路线和分享工具。普通分享仅含本站网址。个人码与备份包含清单，持有者可读取，请勿公开。</p>'+
  anchor('https://www.allcpp.cn/allcpp/event/event.do?event=7454','查看 CPP 活动公告','Info'))
 }

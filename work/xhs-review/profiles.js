@@ -9,6 +9,19 @@ function xhsVersionOK(minimum){
 const Profiles=(()=>{
   const key='cp33.wish.v1',required='9.46.0';
   const clone=x=>JSON.parse(JSON.stringify(x));
+  const noticeKey='cp33.notice.read.v1';
+  async function noticeRead(){
+    if(!xhsVersionOK(required)||!available('getStorage'))return false;
+    try{
+      const r=check(await bounded(tool().getStorage({key:noticeKey}),2000),'getStorage');
+      return r.data==='1'
+    }catch{return false}
+  }
+  async function acceptNotice(){
+    if(!xhsVersionOK(required)||!available('setStorage'))return false;
+    const r=await bounded(tool().setStorage({key:noticeKey,data:'1'}),2200);
+    return r?.errMsg==='setStorage:ok'
+  }
   // Only retain fields understood by the built-in venue layout.
   const stateFields=new Set('items demo event arrival ticket gate filter mode smart panel iconStyle mustFirst manualOrder rankBackup autoRank followAI deferred visitTrail boothsOnly routePlanned nextLegOnly passage dayPlan'.split(' '));
   const entryCode=id=>(typeof id==='string'||Number.isInteger(id))&&Journey.ok(id);
@@ -204,6 +217,7 @@ const Profiles=(()=>{
       await c.chain;
       if(xhsVersionOK(required)&&available('removeStorage','getStorage')){
         const keys=new Set(partsOf(c.record));
+        if(await noticeRead())keys.add(noticeKey);
         if(available('getStorageInfo')){
           const info=check(await bounded(tool().getStorageInfo()),'getStorageInfo');
           for(const k of info.keys||[])if(/^cp33\.wish\.v1\.[01]\.\d+$/.test(k))keys.add(k)
@@ -310,6 +324,6 @@ const Profiles=(()=>{
     $('profileRestore').onclick=()=>backupMenu(true);
     $('clearLocalProfile').onclick=()=>question(clearLabel+'？',canClear?'将删除这个小工具内的清单、行程、进度、偏好设置和旧版文件，无法撤销。已另存到相册的图片和备份不受影响。':'将清空本次打开的内容。当前无法访问小红书存储，无法删除可能存在的历史记录。','确认清除',clearLocal)
   }
-  return Object.freeze({open,save,status,persistence,menu})
+  return Object.freeze({open,save,status,persistence,menu,noticeRead,acceptNotice})
 })();
 

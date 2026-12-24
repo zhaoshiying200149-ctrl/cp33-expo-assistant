@@ -1,4 +1,33 @@
 'use strict';
+function routeDisclaimer(standalone=false){
+  return (standalone?'':'<h3>免责声明</h3>')+
+    '<section class="routeNotice'+(standalone?' routeNoticeFull':'')+'">'+
+    '<p>「逛本地图」最初是我为自己逛展做的小工具。分享给大家，希望也能帮同好们少绕路、少漏摊。</p>'+
+    '<div class="routeCaution"><strong>'+ic('MapPinned')+'地图和路线建议仅供参考</strong>'+
+    '<p>本工具不保证能排上队或买到心仪的本子。请以主办方和摊主的现场安排为准。</p></div>'+
+    '<p>如因现场限流、截队、售罄等情况未能排上队、错过摊位或没买到本子，作者不承担相应责任。</p>'+
+    '<p class="routeSign">感谢理解，祝大家逛展顺利！</p></section>';
+}
+
+function showDisclaimer(){
+  modal('免责声明',routeDisclaimer(true)+end(button('acceptNotice','我知道了','btn primary noticeConfirm')));
+  const heading=$('dtitle');
+  heading.classList.add('noticeTitle');
+  heading.insertAdjacentHTML('afterbegin',ic('ShieldCheck'));
+  heading.tabIndex=-1;
+  heading.focus();
+}
+
+async function acceptNotice(){
+  const confirm=$('inner').querySelector('.noticeConfirm');
+  if(!confirm||confirm.disabled)return;
+  confirm.disabled=true;
+  let saved=false;
+  try{saved=await Profiles.acceptNotice()}catch{}
+  if(confirm.isConnected&&$('dlg').open)close();
+  if(!saved)toast('本机未能保存确认，下次打开可能再次提示')
+}
+
 // Leave the existing #imports button in place. Its file chooser and the
 // delegated quick actions are shared with the populated wishlist.
 function updateWelcome(){
@@ -34,6 +63,7 @@ function updateWelcome(){
       button('paste','直接粘贴','btn','ClipboardPaste')+
       button('add','手动添加','btn','Plus')+
       button('catalog','从展品库挑选','link','Search')+
+      button('disclaimer','免责声明','link','ShieldCheck')+
     '</div>');
   $('imports').setAttribute('aria-describedby','welcomeTip')
 }

@@ -9,6 +9,19 @@ function xhsVersionOK(minimum){
 const Profiles=(()=>{
   const key='cp33.wish.v1',required='9.46.0',fsRequired='9.49.0';
   const clone=x=>JSON.parse(JSON.stringify(x));
+  const noticeKey='cp33.notice.read.v1';
+  async function noticeRead(){
+    if(!xhsVersionOK(required)||!available('getStorage'))return false;
+    try{
+      const r=check(await bounded(tool().getStorage({key:noticeKey}),2000),'getStorage');
+      return r.data==='1'
+    }catch{return false}
+  }
+  async function acceptNotice(){
+    if(!xhsVersionOK(required)||!available('setStorage'))return false;
+    const r=await bounded(tool().setStorage({key:noticeKey,data:'1'}),2200);
+    return r?.errMsg==='setStorage:ok'
+  }
   const stateOk=s=>!!s&&Array.isArray(s.items)&&s.items.length<=2000&&s.items.every(r=>r&&typeof r.uid==='string'&&typeof r.booth==='string'&&typeof r.title==='string');
   const notify=t=>{if(typeof toast==='function')toast(t)};
   const tool=()=>window.xhs&&window.xhs.miniTool;
@@ -230,6 +243,7 @@ const Profiles=(()=>{
       await c.chain;
       if(xhsVersionOK(required)&&available('removeStorage','getStorage')){
         const keys=new Set(partsOf(c.record));
+        if(await noticeRead())keys.add(noticeKey);
         if(available('getStorageInfo')){
           const info=check(await bounded(tool().getStorageInfo()),'getStorageInfo');
           for(const k of info.keys||[])if(/^cp33\.wish\.v1\.[01]\.\d+$/.test(k))keys.add(k)
@@ -346,6 +360,6 @@ const Profiles=(()=>{
     $('profileRestore').onclick=()=>backupMenu(true);
     $('clearLocalProfile').onclick=()=>question(clearLabel+'？',canClear?'将删除这个小工具内的清单、行程、进度、场地图、展品库补充和偏好设置，无法撤销。':'将清空本次打开的内容。当前无法访问小红书存储，无法删除可能存在的历史记录。','确认清除',clearLocal)
   }
-  return Object.freeze({open,save,status,persistence,menu})
+  return Object.freeze({open,save,status,persistence,menu,noticeRead,acceptNotice})
 })();
 

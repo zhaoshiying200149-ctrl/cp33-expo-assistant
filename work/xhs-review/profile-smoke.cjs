@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('../qa-accept-notice.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const useDist=fs.existsSync(path.join(__dirname,'dist/index.html'));
@@ -32,7 +33,8 @@ async function run(){
  const l=s=>p.locator(s).first(),tap=s=>l(s).tap(),act=k=>tap('#dlg [data-do='+k+']'),close=()=>tap('#dlg .close');
  const backup=async()=>{await tap('#allTools');await act('profiles');await l('#profileStatus').waitFor()};
  const waitForStored=async()=>p.waitForFunction(()=>!window.document.querySelector('#offlineState')?.textContent.includes('保存中'));
- await p.goto('https://local.test/');await l('#list .rowtitle').waitFor();
+ await p.goto('https://local.test/');await l('#welcomeTip').waitFor();
+ await acceptNotice(p);
  await tap('#imports');if(!await l('#raw').isVisible())await act('paste');
  await l('#raw').fill('壹D34\n壹I59\n贰W36\n肆B05');
  await act('parse');await act('confirm');
@@ -48,7 +50,7 @@ async function run(){
  await close();await p.reload();await present();await backup();
  await tap('#clearLocalProfile');await act('confirm');await p.waitForTimeout(300);assert.equal(cache.size,0);
  await backup();await tap('#profileRestore');await l('#wishRecord').fill(data);await act('confirm');await act('confirm');await waitForStored();
- await present();await p.reload();await present();
+ await present();await p.reload();await acceptNotice(p);await present();
  if(!onlyWish)await tap('#asWish');assert.equal(await p.locator('#list .treeEntry').count(),4);
  assert.equal(await p.locator('#list .treeEntry .cancelLater').count(),onlyWish?0:1);
  assert.equal(await p.locator('#list .treeEntry .visit[aria-checked=true]').count(),1);

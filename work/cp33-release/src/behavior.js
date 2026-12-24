@@ -35,7 +35,8 @@ function openTools(){
     ['save',isPlanned()?'保存路线':'保存摊位图','Download'],
     ['mobileHome','传到手机','QrCode'],['share','分享工具','Share2'],
     ['profiles','本机备份','Save'],['offline','离线使用','MapPinned'],
-    ['manageList','管理心愿单','ListFilter'],['guide','使用帮助','CircleHelp']
+    ['manageList','管理心愿单','ListFilter'],['guide','使用帮助','CircleHelp'],
+    ['disclaimer','免责声明','ShieldCheck']
   ];
   modal('更多','<div class="toolOptions">'+tools.map(([doIt,t,k])=>button(doIt,t,'btn',k)).join('')+'</div><p class="deviceInfo">'+esc(Profiles.status())+' · <span data-offline-label>'+esc(OfflineTools.label())+'</span>'+'</p>')
 }

@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('../qa-accept-notice.cjs');
 // Exercise the packed app, including its actual screenshot reader. All test
 // images are generated in memory, with no image fixtures or screenshot logs.
 const assert = require('node:assert/strict');
@@ -128,6 +129,7 @@ async function run(browser) {
     };
     await page.goto(origin + 'index.html');
     await ready();
+    await acceptNotice(page);
     await tap('#imports');
     await find('#raw').fill(copied);
     assert.equal(await find('#raw').inputValue(), copied);

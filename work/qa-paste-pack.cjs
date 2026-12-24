@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {chromium}=require('playwright');
+const acceptNotice=require('./qa-accept-notice.cjs');
 const src=path.join(__dirname,'cp33-release/src'),web=path.join(__dirname,'cp33-release/dist'),xhs=path.join(__dirname,'xhs/dist');
 const official=require('./test-wishlist.cjs');
 const fflate=require(path.join(web,'vendor/fflate.js'));
@@ -34,6 +35,7 @@ async function check(browser,isTool,width){
  const paste=async s=>{await L('#raw').fill(s);await act('parse')};
  const commit=async()=>{await act('confirm');await L('#dlg').waitFor({state:'hidden'})};
  await p.goto('https://cpp-offline.test/');await L('#welcomeTip').waitFor();
+ await acceptNotice(p);
  assert.equal(await list(),0);assert(!await L('#planNow').isVisible());
  const noTiming=async()=>assert.equal(await p.locator('#timeChip:visible,.stopTime:visible,[data-do=passage]:visible').count(),0);
  await noTiming();

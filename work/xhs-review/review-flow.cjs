@@ -40,10 +40,14 @@ async function run(b,width,height,old=false){
   assert(!/展品库|账号同步|openLibrary|catalog-data/.test(await p.content()));
   const checkNotice=async()=>{
    const notice=await L('#dlg .privacyNote').innerText();
-   for(const keyword of ['非营利声明','隐私说明','官方合作','站内私信','清除本机数据','手机号','本机处理','不会自动读取剪贴板'])assert(notice.includes(keyword));
+   for(const keyword of ['非营利声明','免责声明','不保证能排上队','作者不承担相应责任','隐私说明','官方合作','站内私信','清除本机数据','手机号','本机处理','不会自动读取剪贴板'])assert(notice.includes(keyword));
    assert(await L('#dlg').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
   };
+  await L('#dlg .noticeConfirm').waitFor();
+  assert((await L('#dlg .routeNoticeFull').innerText()).includes('不保证能排上队'));
+  await tap('#dlg .noticeConfirm');await L('#dlg').waitFor({state:'hidden'});
   await tap('#welcomeWays [data-do=privacy]');await checkNotice();await shot('notice');await close();
+  await tools('disclaimer');await L('#dlg .noticeConfirm').waitFor();await close();
   await tools('privacy');await checkNotice();await close();
   await tap('#imports');await L('#raw').fill(raw);await tap('#privacyPeek');await checkNotice();await tap('#privacyPeek');
   assert((await L('#raw').inputValue())===raw.replace(/\r\n/g,'\n'));

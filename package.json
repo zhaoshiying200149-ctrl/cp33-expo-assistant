@@ -1,6 +1,6 @@
 {
   "name": "cp33-expo-assistant",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "逛本地图 · CP33 逛展助手",
   "engines": {
@@ -13,7 +13,7 @@
     "build:offline": "node work/local3.cjs && node work/xlsx-companion/build.cjs && node work/xlsx-companion/build.cjs --cards",
     "start": "node work/release3-server.cjs",
     "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs",
-    "test:browser": "node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs",
+    "test:browser": "node work/test-notice-022.cjs && node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs && node work/test-pickup.cjs",
     "test:shots": "node work/xhs-review/check-shots.cjs",
     "icons": "node work/icons.cjs && node work/draw-bunny.cjs",
     "train": "node work/train-smart-rank.cjs",

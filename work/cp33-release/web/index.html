@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="为逛展同好制作的非官方 CP33 路线工具。导入 CPP 心愿单、标注场地图，根据入场口规划场馆内路线。">
+<title>逛本地图 · CP33 逛展助手</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=14"><link rel="stylesheet" href="order.css?v=2">
+<link rel="stylesheet" href="journey.css?v=4"><link rel="stylesheet" href="mobile.css?v=13"><link rel="stylesheet" href="map-view.css?v=8">
+<script defer src="icons.js?v=3"></script><script defer src="qrcode.js"></script><script defer src="importer.js"></script><script defer src="route-engine.js?v=13"></script><script defer src="smart-rank.js?v=13"></script><script defer src="order.js?v=18"></script><script defer src="venue.js?v=4"></script><script defer src="journey.js?v=16"></script><script defer src="itinerary.js?v=18"></script><script defer src="vendor/fflate.js"></script><script defer src="read.js?v=12"></script><script defer src="cpp-assistant.js?v=13"></script><script defer src="cpp-flow.js"></script><script defer src="mobile-pack.js?v=16"></script><script defer src="mobile.js?v=19"></script><script defer src="wish-search.js"></script><script defer src="live-route.js"></script><script defer src="passage-ui.js?v=19"></script><script defer src="lanes.js?v=17"></script><script defer src="profiles.js?v=19"></script><script defer src="offline-ui.js"></script><script defer src="appearance.js?v=19"></script><script defer src="booth-view.js?v=19"></script><script defer src="marker-layout.js?v=19"></script><script defer src="export-map.js?v=19"></script><script defer src="tree.js"></script><script defer src="behavior.js"></script><script defer src="wish-delete.js"></script><script defer src="welcome.js"></script><script defer src="app.js?v=21"></script><script defer src="drag.js?v=9"></script>
+<link rel="stylesheet" href="visit.css?v=16"><link rel="stylesheet" href="passage.css?v=17"><script defer src="dock.js?v=20"></script>
+<link rel="stylesheet" href="profiles.css?v=19"><link rel="stylesheet" href="appearance.css?v=19"><link rel="stylesheet" href="views.css?v=20"><link rel="stylesheet" href="marker-layout.css?v=19">
+<link rel="stylesheet" href="tree.css"><link rel="stylesheet" href="map-state.css"><link rel="stylesheet" href="interactions.css">
+<link rel="stylesheet" href="offline-ui.css"><link rel="stylesheet" href="cpp-flow.css">
+<link rel="stylesheet" href="panels.css"><link rel="stylesheet" href="welcome.css"><link rel="stylesheet" href="wish-delete.css">
+<link rel="stylesheet" href="transport.css">
+<script defer src="transport-map.js"></script>
+<script defer src="transport.js"></script>
+</head>
+<body>
+<header>
+<div class="brand"><img src="mark.svg" width="44" height="44" alt=""><div class="brandCopy"><h1>逛本地图</h1><small>设计者：铁狼</small></div></div>
+<div class="event"><b>CP33</b><span>上海　12.26 – 12.27</span></div>
+<div class="space"></div>
+<div class="gateAnchor">
+  <button class="btn" type="button" id="chooseGate" aria-haspopup="dialog" aria-expanded="false" aria-controls="gatePanel"><i data-i="Ticket"></i><span class="gateWord">入场口</span><span id="gateCaption">常服 7.1馆</span><i data-i="ChevronDown"></i></button>
+  <div id="gatePanel" role="dialog" aria-label="票种与入场口" hidden>
+    <div class="flex"><strong>票种与入场口</strong><div class="space"></div><button class="close" type="button" aria-label="关闭入场浮窗" id="gateClose"><i data-i="X"></i></button></div>
+    <div id="gateOptions"></div>
+    <button type="button" class="goGuide" data-do="transport" data-v="entry"><i data-i="Signpost"></i>查看入场路线与停车点<i data-i="ChevronRight"></i></button>
+  </div>
+  <select hidden id="entry" aria-label="选择入场口"></select><select hidden id="arrival"><option value="inside">仅场内</option></select>
+</div>
+<button type="button" id="appearanceToggle" class="plain" data-do="appearance" aria-label="图标风格" title="图标风格"><i data-i="Settings2"></i><span>图标风格</span><b>风格</b></button>
+<button type="button" class="btn" id="allTools" data-do="more"><i data-i="Ellipsis"></i>更多</button>
+</header>
+<main>
+<aside>
+  <div class="sheetGrip" role="group" aria-label="调整地图和清单">
+    <button type="button" class="snapDown" aria-controls="workspace">全图</button>
+    <button class="grabList" aria-label="上下拖动，点按展开清单" aria-controls="list" aria-expanded="false" type="button"><span></span><em>上下拖动</em></button>
+    <button type="button" class="snapUp" aria-controls="list">清单</button>
+  </div>
+  <div id="viewModes" role="group" aria-label="展示模式" hidden>
+    <button id="asRoute" aria-pressed="false"><img data-skin src="bunny/route.svg" alt="">场馆内路线规划</button>
+    <button id="asWish" aria-pressed="false"><img data-skin src="bunny/wish.svg" alt="">心愿单展示</button>
+  </div>
+  <div class="sidehead">
+    <div class="flex"><h2 id="listName">我的心愿单</h2>
+      <div id="manualViews" role="group" aria-label="自定义顺序的显示方式" hidden>
+        <button type="button" id="sequenceView" aria-controls="list" aria-pressed="true">全程顺序</button>
+        <button type="button" id="hallView" aria-controls="list" aria-pressed="false">按馆展开</button>
+      </div>
+      <span id="sum"></span><div class="space"></div>
+      <button type="button" id="deleteWishes" class="plain" data-do="deleteWishes" aria-label="删除展品或清空心愿单" hidden><i data-i="Trash2"></i>删除</button>
+      <button id="imports" class="btn emphasis" data-do="cpp" type="button"><i data-i="FileUp"></i>导入心愿单</button>
+      <button id="sortTrigger" type="button" aria-expanded="false" aria-controls="sortTools" class="plain" hidden></button>
+    </div>
+    <div id="wishSearch" class="flex search"><i data-i="Search"></i><input type="search" id="search" placeholder="搜摊位、作品、社团" aria-label="搜索心愿单"></div>
+    <div id="hint"></div>
+  </div>
+<div class="sorthead" id="sortTools" hidden>
+    <div id="modes" role="group" aria-label="逛摊顺序">
+      <button id="intelligent" data-do="aiRank" aria-pressed="false"><i data-i="Sparkle"></i>AI 智能排序</button>
+      <button id="hot" aria-pressed="false"><i data-i="Flame"></i>按热度</button>
+      <button id="short" aria-pressed="true"><i data-i="Footprints"></i>按距离</button>
+      <button id="custom" aria-pressed="false"><i data-i="GripVertical"></i>自定义</button>
+    </div>
+    <div id="sortRow"><label id="strategyBox" class="select"><select id="strategy" aria-label="路线策略"></select><i data-i="ChevronDown"></i></label><div id="sortHint"></div></div>
+  </div>
+  <div id="list" aria-label="排序后的心愿单"></div>
+  <div id="undoBox" hidden><span role="status" id="undoText"></span><button id="undoDelete">撤销删除</button></div>
+  <div class="sidefoot"><div class="flex progressRow"><span id="progress"></span><button type="button" id="offlineState" data-do="offline" class="offlineState" aria-label="本机保存与离线使用"><span data-offline-label>检查离线</span></button><button class="link" id="historyBtn" data-do="history" hidden>已逛记录</button></div><div class="track"><div id="bar"></div></div>
+  <button type="button" id="planNow" class="btn primary"><i data-i="Route"></i>路线规划</button></div>
+</aside>
+<section id="workspace">
+<div id="stage">
+
+    <div id="view" tabindex="0" aria-label="摊位分区与路线图，支持缩放和拖动">
+      <div id="world"><div id="base"></div><svg id="wire" xmlns="http://www.w3.org/2000/svg"></svg><div id="pins"></div></div>
+    </div>
+    <button id="openMap" aria-label="全屏看图" aria-haspopup="dialog"><i data-i="Expand"></i>全屏看图</button>
+    <div id="layerSwitch"><button id="transport" class="btn" type="button" data-do="transport" aria-haspopup="dialog"><i data-i="Signpost"></i>进出场指南</button><span id="mapInfo"></span></div>
+    <div id="compass"><strong>N</strong><svg width="25" height="29" viewBox="0 0 25 29"><path d="M12.5 2L23 27 12.5 21 2 27Z" fill="#213048"/><path d="M12.5 2V21L23 27Z" fill="#9caaba"/></svg></div>
+    <div id="maptools"><button title="放大" aria-label="放大" id="in"><i data-i="Plus"></i></button><button title="缩小" aria-label="缩小" id="out"><i data-i="Minus"></i></button><button id="fit" title="适合屏幕" aria-label="适合屏幕"><i data-i="Expand"></i></button></div>
+    <div id="bubble" hidden></div><div id="pick" hidden></div>
+    <div id="mapkey"></div>
+  </div>
+  <span id="stageAnchor" hidden></span>
+  <div class="tripFoot" hidden>
+    <div id="arrivalSummary" hidden></div>
+    <div id="routebar" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+<input hidden id="loadPocket" type="file" accept=".json,application/json">
+<input hidden id="xlsx" type="file" accept=".xlsx,.csv,.tsv">
+<dialog id="bigMap" aria-labelledby="mapTitle">
+  <div class="bigHead">
+    <button type="button" id="exitMap" aria-label="退出全屏地图" autofocus><i data-i="X"></i>返回</button>
+    <h2 id="mapTitle">场馆地图</h2>
+    <button type="button" data-do="transport" aria-haspopup="dialog"><i data-i="Signpost"></i>进出场指南</button>
+    <button type="button" id="bigPlan" data-do="itinerary" hidden><i data-i="Route"></i>场内路线</button>
+  </div>
+  <div id="bigFoot">
+    <div id="bigTools">
+      <div class="magnify">
+        <button id="lessMap" data-do="out" aria-label="缩小地图"><i data-i="Minus"></i></button>
+        <output id="ratio" aria-label="当前缩放比例">100%</output>
+        <button id="moreMap" data-do="in" aria-label="放大地图"><i data-i="Plus"></i></button>
+      </div>
+      <button id="allMap" data-do="fit"><i data-i="Expand"></i>看全图</button>
+      <button id="firstMap"><i data-i="MapPin"></i><span>首站</span></button>
+    </div>
+    <div id="bigStops" aria-label="按路线定位摊位"></div>
+  </div>
+</dialog>
+<dialog id="dlg" aria-labelledby="dtitle"><div id="inner"></div></dialog>
+
+<div id="toast" role="status" hidden></div>
+<div class="sr" aria-live="polite" id="shiftStatus"></div>
+</body></html>
