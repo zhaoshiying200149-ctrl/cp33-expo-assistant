@@ -23,9 +23,44 @@
     return next;
   }
 
-  function arrange(items,groups,start,mode,smart=false,mustFirst=true) {
+  // Pickup-only stops skip the queue order. In distance order a hall's stops are
+  // the closest to each other, so its pickup stops follow the hall's last stop,
+  // sorted by pickup time. Heat, custom and AI orders put them after the whole
+  // route: nobody queues there, so they take no place in the order. A pickup
+  // whose hall has no stop on the route goes into the least-detour gap instead.
+  function placePickups(route,pickups,origin,policy,rule) {
+    const minutes=g=>{const t=g.pickupAt||'';return /^\d{2}:\d{2}$/.test(t)?+t.slice(0,2)*60+ +t.slice(3):null};
+    const later=pickups.slice().sort((a,b)=>(minutes(a)??1440)-(minutes(b)??1440));
+    if(rule==='end')return route.concat(later);
+    for(const p of later) {
+      let k=-1;
+      if(p.hall)for(let i=route.length-1;i>=0;i--)if(route[i].hall===p.hall){k=i+1;break}
+      if(k<0)k=cheapestGap(route,p,origin,policy);
+      route.splice(k<0?route.length:k,0,p);
+    }
+    return route;
+  }
+  // Least extra length along the real paths; earlier gaps win ties.
+  function cheapestGap(route,p,origin,policy) {
+    if(!policy?.leg||!origin)return -1;
+    const ends=[policy.time?.mins??0];
+    if(policy.step)for(let i=0;i<route.length;i++)ends.push(policy.step(ends[i],i?route[i-1]:origin,route[i]).endAt);
+    else for(let i=0;i<route.length;i++)ends.push(ends[i]);
+    const peakAt=minute=>policy.peakAt?policy.peakAt(minute):policy.peak;
+    let best=-1,bestLen=Infinity;
+    for(let k=0;k<=route.length;k++) {
+      const prev=k?route[k-1]:origin,next=k<route.length?route[k]:null,peak=peakAt(ends[k]);
+      const extra=policy.leg(prev,p,peak).length+(next?policy.leg(p,next,peak).length-policy.leg(prev,next,peak).length:0);
+      if(extra<bestLen-1e-9){bestLen=extra;best=k}
+    }
+    return best;
+  }
+  function arrange(items,groups,start,mode,smart=false,mustFirst=true,policy=null) {
     if(mode!=='custom')for(const g of groups)if(g.onWay)delete g.onWay;
     const eligible=groups.filter(g=>!g.done&&g.pos);
+    // Pickup-only booths skip the queue order; a deferred pickup keeps its place at the end.
+    const pickups=eligible.filter(g=>g.pickupOnly&&!g.deferred),held=eligible.filter(g=>g.pickupOnly&&g.deferred);
+    const queue=eligible.filter(g=>!g.pickupOnly);
     const byBooth=new Map(groups.map(g=>[g.booth,g]));
     const direct=g=>Math.hypot(g.x-start.x,g.y-start.y);
     let route=[],rows;
@@ -34,20 +69,22 @@
       const seen=new Set();
       for(const a of rows) {
         const g=byBooth.get(a.booth);
-        if(!a.done && g.pos && !seen.has(g.booth)) {
+        if(!a.done && g.pos && !g.pickupOnly && !seen.has(g.booth)) {
           seen.add(g.booth);route.push(g);
         }
       }
     } else {
-      if(!start) route=eligible;
+      if(!start) route=queue;
       else if (smart) {
-        const input=mustFirst ? eligible : eligible.map(g=>({...g,must:false}));
+        const input=mustFirst ? queue : queue.map(g=>({...g,must:false}));
         route=root.CPRoute.plan(input,start,mode).map(g=>byBooth.get(g.booth));
       } else {
-        route=eligible.sort((a,b)=>(mustFirst && Number(!!b.must)-Number(!!a.must)) || direct(a)-direct(b));
+        route=queue.sort((a,b)=>(mustFirst && Number(!!b.must)-Number(!!a.must)) || direct(a)-direct(b));
       }
-      rows=order(items,'short',route);
     }
+    if(pickups.length)route=placePickups(route,pickups,start,policy,mode==='short'?'hall':'end');
+    if(held.length)route=route.concat(held);
+    if(mode==='short')rows=order(items,'short',route);
     return {rows,trip:start?route:[]};
   }
   function manual(items,ids) {
@@ -284,7 +321,8 @@
   }
   function planWithReturns(groups,origin,state,policy) {
     const held=new Set(state.deferred),now=[],later=[];
-    for(const g of groups)if(!g.done&&g.pos){
+    // Pickup stops are placed by insertPickups in arrange, not ranked here.
+    for(const g of groups)if(!g.done&&g.pos&&!g.pickupOnly){
       (held.has(g.booth)?later:now).push(g);
     }
     const first=beatClosure(walkPlan(now,origin,policy,later.length>0),origin,policy);

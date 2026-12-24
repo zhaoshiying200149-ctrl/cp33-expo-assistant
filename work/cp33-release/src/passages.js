@@ -57,13 +57,14 @@ const Passages=(()=>{
   const mins=p.mode==='fixed'?advance(p.start,spent,p.breaks):now;
   return {today,mins,stamp:hm(mins),peak:p.closed||mins>=cutoff,smart,pace:p.pace,mode:p.mode,plan:p,spent}
  }
- const stay=(p,b)=>p.overrides[b]||p.pace;
+ // A pickup stop is a hand-over, shorter than browsing a booth, unless the visitor set its own stay.
+ const stay=(p,g)=>p.overrides[g.booth]||(g.pickupOnly?Math.min(p.pace,2):p.pace);
  function step(time,minute,prev,g,legFn){
   const p=time.plan,depart=afterRest(minute,p);
   const approach=advance(depart,p.walk,p.breaks);
   const peak=p.closed||approach>=cutoff;
   const leg=legFn(prev,g,peak),detour=leg.via==='detour';
-  const walk=p.walk+(detour?p.extra:0),duration=stay(p,g.booth);
+  const walk=p.walk+(detour?p.extra:0),duration=stay(p,g);
   const arriveAt=advance(depart,walk,p.breaks);
   const shopAt=afterRest(arriveAt,p),endAt=advance(shopAt,duration,p.breaks);
   return {...leg,peak,crosses:minute<cutoff&&approach>=cutoff,depart,arriveAt,shopAt,endAt,walk,duration,
@@ -101,7 +102,7 @@ const Passages=(()=>{
  function mark(state,g,info){
   if(state.dayPlan?.mode!=='fixed')return;
   const p=read(state);
-  if(!Object.hasOwn(p.spent,g.booth))p.spent[g.booth]=(g.slot?.walk??p.walk)+stay(p,g.booth);
+  if(!Object.hasOwn(p.spent,g.booth))p.spent[g.booth]=(g.slot?.walk??p.walk)+stay(p,g);
   state.dayPlan=p
  }
  function unmark(state,code){if(state.dayPlan?.spent)delete state.dayPlan.spent[code]}
@@ -119,7 +120,7 @@ function planRoute(state,list){
  const entry=start?{id:start.id,x:start.x*W,y:start.y*H}:null;
  const policy=known?{peak,leg:passageLeg}:null;
  const hand=state.mode==='custom'?WishOrder.customRows(state,list,entry,policy):state.items;
- const result=WishOrder.arrange(hand,list,entry,state.mode,isSmart(),state.mode==='short'&&state.mustFirst!==false);
+ const result=WishOrder.arrange(hand,list,entry,state.mode,isSmart(),state.mode==='short'&&state.mustFirst!==false,pickupPolicy(state));
  let from=WishOrder.current(state,list)||entry;
  for(const g of result.trip){
   const leg=passageLeg(from,g,peak);

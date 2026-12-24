@@ -367,7 +367,10 @@ $('strategy').onchange=e=>{
  S.followAI=false;S.smart={...S.smart,[S.mode]:e.target.value==='smart'};dismiss();refresh(true,true)
 };
 
-$('sortHint').onchange=e=>{if(e.target.id==='mustFirst'){S.mustFirst=e.target.checked;dismiss();refresh()}};
+$('sortHint').onchange=e=>{
+ if(e.target.id==='mustFirst'){S.mustFirst=e.target.checked;dismiss();refresh()}
+ else if(e.target.id==='noPickupPlan'){S.pickupPlan=!e.target.checked;dismiss();refresh(true,true);toast(S.pickupPlan===false?'已取消场取路线规划，场取摊位按普通顺序排':'场取摊位已恢复为顺路插入')}
+};
 $('xlsx').onchange=e=>{let file=e.target.files[0];e.target.value='';readList(file)};
 $('dlg').oncancel=e=>{e.preventDefault();loadId++;close()};
 $('dlg').addEventListener('close',()=>{if(!$('dlg').open)forgetSheet('dlg')});
@@ -425,7 +428,11 @@ function calc(){
  groups=[...entries].map(([booth,items])=>{
    const pos=locate(booth),un=items.filter(a=>!a.done),live=un.length?un:items;
    const heats=live.map(a=>a.heat).filter(Number.isFinite);
-   return {booth,items,done:!un.length,must:live.some(a=>a.must),urgent:live.some(a=>a.urgent),pickup:live.some(a=>a.pickup),pickupTimes:[...new Set(live.filter(a=>a.pickup&&a.pickupTime).map(a=>a.pickupTime))].sort(),heat:heats.length?Math.max(...heats):null,pos,hall:pos?.hall||'',x:pos?.x*W,y:pos?.y*H}
+   const pickupTimes=[...new Set(live.filter(a=>a.pickup&&a.pickupTime).map(a=>a.pickupTime))].sort();
+   // A booth whose open works are all pickup can skip the queue order; the
+   // visitor can switch that off in the sort panel.
+   const pickupOnly=S.pickupPlan!==false&&un.length>0&&un.every(a=>a.pickup);
+   return {booth,items,done:!un.length,must:live.some(a=>a.must),urgent:live.some(a=>a.urgent),pickup:live.some(a=>a.pickup),pickupOnly,pickupTimes,pickupAt:pickupTimes[0]||'',heat:heats.length?Math.max(...heats):null,pos,hall:pos?.hall||'',x:pos?.x*W,y:pos?.y*H}
  });
  pending=groups.filter(g=>!g.done&&!g.pos);visited=groups.filter(g=>g.done);
  boothIndex=new Map(groups.map(g=>[g.booth,g]));
@@ -450,16 +457,21 @@ function planForTime(state,list){
  }
  const entry=start?{id:start.id,x:start.x*W,y:start.y*H}:null;
  const known=!M||!!M.known;
- const ai=known&&state.mode==='custom'&&(!state.manualOrder||!!state.autoRank);
- const time=Passages.clock(state,Date.now(),visited.length,ai);
- const policy=known?{time,peak:time.peak,leg:passageLeg,
-   step:(minute,prev,next)=>Passages.step(time,minute,prev,next,passageLeg),
-   peakAt:minute=>time.plan.closed||Passages.advance(Passages.afterRest(minute,time.plan),time.plan.walk,time.plan.breaks)>=900
- }:null;
+ const plan=pickupPolicy(state);
+ const policy=known?plan:null;
  const hand=state.mode==='custom'?WishOrder.customRows(state,list,entry,policy):state.items;
- const result=WishOrder.arrange(hand,list,entry,state.mode,isSmart(),state.mode==='short'&&state.mustFirst!==false);
- result.info=Passages.make(time,WishOrder.current(state,list)||entry,result.trip,passageLeg,known);
+ const result=WishOrder.arrange(hand,list,entry,state.mode,isSmart(),state.mode==='short'&&state.mustFirst!==false,plan);
+ result.info=Passages.make(plan.time,WishOrder.current(state,list)||entry,result.trip,passageLeg,known);
  return result
+}
+// The clock and walking minutes used to place pickup stops. Live and preview
+// planning both pass this to WishOrder.arrange.
+function pickupPolicy(state){
+ const known=!M||!!M.known,ai=known&&state.mode==='custom'&&(!state.manualOrder||!!state.autoRank);
+ const time=Passages.clock(state,Date.now(),visited.length,ai);
+ return {known,time,peak:known&&time.peak,leg:passageLeg,
+  step:(minute,prev,next)=>Passages.step(time,minute,prev,next,passageLeg),
+  peakAt:minute=>known&&(time.plan.closed||Passages.advance(Passages.afterRest(minute,time.plan),time.plan.walk,time.plan.breaks)>=900)};
 }
 function item(id){return S.items.find(a=>a.uid===id)}
 function group(b){return groups.find(g=>g.booth===b)}
@@ -482,9 +494,10 @@ function refresh(store=true,back=false){
  // Only show a second row when there is a control to use.
  const undo=manual&&S.rankBackup?.length;
  const priority=S.mode==='short'&&must;
- $('sortHint').innerHTML=undo?button('undoRank','撤销 AI 排序','link','Undo2'):
-   priority?'<label><input type="checkbox" id="mustFirst" '+(S.mustFirst!==false?'checked':'')+'>必买优先</label>':'';
- $('sortHint').hidden=!undo&&!priority;
+ const pickups=groups.some(g=>g.pickup&&!g.done);
+ const pickupOpt=pickups?'<label><input type="checkbox" id="noPickupPlan" '+(S.pickupPlan===false?'checked':'')+'>取消场取路线规划</label>':'';
+ $('sortHint').innerHTML=(undo?button('undoRank','撤销 AI 排序','link','Undo2'):priority?'<label><input type="checkbox" id="mustFirst" '+(S.mustFirst!==false?'checked':'')+'>必买优先</label>':'')+pickupOpt;
+ $('sortHint').hidden=!undo&&!priority&&!pickups;
  $('sortRow').hidden=$('strategyBox').hidden&&$('sortHint').hidden;
  $('list').classList.toggle('manual',manual);
  $('compass').hidden=!!M&&!M.known;
