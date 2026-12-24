@@ -22,6 +22,11 @@ const MobilePack=(()=>{
      return row
    });
    const p={v:1,event:s.event,items,mode:s.mode,gate,arrival:'inside'};
+   // A separate optional key lets older readers load the list without the codes.
+   // Each entry is [row, "HH:MM" or "", ...[code, phone] pairs].
+   const pickup=[];
+   s.items.forEach((a,i)=>{if(a.pickup)pickup.push([i,timeOf(a.pickupTime),...pickupCodes(a.pickupCodes).map(c=>[c.code,c.phone])])});
+   if(pickup.length)p.pickup=pickup;
    if(s.dayPlan)p.dayPlan=Passages.clean(s.dayPlan,s.items);
    if(hand)p.rank=hand.map(a=>ids.get(a.uid));
    const rows=boothRows(s.items);
@@ -91,6 +96,18 @@ const MobilePack=(()=>{
      a.done=!!(bits&4);return a
    });
    const index=i=>{check(Number.isInteger(i)&&i>=0&&i<items.length);return items[i]};
+   check(p.pickup===undefined||Array.isArray(p.pickup)&&p.pickup.length<=items.length);
+   for(const rec of p.pickup||[]){
+     check(Array.isArray(rec)&&rec.length>=2&&rec.length<=2+pickupMax);
+     const a=index(rec[0]);
+     // One entry per work: a second entry for the same row is a duplicate.
+     check(!a.pickup);
+     check(typeof rec[1]==='string'&&(rec[1]===''||timeOf(rec[1])));
+     // Every code is stored with its phone, which may be empty.
+     const pairs=rec.slice(2).map(c=>{check(Array.isArray(c)&&c.length===2);return [str(c[0],pickupLen),phoneOf(str(c[1],phoneLen))]});
+     check(pairs.every(([code,phone])=>phone===''||phoneOk(phone)));
+     a.pickup=true;a.pickupTime=timeOf(rec[1]);a.pickupCodes=pickupCodes(pairs.map(([code,phone])=>({code,phone})))
+   }
    const rank=p.rank;
    if(rank)check(Array.isArray(rank)&&rank.length===items.length&&new Set(rank).size===rank.length);
    const manualOrder=rank?rank.map(i=>index(i).uid):null;

@@ -79,6 +79,15 @@
   padding: 0 5px;
   border-radius: 6px;
 }
+.treeEntry .pickupTag {
+  background: #e7efff;
+  color: #1d5bd8;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
 .treeEntry.wishStop .idrow { color: #c02848 }
 .treeEntry.wishStop.visited .workText, .treeEntry.wishStop.visited .visit { opacity: .7 }
 .treeEntry.wishStop.visited .idrow { color: #006b55 }
