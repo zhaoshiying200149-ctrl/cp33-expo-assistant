@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('./qa-accept-notice.cjs');
 // Run with "node work/test-map-018.cjs" after build:web, or pass the live HTTPS URL.
 // Each run uses disposable contexts. The live check only permits GET/HEAD requests to the provided origin.
 const assert = require('node:assert/strict');
@@ -157,6 +158,7 @@ async function test(browser, width, height) {
   try{
     const response=await p.goto(target.href,{timeout:30000});
     assert.equal(response.status(),200);
+    await acceptNotice(p);
     console.log(width,'build',await L('meta[name=cp33-build]').getAttribute('content'));
     await checkEmpty();
     if(width===393){

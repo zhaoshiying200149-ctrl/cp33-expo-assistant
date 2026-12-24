@@ -1,0 +1,95 @@
+/* Keep native button and caption pixels at every map zoom, including live drags. */
+#wire {shape-rendering:geometricPrecision;overflow:hidden}
+#stage #pins :is(.pin,.gate) {
+  left:calc(var(--map-left) + var(--map-x) * var(--map-unit));
+  top:calc(var(--map-top) + var(--map-y) * var(--map-unit));
+  transform:translate(-50%,-50%) translate(var(--pin-shift,0px,0px));
+  width:max-content;
+}
+#stage #pins :is(.pin,.gate)>span {
+  display:block;
+  position:absolute;
+  left:50%;
+  top:50%;
+  right:auto;
+  bottom:auto;
+  width:max-content;
+  transform:translate(-50%,-50%) translate(var(--caption-shift,0px,0px));
+  white-space:nowrap;
+}
+#stage #pins .pin>span {
+  box-shadow:0 0 0 1px #243a5010;
+  color:#182c45;
+}
+#stage #pins :is(.pin,.gate)[hidden],
+#stage #pins :is(.pin,.gate)>span[hidden] {display:none!important}
+#stage #pins.pinCompact .pin:not(.active)>span {
+  font-size:12px;
+  line-height:21px;
+  max-width:96px;
+  padding:0 5px;
+}
+#stage #pins.pinCompact .pin strong {padding-inline:4px}
+#stage #pins .pin.nextStar>span {color:#9c3213}
+#stage #pins .pin.atOrigin>span {color:#056653}
+#stage #pins .pin.returnPin>span {color:#954306}
+#stage #pins .pin.anchored:before {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:calc(50% - 1px);
+  width:var(--pin-length);
+  height:2px;
+  border-radius:3px;
+  transform:rotate(var(--pin-angle));
+  transform-origin:0 50%;
+  background:#8b4059;
+  box-shadow:0 0 0 1px #fff;
+  z-index:-1;
+  pointer-events:none;
+}
+#stage #pins .pin.withNearby:after {
+  content:"+";
+  position:absolute;
+  right:-2px;
+  bottom:-2px;
+  box-sizing:border-box;
+  width:14px;
+  height:14px;
+  border:1px solid #fff;
+  border-radius:8px;
+  color:#fff;
+  background:#142c49;
+  font:bold 13px/11px sans-serif;
+  pointer-events:none;
+}
+#stage #pins.pinSimple .pin:not(.nextStar):not(.active) {
+  filter:none;
+}
+#stage #pins.pinSimple .pin:not(.nextStar):not(.active) strong {
+  box-shadow:0 0 0 1px #2239561f;
+}
+
+/* Close-up contrast, with the same dimensions used by the collision solver. */
+#stage #pins.detailPins {--rose:#d81c49}
+#stage #pins.detailPins :is(.pin,.gate) strong {
+  height:36px;min-width:36px;padding:0 5px;border:3px solid white;
+  font-size:16px;line-height:1;font-weight:800;letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+}
+#stage #pins.detailPins .pin:not(.nextStar):not(.active):not(.atOrigin) strong {
+  box-shadow:0 0 0 1px #263c5a33,0 2px 4px #21375325;
+}
+#stage #pins.detailPins .pin:is(.notDone,.mixedVisit) strong i {
+  width:14px;height:14px;border-width:3px;
+}
+#stage #pins.detailPins .pin.mixedVisit strong {min-width:50px;padding-inline:2px}
+#stage #pins.detailPins :is(.pin,.gate)>span {
+  font-size:14px;font-weight:750;line-height:28px;padding:0 8px;
+  box-shadow:0 0 0 1px #21375329,0 2px 4px #2137531a;
+}
+#stage #pins.detailPins .pin.notDone:not(.nextStar):not(.returnPin)>span {color:#af1439}
+#stage #pins.detailPins .pin.nextStar strong {box-shadow:0 0 0 2px #ffb516,0 2px 5px #75450142}
+#stage #pins.detailPins .pin.nextStar>span {color:#942605}
+#stage #pins.detailPins .goldStar {filter:none;top:-13px}
+#stage #pins.detailPins .goldStar .ico {filter:none;stroke-width:1.8;fill:#ffb516}

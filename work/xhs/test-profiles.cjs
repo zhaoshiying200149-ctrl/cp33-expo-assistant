@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const app=fs.readFileSync(path.join(__dirname,'profiles.js'),'utf8').replace('status,persistence,menu})','status,persistence,menu,backup,restore,clearLocal})');
+const app=fs.readFileSync(path.join(__dirname,'profiles.js'),'utf8').replace('Object.freeze({open,save,','Object.freeze({backup,restore,clearLocal,open,save,');
 const source=fs.readFileSync(path.join(__dirname,'../cp33-release/src/app.js'),'utf8');
 const helpers=source.slice(source.indexOf('const norm='),source.indexOf('let S=fresh()'));
 const wait=n=>new Promise(r=>setTimeout(r,n));
@@ -31,6 +31,7 @@ function fixture(ver=9492003,asyncOnly=false){
   return {g,storage,files,api,notes,P:g.P}
 }
 async function main(){
+  await require('../xhs/test-pickup-backup.cjs')(fixture(),state());
   {
     const {P,g,storage}=fixture('9460000',true);
     assert.equal(g.check('9.46.0'),false);

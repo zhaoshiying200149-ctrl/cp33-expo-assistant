@@ -26,6 +26,11 @@ const html=read('index.html')
 assert(!/<script\b[^>]*\bsrc=|<link rel="stylesheet"|<img\b[^>]*\bsrc="(?!data:)/i.test(html.replace(/<script>[\s\S]*?<\/script>/g,'')));
 fs.writeFileSync(path.join(out,'CP33-小红书模拟体验.html'),html);
 
+// Isolate the preview's storage but let the real first-visit flow decide when to show it.
+const noticePreview=html.replace('cp33-preview01-mini:','cp33-notice-preview:')
+  .replace('逛本地图 · 小红书模拟体验','逛本地图 · 免责声明预览');
+fs.writeFileSync(path.join(out,'CP33-免责声明预览.html'),noticePreview);
+
 const assets=path.join(__dirname,'preview-assets');
 const data=name=>'data:image/png;base64,'+fs.readFileSync(path.join(assets,name+'.png')).toString('base64');
 const pairs=[

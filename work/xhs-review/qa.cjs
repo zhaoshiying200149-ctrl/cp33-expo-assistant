@@ -1,7 +1,8 @@
 'use strict';
+const acceptNotice=require('../qa-accept-notice.cjs');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const entries=require('../cp33-release/dist/vendor/fflate.js').unzipSync(fs.readFileSync(path.join(__dirname,'CP33.zip')));
+const entries=require('../cp33-release/assets/vendor/fflate.js').unzipSync(fs.readFileSync(path.join(__dirname,'CP33.zip')));
 async function run(b,width,height,old=false){
  const ext='https://offline.invalid/',errors=[],external=[];
  const ctx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,locale:'zh-CN',timezoneId:'Asia/Shanghai',offline:true});
@@ -33,7 +34,8 @@ async function run(b,width,height,old=false){
  const L=s=>p.locator(s),tap=s=>L(s).first().tap(),act=k=>tap('#dlg [data-do="'+k+'"]'),shot=async tag=>{await p.waitForTimeout(200);await p.screenshot({path:path.join(__dirname,name+'-'+tag+'.png')})},close=()=>tap('#dlg .close');
  const tools=async k=>{await tap('#allTools');const txt=await L('#dlg').innerText();assert(!/分享工具|传到手机|下载|离线使用|账号同步|PDF/.test(txt));await act(k)};
  try{
-  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();assert.equal(await L('#list .treeEntry').count(),0);await shot('start');
+  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();
+  await acceptNotice(p);assert.equal(await L('#list .treeEntry').count(),0);await shot('start');
   assert(!await L('#viewModes').isVisible());assert.equal(await L('[target=_blank],a[download],#xlsx').count(),0);
   const h=await L('#allTools').boundingBox();if(!old)assert(h.y>=74);
   const noManual=async()=>{
@@ -49,81 +51,61 @@ async function run(b,width,height,old=false){
   await L('#raw').fill(tab);await act('parse');await act('confirm');await L('#dlg').waitFor({state:'hidden'});assert.equal(await L('#list .treeEntry').count(),5);
   await tap('#appearanceToggle');await tap('[data-look=bunny]');await p.waitForTimeout(230);assert.equal(await L('.brand img').evaluate(e=>e.naturalWidth>0),true);
   await tap('#appearanceToggle');await tap('[data-look=simple]');
-  const returnToSplit=async()=>{if(await L('html.mapOnly').count()&&!await L('#bigMap').isVisible())await tap('.grabList')};
-  const pickStart=async()=>{
-    await returnToSplit();
-    await tap('#chooseGate');await L('#gatePanel').waitFor();await noManual();
-    assert.equal(await L('#gateOptions button[data-gate]').count(),6);
-    await tap('[data-gate=pick]');await L('#pick').waitFor();assert(!await L('#gatePanel').isVisible());
+  const state=()=>p.evaluate(()=>CPLinked.snapshot());
+  const wait=()=>p.waitForTimeout(360);
+  const split=async()=>{if(await L('html.mapOnly').count()&&!await L('#bigMap').isVisible())await tap('.grabList');await wait()};
+  const switchDay=async d=>{
+    await tap('#lkDay');await tap('[data-do=lkSwitch][data-v="'+d+'"]');
+    await p.waitForFunction(d=>linkedDay===d&&document.querySelector('#miniLoading').hidden,d);
+    await wait()
   };
-  const putStart=async(x,y)=>{
-    const w=await L('#world').boundingBox();
-    await p.touchscreen.tap(w.x+w.width*x,w.y+w.height*y);
-    await L('#pins .ownStart').waitFor();assert(!await L('#pick').isVisible());
-    assert.equal(await L('#gateCaption').textContent(),'自选起点');
-    const offsets=await L('.ownStart').evaluate(b=>[parseFloat(b.style.left)/1120,parseFloat(b.style.top)/840]);
-    assert(Math.abs(offsets[0]-x)<.009&&Math.abs(offsets[1]-y)<.009);await returnToSplit();
-  };
-  await tap('#chooseGate');await shot('gate');await tap('[data-gate="1"]');
-  await pickStart();await shot('choose-start');await tap('#pick button');assert.equal(await L('#gateCaption').textContent(),'VIP');
-  await pickStart();await tap('#in');
-  const rect=await L('#view').boundingBox();
-  await p.mouse.move(rect.x+110,rect.y+110);await p.mouse.down();await p.mouse.move(rect.x+141,rect.y+125,{steps:8});await p.mouse.up();
-  assert(await L('#pick').isVisible());await putStart(.45,.53);
-  await pickStart();await tap('#fit');await putStart(.16,.41);
-  assert(!await L('#viewModes').isVisible());assert.equal(await L('#wire *').count(),0);
-  await shot('chosen');
+  assert.equal((await state()).points,10745);
+  assert.match(await L('.lkByline').innerText(),/铁狼&江江&pigeonry/);
+  await tap('#chooseGate');await shot('gate');assert.equal(await L('#gateOptions button[data-gate]').count(),4);
+  await tap('[data-gate="1"]');assert.equal((await state()).start,'VIP');
+  await tap('#chooseGate');await tap('[data-gate=pick]');await shot('choose-start');await tap('#pick button');await split();
+  assert.equal(await L('#gateCaption').textContent(),'VIP');
   await tools('save');await act('boothPng');await L('#sheetImage').waitFor();await tap('#sheetAlbum');await p.waitForFunction(()=>window.hasImage>2000);await p.evaluate(()=>window.rejected=true);await tap('#sheetAlbum');
   assert((await L('#sheetInfo').innerText()).includes('未保存'));
   await p.evaluate(()=>{window.rejected=false;window.failureMessage=true});await tap('#sheetAlbum');
   assert((await L('#sheetInfo').innerText()).includes('未保存'));await close();
   await tools('save');await act('txt');assert((await L('#plainList').inputValue()).includes('肆B05'));await close();
   await p.reload();await L('#list .treeEntry').first().waitFor();assert((await L('#list').innerText()).includes('肆B05'));await tools('profiles');await close();
-  console.log(name,'storage, paste, gate, appearance, album success and denial, offline text passed',errors,external);
-  await tap('#planNow');await L('#nextSpot').waitFor();await shot('plan');
-  const firstCode=()=>L('#nextSpot').getAttribute('data-v');
-  assert.equal(await firstCode(),'肆B05');assert(await L('#wire path').count()>0);
-  const flag=await L('.ownStart strong').boundingBox(),label=await L('.nextStar span').boundingBox();
-  assert(!label||label.x+label.width<=flag.x||label.x>=flag.x+flag.width||label.y+label.height<=flag.y||label.y>=flag.y+flag.height);
-  await pickStart();await putStart(.85,.45);assert.notEqual(await firstCode(),'肆B05');
-  await pickStart();await tap('#pick button');await returnToSplit();assert.equal(await L('.ownStart').count(),1);
-  await tap('#chooseGate');await tap('[data-gate="0"]');assert.equal(await L('.ownStart').count(),0);
-  assert.equal(await L('#gateCaption').textContent(),'常服普票');
-  if(!old){
-   for(const [w,h] of [[360,640],[320,568]]){
-    await p.setViewportSize({width:w,height:h});await p.waitForTimeout(550);
-    const dim=await p.evaluate(()=>{const list=document.getElementById('list'),main=document.querySelector('body>main'),last=document.querySelector('.sidefoot');return [list.clientHeight,last.getBoundingClientRect().bottom,main.scrollHeight-main.clientHeight]});
-    console.log('short screen',w,h,'list/footer/available scroll',dim);assert(dim[0]>=55);assert(dim[1]<=h+dim[2]+2);
-   }
-   await p.setViewportSize({width,height});await p.waitForTimeout(500)
-  }
+  await tap('#planNow');await L('#nextSpot').waitFor();await wait();await shot('plan');
+  const aligned=async()=>assert.deepEqual((await state()).route,await p.evaluate(()=>trip.map(g=>g.booth)));
+  await aligned();
+  const n=(await state()).route.length;assert(n>=3);assert((await state()).markers.some(m=>m.n===1));
+  await tap('#mapkey .legView');await wait();assert.equal((await state()).route.length,1);
+  await tap('#mapkey .legView');await wait();await aligned();
+  await tap('#nextSpot');await L('#bubble [data-do=edit]').waitFor();await noManual();await shot('bubble');
+  await tap('#bubble [data-do=linkedDoors]');await tap('#dlg [data-do=lkShowExit]');await wait();assert((await state()).exit);
+  await tap('#lkBack');await tap('#lkSearch');await L('#lkQ').fill('全职高手');
+  await tap('[data-do=lkZoneList]');await tap('.lkResults [data-do=lkZone]');await wait();assert.equal((await state()).chosen,'蝴蝶蓝的世界');
+  await tap('#fit');await split();
   await tap('#routebar [data-do=finish]');await tap('#routebar [data-do=later]');await tap('#asWish');await shot('status');assert.equal(await L('.cancelLater').count(),1);
-  await tap('#asRoute');await pickStart();await putStart(.21,.67);
-  const progress=await L('#progress').innerText();
-  await p.reload();await L('#nextSpot').waitFor();await L('.ownStart').waitFor();
-  assert.equal(await L('#progress').innerText(),progress);
-  await tap('#asWish');assert.equal(await L('.cancelLater').count(),1);await tap('#asRoute');
+  await tap('#asRoute');await tap('#lkSearch');await L('#lkQ').fill('CPS75');await act('lkSpot');await act('lkStart');await wait();
+  assert.equal((await state()).start,'CPS75');
+  await p.reload();await L('#nextSpot').waitFor();assert.equal((await state()).start,'CPS75');await aligned();
   await tools('save');await act('png');await L('#sheetImage').waitFor();await shot('routeImage');await close();
+  await switchDay('27');assert.equal((await state()).route.length,0);assert.equal(await L('#list .treeEntry').count(),0);
+  await tap('#lkSearch');await L('#lkQ').fill('壹创01');await act('lkSpot');await act('lkAdd');
+  assert.equal(await L('#code').inputValue(),'壹创01');await L('#book').fill('手动测试');await tap('#pickup');await tap('#editor [type=submit]');await L('#dlg').waitFor({state:'hidden'});
+  await wait();await p.reload();await L('#list .treeEntry').first().waitFor();
+  assert.equal(await p.evaluate(()=>S.items[0].pickup),true);assert.equal((await L('#lkDay').innerText()).trim(),'12.27');
+  await switchDay('26');await aligned();assert.equal((await state()).start,'CPS75');assert.equal(await p.evaluate(()=>S.items.length),5);
+  await tap('#chooseGate');await tap('[data-gate="0"]');assert.equal((await state()).start,'普票');
   assert.equal(await L('#mapkey [data-do=passage],#photo,[data-do=choosePhoto]').count(),0);
   assert(!/时间规划|上传场地图/.test(await L('body').innerText()));
-  await tools('booths');await tap('#mapInfo [data-do=booths]');await L('#nextSpot').waitFor();
-  await tap('#nextSpot');await L('#bubble [data-do=edit]').waitFor();await noManual();await shot('bubble');
-  await tap('#bubble [data-do=dismiss]');if(await L('#bigMap').isVisible())await tap('#exitMap');
+  await tools('booths');await tap('#lkWalk');await L('#nextSpot').waitFor();
   await tap('#asWish');await tap('#imports');await act('add');await L('#code').fill('Z99');await L('#book').fill('未匹配测试');await tap('#editor [type=submit]');
   const row='.treeEntry[data-booth="Z99"]';
-  assert.equal(await L(row+' .tag.pending').innerText(),'核对摊号');assert.equal(await L('#pins [data-v="Z99"]').count(),0);
+  assert.equal(await L(row+' .tag.pending').innerText(),'核对摊号');
   await tap('#hint [data-do=todo]');await tap(row+' .idrow');assert.equal(await L('#code').inputValue(),'Z99');await noManual();
   await L('#code').fill('贰S16');await tap('#editor [type=submit]');await p.waitForTimeout(230);
   assert.equal(await L('#list .treeEntry').count(),6);assert.equal(await L(row).count(),0);
-  await tap('#asRoute');await L('#nextSpot').waitFor();await noManual();assert(await L('#base svg').count()>0);
+  await tap('#asRoute');await L('#nextSpot').waitFor();await noManual();await aligned();
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  await tap('#routebar [data-do=finish]');assert.equal(await L('.ownStart').count(),0);
-  await tap('#sortTrigger');await tap('#custom');
-  const sorted=async()=>L('#list .treeEntry').evaluateAll(rows=>rows.map(row=>row.dataset.booth));
-  const before=await sorted();await pickStart();await putStart(.75,.45);assert.deepEqual(await sorted(),before);
-  await pickStart();await tap('#openMap');await L('#bigMap[open]').waitFor();await tap('#allMap');await putStart(.48,.47);
-  await tap('#exitMap');await L('#pins .ownStart').waitFor();assert.deepEqual(errors,[]);
-  console.log(name,'built-in route, visit, defer, album, tools, manual start, return to ticket gate, booth details, unknown → edit passed');
+  console.log(name,'PASS offline CSP, gate, album, linked route pins, next leg, doors, zones, visits, pickups, independent days, restore, pending edits');
  }catch(err){await shot('error');console.error(name,errors,external,err.stack.slice(0,440));process.exitCode=1}
  finally{await ctx.close()}
 }

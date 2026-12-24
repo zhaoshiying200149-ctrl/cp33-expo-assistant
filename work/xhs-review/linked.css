@@ -1,0 +1,34 @@
+/* The offline WebView supplies safe area and capsule insets through MiniUI. */
+#linkedView,#linkedSurface,#linkedCanvas{left:0;right:0;top:0;bottom:0}
+#stage.lkBubble .lkBottom,#stage.lkPicking .lkTop{display:none!important}
+html #bigMap #stage .lkTop{top:calc(55px + var(--mini-safe-top))}
+html #bigMap #stage #lkBack{top:calc(102px + var(--mini-safe-top))}
+html #bigMap #stage .lkBottom{bottom:calc(113px + var(--mini-safe-bottom))}
+html #bigMap #stage #pick{top:calc(56px + var(--mini-safe-top))}
+.lkActions{grid-gap:8px}
+.needFlexSpace #linkedView button+button,.needFlexSpace .lkSteps button+button{margin-left:5px}
+#list .lkImport{width:100%;min-height:66px;margin:10px 0 16px;border:2px dashed #a8c9f7;border-radius:14px;background:#f2f7ff;font-size:38px;color:#1762ce}
+@media(max-width:800px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html:not(.mapOnly) body{--head:calc(69px + var(--mini-safe-top))}
+ html body>header{height:69px;padding-bottom:21px}
+ body>header .brandCopy .lkByline{font-size:11px;left:10px;right:8px;white-space:nowrap}
+ body>header .brandCopy .lkByline span+span{padding-left:8px}
+ html:not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 39vh)!important}
+ html[data-screen]:not(.welcome):not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 34vh)!important}
+ html[data-screen]:not(.welcome):not([data-screen=route]):not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 30vh)!important}
+ html body>main>aside>#toast{position:fixed!important;top:calc(var(--head) + 46px)!important;left:50%!important;bottom:auto!important;transform:translateX(-50%)!important;max-width:90vw;margin:0!important;pointer-events:none}
+ html:not(.tallList) #list .hallToggle{position:static}
+ #stage #pick{z-index:6}
+ html[data-screen] #gatePanel{top:calc(var(--head) + 3px)!important;max-height:calc(var(--mini-vh) - var(--head) - 10px - var(--mini-safe-bottom))!important}
+}
+@media (max-height:725px) and (orientation:portrait){
+ html[data-screen]:not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 30vh)!important}
+ html[data-screen]:not(.welcome):not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 28vh)!important}
+ html[data-screen]:not(.welcome):not([data-screen=route]):not(.tallList):not(.mapOnly):not(.movingSheet) body{--panelTop:calc(var(--head) + 23vh)!important}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html:not(.mapOnly) body{--head:calc(52px + var(--mini-safe-top))}
+ html body>header{height:52px;padding-bottom:15px}
+ body>header .brandCopy .lkByline{bottom:2px}
+ html #bigMap #stage .lkBottom{top:calc(56px + var(--mini-safe-top));bottom:auto}
+}

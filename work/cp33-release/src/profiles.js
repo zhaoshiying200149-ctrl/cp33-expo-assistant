@@ -2,6 +2,14 @@
 // Reuse the original browser-local guest record. No identity is needed.
 const Profiles=(()=>{
   const prefix='book-hunt-33:v2:',key=prefix+'guest',mapKey=key+':map';
+  // This preference belongs to the device, never to an imported or shared list.
+  const noticeKey='cp33.notice.read.v1';
+  async function noticeRead(){
+    return read(noticeKey)===true||await get(current?.db,noticeKey)===true
+  }
+  async function acceptNotice(){
+    return put(noticeKey,true)||write(current?.db,store=>store.put(true,noticeKey))
+  }
   const clone=o=>JSON.parse(JSON.stringify(o));
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const valid=s=>s&&Array.isArray(s.items)&&s.items.every(x=>x&&typeof x.booth==='string'&&typeof x.uid==='string');
@@ -251,10 +259,10 @@ const Profiles=(()=>{
     // Queue after pending writes. Only remove the guest record and its backups.
     const db=ctx.db||await connect();
     const disk=await write(db,store=>{
-      for(const k of [key,mapKey,'state','map'])store.delete(k)
+      for(const k of [key,mapKey,'state','map',noticeKey])store.delete(k)
     });
     if(db!==ctx.db)db?.close();
-    const local=[key,prefix+'visitor','book-hunt-fallback','cp33-public-additions-v1'].map(removeLocal).every(Boolean);
+    const local=[key,prefix+'visitor','book-hunt-fallback','cp33-public-additions-v1',noticeKey].map(removeLocal).every(Boolean);
     if(!disk||!local){
       ctx.saved=false;ctx.mapSaved=false;ctx.clearing=false;broadcast();
       modal('未能确认全部清除','<p>浏览器限制了部分存储操作。请关闭其他逛本地图页面，检查本机存储权限后重试。</p>'+
@@ -285,6 +293,7 @@ const Profiles=(()=>{
     const backup=count?'<button class="btn ink" id="profileBackup" type="button">'+ic('FileDown')+'备份清单</button>':'';
     modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
       '<p>'+(count?count+' 件展品 · 已逛 '+progress+' 件':'尚未导入心愿单')+'</p></section>'+
+      (count&&S.items.some(a=>a.pickup)?'<p><strong>备份含场取时间、场取码和你填写的手机号，请勿转发。</strong></p>':'')+
       '<div class="profileButtons">'+backup+button('loadPocket','导入备份','btn','FileUp')+'</div>'+
       '<div class="profileNotes"><p>请在同一台设备、同一个浏览器中打开原网址。微信与系统浏览器的记录通常不互通。无痕浏览、切换网址或清除网站数据都可能让记录丢失。</p>'+
       '<p>清单和进度只保存在本机。备份文件包含清单、优先级与逛展进度，'+(M?'不含旧底图，':'')+'请勿公开分享个人备份。</p></div>'+
@@ -295,5 +304,5 @@ const Profiles=(()=>{
     };
     $('clearLocalProfile').onclick=()=>question('清除本机数据？','将删除这个浏览器里的心愿单、进度、场地图、手动标记、展品库补充和偏好设置，无法撤销。已下载的备份、CPP 收藏和离线程序不受影响。','确认清除',clearLocal)
   }
-  return Object.freeze({open,save,status,persistence,menu})
+  return Object.freeze({open,save,status,persistence,menu,noticeRead,acceptNotice})
 })();

@@ -1,0 +1,97 @@
+
+/* Keep the star attached to the next marker at any zoom, including grouped pins. */
+#stage .pin.nextStar{z-index:7}
+#stage .pin.nextStar strong{box-shadow:0 0 0 2px #ffc534,0 2px 9px #6c490c61}
+#stage .pin.atOrigin.nextStar strong{outline-color:#00745b}
+#stage .pin .goldStar{position:absolute;top:-14px;right:-9px;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 1px 2px #59380866)}
+#stage .pin .goldStar .ico{width:24px;height:24px;stroke:#fff;stroke-width:2;fill:#ffbd00;filter:drop-shadow(0 0 1px #955604)}
+#bigMap #stage .pin .goldStar .ico{width:26px;height:26px}
+#stage .pin.left .goldStar{left:-9px;right:auto}
+#stage .pin.active{z-index:9}
+@media(max-width:370px){
+ #dock .search{gap:5px;padding-left:10px}
+ #dock .search>.ico{width:19px}
+ #dock .search input::placeholder{font-size:13px}
+ #dock #nextCopy b{font-size:15px}
+}
+
+/* Keep a booth together when the visitor drags it. */
+#list .entry,.entry.drag-ghost{grid-template-columns:minmax(0,1fr);align-items:stretch}
+#list.manual .entry,.entry.drag-ghost{grid-template-columns:32px minmax(0,1fr);gap:8px}
+.workLine{display:grid;align-items:start;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+.workLine+.workLine{border-top:1px dashed #dde5ee;margin-top:9px;padding-top:9px}
+.works{min-width:0}
+.cppSteps strong{white-space:nowrap}
+.progressRow{justify-content:space-between;min-height:32px}
+#historyBtn{color:#1269cf;min-height:32px;font-size:14px;padding-inline:6px}
+#sortHint .link{padding-left:5px;color:#195fbb;min-height:25px;font:inherit}
+#sortHint>span{line-height:1.5}
+#sortHint .rankAI{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:37px;flex:none;background:#edf4ff;color:#155dc3;border:1px solid #c8defe;border-radius:12px;font-weight:700;padding:0 10px;font-size:14px}
+#sortHint .rankAI .ico{width:17px;height:17px;fill:#cee1ff}
+#bubble .dfoot{background:white;position:sticky;bottom:-13px;padding:5px 0;margin-top:8px;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #edf1f7}
+#bubble .dfoot .link{min-height:42px;font-size:14px;color:#465977;gap:4px;padding-inline:0}
+#bubble .dfoot .link .ico{width:16px;height:16px}
+.finishBtn{background:#1675ef;color:white;min-height:43px;padding:0 15px;font-size:15px;gap:5px;border-color:transparent}
+.finishBtn:hover{background:#0764da;color:white}
+.followChoice{display:flex;align-items:center;gap:10px;margin:9px 0 4px;padding:9px 11px;background:#f2f5f9;border-radius:12px;font-size:14px;line-height:1.4;font-weight:650;color:#394963;cursor:pointer}
+.followChoice small{display:block;color:#596d87;font-weight:400;font-size:12px;margin-top:2px}
+.followChoice input{accent-color:#1675ef;width:19px;height:19px;flex:none;margin:0}
+.followChoice .ico{margin-left:auto;color:#6b7c90;width:19px}
+.followChoice:has(:checked){background:#edf5ff;color:#125cbb}
+.followChoice:has(:checked) .ico{color:#1675ef;fill:#c5dfff}
+#stage .herePin{z-index:1}
+#stage .herePin strong{background:#067966;outline:4px solid #00a27a2b}
+#stage .herePin span{background:#076955}
+#stage .pin.atOrigin strong{outline:3px solid #067966;box-shadow:0 0 0 7px #07826929}
+#stage .pin.atOrigin span{color:#056653}
+#stage .pin{z-index:2}
+#stage .pin.active{z-index:9}
+.finishPlan{border:1px solid #d9e5f5;padding:12px;border-radius:14px;overflow-wrap:anywhere;margin:10px 0}
+#bubble .stopHead{gap:6px;align-items:center}
+#bubble .stopHead b{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#bubble .stopTool{flex:none;min-width:44px;min-height:44px;margin:0}
+#bubble .stopTool .ico{width:18px;height:18px}
+#bubble .stopActions,.finishPlan .stopActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 0}
+.finishPlan .stopActions{padding:0;position:static;border:0}
+#bubble .stopActions .btn,.finishPlan .stopActions .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;min-height:46px;white-space:nowrap;padding:0 4px;font-size:15px;font-weight:700;border-radius:13px}
+.stopActions .btn .ico{width:18px;height:18px;flex:none}
+.laterBtn{background:#fff5df;color:#935006;border:1px solid #f5d497}
+.laterBtn:hover,.laterBtn:active{background:#ffe9b6;color:#79430b}
+.returnNote{display:flex;align-items:center;justify-content:space-between;color:#8c4d08;font-weight:600;font-size:14px;margin-top:7px}
+.returnNote .link,.works .cancelLater{color:#1363c8;font-size:14px;min-height:36px;padding:0 4px}
+.works .cancelLater{margin-left:30px;gap:4px}
+.works .cancelLater .ico{width:16px;height:16px}
+.idrow .tag.laterTag,.planStops .tag.laterTag,#progress .laterCount{display:inline-flex;align-items:center;background:#fff1d4;color:#864908;white-space:nowrap;border-radius:7px;padding:2px 6px;font-size:12px;font-weight:650;vertical-align:middle}
+#progress .laterCount{margin-left:7px;min-height:30px;font-size:13px;padding:0 8px}
+#stage .pin.returnPin:not(.active) strong{background:#bc6009}
+.visitLog>div{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5ebf2}
+.visitLog>div>span{min-width:0;overflow-wrap:anywhere}
+.visitLog small{display:block;color:#526179;line-height:1.45;margin-top:3px}
+.visitLog .btn{flex:none;min-height:42px}
+@media(max-width:930px){
+ #dock #sortHint .rankAI{min-height:40px}
+ #dock #list.manual .entry,.entry.drag-ghost{grid-template-columns:34px minmax(0,1fr)}
+ #dock #list .workLine,.drag-ghost .workLine{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+ .docked[data-panel=home] body>#toast,.docked #bigMap #toast{top:auto;bottom:calc(62px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+ #bubble .stopActions .btn,.finishPlan .stopActions .btn{font-size:14px;gap:3px}
+ .stopActions .btn .ico{width:16px;height:16px}
+ .finishPlan{padding:9px}
+ #bubble .dfoot .link .ico{display:none}
+ #bubble .dfoot,.finishPlan{gap:4px}
+ #bubble .finishBtn{padding-inline:10px}
+}
+@media(min-height:471px) and (max-height:710px) and (orientation:portrait){
+ #bigMap #bubble{padding:7px 11px;max-height:50%}
+ #bigMap #bubble .stopHead{font-size:14px;gap:4px}
+ #bigMap #bubble p{margin:1px 0;font-size:13px}
+ #bigMap #bubble .returnNote{margin-top:0}
+ #bigMap #bubble .followChoice{margin:4px 0 0;padding:6px 9px}
+ #bigMap #bubble .followChoice small{display:none}
+ #bigMap #bubble .stopActions{margin-top:4px;bottom:-7px;padding-bottom:0}
+}
+@media(max-height:470px){
+ #bigMap #bubble .dfoot{position:static}
+ #dock #sortHint .rankAI{min-height:32px}
+}

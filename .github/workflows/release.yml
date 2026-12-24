@@ -40,10 +40,12 @@ jobs:
           done
           cp 'outputs/CP33-今日行程本地版.html' release/CP33-Offline.html
           cp 'outputs/CP33-Excel导入助手.html' release/CP33-Excel.html
+          cp LICENSE release/LICENSE.txt
           cd release
           test -s CP33-Offline.html
           test -s CP33-Excel.html
-          sha256sum *.zip *.html > SHA256SUMS.txt
+          test -s LICENSE.txt
+          sha256sum *.zip *.html LICENSE.txt > SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cp33-packages
@@ -85,7 +87,9 @@ jobs:
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "$title" \
-            --notes "提交 $short 已通过测试。腾讯云网页版请下载 CP33-CloudBase.zip，小红书小工具请下载 CP33-XHS-Review.zip。源码见下方 Source code。此构建仅发布到 GitHub，不会改动线上服务。" \
+            --notes "**禁止商用** · [本版本非商业使用许可]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LICENSE)
+
+          提交 $short 已通过测试。腾讯云网页版请下载 CP33-CloudBase.zip，小红书小工具请下载 CP33-XHS-Review.zip。源码见下方 Source code。此构建仅发布到 GitHub，不会改动线上服务。" \
             CP33-CloudBase.zip CP33-XHS.zip CP33-XHS-Review.zip \
-            CP33-Offline.html CP33-Excel.html SHA256SUMS.txt
+            CP33-Offline.html CP33-Excel.html LICENSE.txt SHA256SUMS.txt
           echo "[查看下载包]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

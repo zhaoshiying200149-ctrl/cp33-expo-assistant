@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('./qa-accept-notice.cjs');
 // node work/test-drag-020.cjs [https://deployed-host/]
 // Disposable test data only. Isolate storage and restrict all traffic to same-origin GET.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -105,6 +106,7 @@ async function test(browser){
   try{
     assert.equal((await p.goto(site.href,{timeout:30000})).status(),200);
     await one('#welcomeTip').waitFor();
+    await acceptNotice(p);
     console.log('Build',await one('meta[name=cp33-build]').getAttribute('content'));
     await tap('#imports');await tap('#dlg [data-do=paste]');await one('#raw').fill(csv);
     await tap('#dlg [data-do=parse]');assert.match(await one('.cppStats').innerText(),/35 个摊位/);

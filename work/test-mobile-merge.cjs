@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('./qa-accept-notice.cjs');
 // Run after npm run build. Each case uses a distinct in-memory browser profile.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -52,6 +53,7 @@ async function mobile(browser, width, height) {
     });
     try {
       await p.goto(url); await visible('#welcomeTip');
+      await acceptNotice(p);
       await test({p,first,tap,visible,hidden,pause,shot,paste});
       assert.deepEqual(errors,[]);
       console.log(width,name,'PASS');

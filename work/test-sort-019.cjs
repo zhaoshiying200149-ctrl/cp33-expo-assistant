@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('./qa-accept-notice.cjs');
 // node work/test-sort-019.cjs [https://your-host/]
 // No persistent profile. Mock the local build by default. Permit only same-origin GET on live sites.
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
@@ -82,6 +83,7 @@ async function run(browser){
     const response=await p.goto(site.href,{timeout:30000});
     assert.equal(response.status(),200);
     await l('#welcomeTip').waitFor();
+    await acceptNotice(p);
     console.log('Build',await l('meta[name=cp33-build]').getAttribute('content'));
     await more('more-empty');
     assert.equal(await p.locator('#photo').count(),0);

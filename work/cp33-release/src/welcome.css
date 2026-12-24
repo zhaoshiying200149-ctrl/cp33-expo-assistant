@@ -23,7 +23,36 @@ html.welcome .sidehead #imports:hover{background:#1157bb}
 #welcomeWays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding-top:10px}
 #welcomeWays .btn{font-size:14px;min-height:44px;padding-inline:5px;gap:6px;color:#304563}
 #welcomeWays .btn .ico{color:#1666c8}
-#welcomeWays .link{grid-column:1/-1;color:#41618a;min-height:40px;justify-self:center;padding-inline:12px;font-size:13px}
+#welcomeWays .link{color:#41618a;min-height:40px;justify-self:center;padding-inline:2px;font-size:13px;gap:5px}
+#dtitle.noticeTitle{display:flex;align-items:center;gap:8px;outline:none}
+#dtitle.noticeTitle .ico{color:#1666d8}
+#inner .routeNotice p{font-size:14px;line-height:1.7;color:#405570;text-wrap:pretty}
+#inner .routeNoticeFull p{font-size:15px}
+#inner .routeNoticeFull>p:first-child{text-wrap:balance}
+#inner .routeCaution{margin:12px 0;padding:12px 14px;background:#edf5ff;border-radius:14px}
+#inner .routeCaution strong{display:flex;align-items:center;gap:7px;line-height:1.5;font-size:15px;color:#1458ac}
+#inner .routeCaution p{color:#2e5078;margin:5px 0 0}
+#inner .routeTerms{margin-top:12px}
+#inner .routeTerms strong{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:#fff0da;color:#894309;font-size:14px}
+#inner .routeNotice .routeSign{margin-top:12px;color:#294462}
+#inner .dfoot .noticeConfirm{width:100%;min-height:46px;border-radius:13px;background:#1666d8;border-color:#1666d8;color:white;font-size:16px}
+#inner .dfoot .noticeConfirm:hover{background:#1157bb}
+@media(max-width:360px),(max-height:630px){
+  #inner .routeNoticeFull p{font-size:14px;line-height:1.6}
+  #inner .routeCaution{padding:10px 12px;margin:10px 0}
+  #inner .routeCaution strong{font-size:14px}
+}
+@media(min-width:610px) and (max-height:480px){
+  #dlg:has(.routeNoticeFull){width:min(94vw,760px)}
+  #dlg:has(.routeNoticeFull) #inner{padding:8px 18px 14px}
+  #dlg:has(.routeNoticeFull) .dhead{margin-bottom:6px}
+  #inner .routeNoticeFull{display:grid;grid-template-columns:1.06fr 1fr;column-gap:22px}
+  #inner .routeNoticeFull .routeCaution{grid-area:2/1;margin:8px 0 0}
+  #inner .routeNoticeFull .routeTerms{grid-area:2/2;align-self:start;margin-top:8px}
+  #inner .routeNoticeFull .routeSign{margin-top:6px}
+  #inner .routeNoticeFull+.dfoot{margin-top:10px}
+  #inner .routeNoticeFull+.dfoot .noticeConfirm{min-height:42px}
+}
 html.welcome .sidefoot{padding:5px 15px calc(5px + env(safe-area-inset-bottom));border-top:none;box-shadow:none}
 html.welcome .progressRow{justify-content:center}
 html.welcome .progressRow::before{content:"清单仅在本机处理";font-size:12px;color:#62758b;margin-right:6px}

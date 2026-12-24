@@ -9,6 +9,7 @@
   const norm = v => text(v).normalize('NFKC').toUpperCase().replace(/\s+/g, '');
   const header = v => norm(v).replace(/[(（][^()（）]{0,30}[)）]/g,'').replace(/[：:|\/._-]/g,'');
   const names = {
+    hall:['场馆','场馆号','展馆','展馆号','馆号','展厅','展厅号','HALL'],
     booth:['摊位号','摊位编号','摊位','摊位号码','摊号','展位号','展位编号','展位','展摊号','攤位號','攤位','BOOTH','BOOTHNO','BOOTHID'],
     title:['展品名称','展品名','作品名称','作品名','本子名称','本子名','作品','展品','书名','名称','标题','制品名称','制品名','商品名称','商品名','刊名','品名','展品名稱','TITLE','NAME'],
     heat:['热度','CPP热度','总热度','展品热度','人气','熱度','HEAT','POPULARITY'],
@@ -97,11 +98,14 @@
           const rowEvent=eventName(get('event'))||event;
           if(foreign(rowEvent)){other=true;continue}
           const raw=get('booth',100);
-          const codes=boothCodes(raw,clipboard).filter(code=>code&&!/^(?:CP|DAY|ID|UID)\d+$/.test(code)&&!/^\d{8,}$/.test(code));
+          const hall=get('hall',24);
+          const tag=/^[1-8]$/.test(hall)?hall+'号馆':hall;
+          const full=tag&&raw&&root.CPPReader?.canonicalCode(tag+raw);
+          const codes=boothCodes(full||raw,clipboard).filter(code=>code&&!/^(?:CP|DAY|ID|UID)\d+$/.test(code)&&!/^\d{8,}$/.test(code));
           if(!codes.length) {
             if(!names.booth.includes(header(raw)) && !/^(总计|合计|小计|共\s*\d+\s*件)/.test(text(row[0]||raw))) {
               skipped++;
-              const reason=!raw?'缺少摊位号':pendingBooth(raw)?'摊位号待定':'摊位号无法识别';
+              const reason=!raw?'缺少摊位号':pendingBooth(raw)?'摊位号待定':root.CPPReader?.needsCompanyPrefix(raw)?'企业摊请补全 CPA、CPB 或 CPS 前缀':'摊位号无法识别';
               if(issues.length<12)issues.push((name?name.slice(0,40)+' · ':'')+'第 '+(row.lineNumber||i+1)+' 行，'+reason+(raw?' · '+raw:'')+(get('title')?' · '+get('title',40):''));
             }
             continue;

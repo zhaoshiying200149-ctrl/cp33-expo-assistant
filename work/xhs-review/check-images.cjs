@@ -1,4 +1,5 @@
 'use strict';
+const acceptNotice=require('../qa-accept-notice.cjs');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const workbook=require('../test-wishlist.cjs');
@@ -48,6 +49,7 @@ async function run(b,width,height,old=false){
  assert(pages.length>1);await helper.close();
  await p.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:undefined});document.execCommand=()=>{throw Error()}});
  await p.goto(ext+'index.html');await L('#miniLoading').waitFor({state:'hidden'});await L('#welcomeTip').waitFor();
+ await acceptNotice(p);
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cp33.wish.v1'))?.state);
  const upload=async (pics,jpg=false)=>{
  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),tap('.cardPick')]);

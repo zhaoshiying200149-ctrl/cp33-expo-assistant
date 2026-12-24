@@ -9,6 +9,19 @@ function xhsVersionOK(minimum){
 const Profiles=(()=>{
   const key='cp33.wish.v1',required='9.46.0',fsRequired='9.49.0';
   const clone=x=>JSON.parse(JSON.stringify(x));
+  const noticeKey='cp33.notice.read.v1';
+  async function noticeRead(){
+    if(!xhsVersionOK(required)||!available('getStorage'))return false;
+    try{
+      const r=check(await bounded(tool().getStorage({key:noticeKey}),2000),'getStorage');
+      return r.data==='1'
+    }catch{return false}
+  }
+  async function acceptNotice(){
+    if(!xhsVersionOK(required)||!available('setStorage'))return false;
+    const r=await bounded(tool().setStorage({key:noticeKey,data:'1'}),2200);
+    return r?.errMsg==='setStorage:ok'
+  }
   const stateOk=s=>!!s&&Array.isArray(s.items)&&s.items.length<=2000&&s.items.every(r=>r&&typeof r.uid==='string'&&typeof r.booth==='string'&&typeof r.title==='string');
   const notify=t=>{if(typeof toast==='function')toast(t)};
   const tool=()=>window.xhs&&window.xhs.miniTool;
@@ -230,6 +243,7 @@ const Profiles=(()=>{
       await c.chain;
       if(xhsVersionOK(required)&&available('removeStorage','getStorage')){
         const keys=new Set(partsOf(c.record));
+        if(await noticeRead())keys.add(noticeKey);
         if(available('getStorageInfo')){
           const info=check(await bounded(tool().getStorageInfo()),'getStorageInfo');
           for(const k of info.keys||[])if(/^cp33\.wish\.v1\.[01]\.\d+$/.test(k))keys.add(k)
@@ -252,8 +266,10 @@ const Profiles=(()=>{
   // Rebuild known fields only; never accept storage keys, handles or markup.
   function backup(s){
     const ids=new Map(s.items.map((row,i)=>[row.uid,i]));
+    const pickup=packPickup(s.items);
     return JSON.stringify({
       schema:'cp33-wish-1',event:s.event,routePlanned:s.routePlanned,panel:s.panel,mode:s.mode,
+      pickup:pickup.length?pickup:undefined,
       gate:s.ticket,short:!!(s.smart&&s.smart.short),mustFirst:s.mustFirst!==false,
       autoRank:s.autoRank,followAI:s.followAI,style:s.iconStyle,
       order:(s.manualOrder||[]).map(id=>ids.get(id)).filter(Number.isInteger),
@@ -283,6 +299,7 @@ const Profiles=(()=>{
       item.done=!!(flags&1);
       return item
     });
+    restorePickup(p.pickup,s.items,requireOk);
     requireOk(['short','hot','custom'].includes(p.mode)&&typeof p.gate==='string'&&Journey.ok(p.gate));
     requireOk(Array.isArray(p.order)&&p.order.length<=s.items.length&&new Set(p.order).size===p.order.length);
     const manualOrder=p.order.map(i=>{requireOk(Number.isInteger(i)&&s.items[i]);return s.items[i].uid});
@@ -307,7 +324,8 @@ const Profiles=(()=>{
   function backupMenu(importing){
     const instructions=importing?'在输入框粘贴完整的备份文字。可以尝试输入法的剪贴板。':'点下方输入框选中全文，用系统复制功能另存到备忘录。若设备不支持复制，请截屏保存行程。文字备份不含截图标题小图和图片去重信息，请保留原截图。';
     const field='<textarea id="wishRecord" spellcheck="false" rows="6" maxlength="5000000" aria-label="清单备份文字"'+(importing?'':' readonly')+'></textarea>';
-    modal(importing?'恢复清单':'备份清单','<div class="profileNotes"><p>'+instructions+'</p></div>'+field+
+    const warning=!importing&&S.items.some(a=>a.pickup)?'<p><strong>备份含场取时间、场取码和你填写的手机号，请勿转发。</strong></p>':'';
+    modal(importing?'恢复清单':'备份清单','<div class="profileNotes">'+warning+'<p>'+instructions+'</p></div>'+field+
       end(button('profiles','返回'),button('confirm',importing?'核对备份':'选中全文','btn primary')));
     const input=$('wishRecord');
     if(!importing){
@@ -335,13 +353,13 @@ const Profiles=(()=>{
     modal('本机备份','<section class="profileCard"><strong id="profileStatus" role="status">'+esc(status())+'</strong>'+
       '<p>'+(count+' 件展品 · 已逛 '+progress+' 件')+'</p></section>'+
       '<div class="profileButtons">'+out+'<button type="button" id="profileRestore" class="btn">粘贴备份</button></div>'+
-      '<div class="profileNotes"><p>清单和行程仅保存在这台设备的小红书内。清理数据或卸载可能导致记录丢失。备份文字含个人清单，请勿公开分享。</p>'+
+      '<div class="profileNotes"><p>清单和行程仅保存在这台设备的小红书内。清理数据或卸载可能导致记录丢失。备份文字含个人清单及你填写的场取码和手机号，请勿公开分享。</p>'+
       '<p>自动保存需要小红书 9.46 或以上版本，上传的底图需 9.49 或以上版本才能保存。文字备份不含个人底图、图上标记和展品库补充，请保留原图。</p></div>'+
       end('<button type="button" class="link del" id="clearLocalProfile">'+clearLabel+'</button>',button('close','完成','btn primary')));
     if(count)$('profileBackup').onclick=()=>backupMenu(false);
     $('profileRestore').onclick=()=>backupMenu(true);
     $('clearLocalProfile').onclick=()=>question(clearLabel+'？',canClear?'将删除这个小工具内的清单、行程、进度、场地图、展品库补充和偏好设置，无法撤销。':'将清空本次打开的内容。当前无法访问小红书存储，无法删除可能存在的历史记录。','确认清除',clearLocal)
   }
-  return Object.freeze({open,save,status,persistence,menu})
+  return Object.freeze({open,save,status,persistence,menu,noticeRead,acceptNotice})
 })();
 

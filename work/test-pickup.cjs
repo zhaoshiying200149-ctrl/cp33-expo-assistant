@@ -1,0 +1,82 @@
+'use strict';
+// Run after build:web against the actual bundle. Only synthetic data and local files.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const dist=path.join(__dirname,'cp33-release/dist'),url='https://pickup.test/';
+const notice=fs.readFileSync(path.join(dist,'index.html'),'utf8').includes('id="transport"');
+async function check(browser,width){
+ const phone=width<700,errors=[];
+ const ctx=await browser.newContext({viewport:{width,height:phone?800:900},isMobile:phone,hasTouch:phone,serviceWorkers:'block',locale:'zh-CN'});
+ await ctx.route('**/*',route=>{
+  const link=route.request().url();
+  if(!link.startsWith(url)){errors.push(link);return route.abort()}
+  return route.fulfill({path:path.join(dist,link.slice(url.length).split('?')[0]||'index.html')})
+ });
+ const p=await ctx.newPage();
+ p.on('pageerror',e=>errors.push(e.message));
+ p.setDefaultTimeout(6000);
+ const at=s=>p.locator(s).first(),tap=s=>phone?at(s).tap():at(s).click();
+ const value=s=>at(s).inputValue(),fill=(s,v)=>at(s).fill(v),read=s=>at(s).innerText();
+ const save=()=>tap('#editor [type=submit]'),code='[aria-label="场取码 1"]',tel='[aria-label="手机号 1"]';
+ const edit=async()=>{await tap('#list .moreAct');await tap('#list .rowMore:not([hidden]) [data-do=edit]')};
+ const menu=async action=>{await tap('#allTools');await tap('#dlg [data-do='+action+']')};
+ try{
+  await p.goto(url);
+  if(notice)await tap('.noticeConfirm');
+  await tap('#welcomeWays [data-do=add]');
+  await fill('#code','壹C08');await fill('#book','夏日来信');
+  assert(!await at('#pickup').isChecked());
+  await tap('#pickup');
+  await fill(tel,'12345');await save();assert.match(await read('#err'),/补填/);
+  await fill(code,'Q<26>');await fill(tel,'12a');await save();assert.match(await read('#err'),/手机号格式/);
+  await fill(tel,'000 00-01');await tap('#pickupAdd');await fill('[aria-label="场取码 2"]','B-2');
+  await tap('#pickupAdd');await tap('[aria-label="删除场取码 3"]');
+  assert.equal(await p.locator('.pickupRow').count(),2);
+  await fill('#pickupTime','24:01');await save();assert.match(await read('#err'),/24 小时/);
+  await fill('#pickupTime','930');await tap('#pickupPick');
+  assert.equal(await value('#pickupTime'),'09:30');
+  await at('[aria-label="小时"]').press('ArrowDown');
+  await at('[aria-label="分钟"]').press('End');
+  await tap('[data-wheel=done]');assert.equal(await value('#pickupTime'),'10:59');
+  await tap('#pickupPick');await tap('[data-wheel=clear]');assert.equal(await value('#pickupTime'),'');
+  await fill('#pickupTime','1030');await save();
+  assert.equal(await read('.pickupTag'),'场取：10:30');
+  assert.doesNotMatch(await read('#list'),/Q<26>|0000001|B-2/);
+  await p.reload();await edit();
+  assert.equal(await value(code),'Q<26>');assert.equal(await value(tel),'0000001');
+  assert.equal(await value('[aria-label="场取码 2"]'),'B-2');
+  assert.equal(await value('#pickupTime'),'10:30');await tap('#dlg .close');
+  await menu('mobileHome');assert.match(await read('#inner'),/场取码.*手机号/);await tap('#dlg .close');
+  await menu('profiles');assert.match(await read('#inner'),/场取码.*手机号/);
+  const [download]=await Promise.all([p.waitForEvent('download'),tap('#profileBackup')]);
+  const backup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+  assert.deepEqual(backup.pickup,[[0,'10:30',['Q<26>','0000001'],['B-2','']]]);
+  await tap('#dlg .close');
+  await tap('#list [data-do=visit]');assert.equal(await p.locator('.pickupTag').count(),0);
+  await tap('#list [data-do=unvisit]');assert.equal(await read('.pickupTag'),'场取：10:30');
+  await edit();await tap('#pickup');await save();await p.reload();
+  await edit();assert(!await at('#pickup').isChecked());await tap('#pickup');
+  for(const field of [code,tel,'#pickupTime'])assert.equal(await value(field),'');
+  await tap('#dlg .close');
+  // Reload a list with multiple deadlines at the same booth; exercise wrapping and partial check-ins.
+  backup.pickup=[];backup.items=[];
+  for(let i=0;i<8;i++){
+   backup.items.push(['壹C08','第'+i+'册']);
+   backup.pickup.push([i,'1'+(7-i)+':30'])
+  }
+  await at('#loadPocket').setInputFiles({name:'test.cp33.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await tap('#takePocket');await tap('[data-do=acceptPocket]');
+  assert.equal(await read('.pickupTag'),'场取：10:30、11:30、12:30、13:30、14:30、15:30、16:30、17:30');
+  assert(await at('#list').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await tap('#list [data-do=visit]');assert.doesNotMatch(await read('.pickupTag'),/17:30/);
+  await tap('#planNow');await at('#list .pickupTag').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log(width,'PASS picker, form checks, codes, private backup, reload, clear, import, partial check-in, route');
+ }catch(err){
+  console.error(width,errors,await p.locator('body').innerText().then(s=>s.slice(-350)));throw err
+ }finally{await ctx.close()}
+}
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{for(const width of [360,1280])await check(browser,width)}finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

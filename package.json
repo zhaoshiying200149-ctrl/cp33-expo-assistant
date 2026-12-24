@@ -1,7 +1,8 @@
 {
   "name": "cp33-expo-assistant",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "逛本地图 · CP33 逛展助手",
   "engines": {
     "node": ">=22"
@@ -12,8 +13,8 @@
     "build:xhs": "node work/xhs/build.cjs && node work/xhs-review/build.cjs",
     "build:offline": "node work/local3.cjs && node work/xlsx-companion/build.cjs && node work/xlsx-companion/build.cjs --cards",
     "start": "node work/release3-server.cjs",
-    "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs",
-    "test:browser": "node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs",
+    "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs && node fusion/ids-test.cjs && node fusion/route-test.cjs",
+    "test:browser": "node work/test-notice-022.cjs && node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs && node work/test-pickup.cjs && npm run test:linked",
     "test:shots": "node work/xhs-review/check-shots.cjs",
     "icons": "node work/icons.cjs && node work/draw-bunny.cjs",
     "train": "node work/train-smart-rank.cjs",
@@ -25,7 +26,8 @@
     "test:mini": "node work/xhs/qa.cjs && node work/xhs-review/qa.cjs",
     "test:sort": "node work/test-sort-019.cjs",
     "test:delete": "node work/test-delete-020.cjs",
-    "test:drag": "node work/test-drag-020.cjs"
+    "test:drag": "node work/test-drag-020.cjs",
+    "test:linked": "node fusion/qa-map.cjs && node fusion/qa-host.cjs"
   },
   "devDependencies": {
     "@skillbuilder/minitool-core": "0.1.8",

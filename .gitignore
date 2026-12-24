@@ -17,3 +17,4 @@ test-results/
 *.cp33.json
 .DS_Store
 Thumbs.db
+/output/playwright/

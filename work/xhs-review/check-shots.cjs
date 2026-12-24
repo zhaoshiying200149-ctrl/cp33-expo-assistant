@@ -1,11 +1,12 @@
 'use strict';
+const acceptNotice=require('../qa-accept-notice.cjs');
 // Exercise the packed app, including its actual screenshot reader. All test
 // images are generated in memory, with no image fixtures or screenshot logs.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
-const {unzipSync} = require('../cp33-release/dist/vendor/fflate.js');
+const {unzipSync} = require('../cp33-release/assets/vendor/fflate.js');
 const entries = unzipSync(fs.readFileSync(path.join(__dirname, 'CP33.zip')));
 const origin = 'https://offline.invalid/';
 const key = 'cp33.wish.v1';
@@ -128,6 +129,7 @@ async function run(browser) {
     };
     await page.goto(origin + 'index.html');
     await ready();
+    await acceptNotice(page);
     await tap('#imports');
     await find('#raw').fill(copied);
     assert.equal(await find('#raw').inputValue(), copied);

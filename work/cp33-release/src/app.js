@@ -31,6 +31,34 @@ const phoneOf=s=>String(s??'').replace(/[\s-]/g,'');
 const phoneOk=p=>/^\+?\d{5,20}$/.test(p);
 // A 24-hour HH:MM, or '' when the text is not a time. 1030 and 9:5 are read as 10:30 and 09:05.
 const timeOf=s=>{const t=String(s??'').trim(),m=/^(\d{1,2}):(\d{1,2})$/.exec(t)||/^(\d{1,2})(\d{2})$/.exec(t);return m&&+m[1]<24&&+m[2]<60?String(+m[1]).padStart(2,'0')+':'+m[2].padStart(2,'0'):''};
+// Keep the original 9-column rows intact. Each optional pickup record stores
+// [row index, time, ...[code, phone] pairs] in all three backup formats.
+function packPickup(items){
+ const records=[];
+ items.forEach((item,i)=>{
+  if(item.pickup)records.push([i,timeOf(item.pickupTime),...pickupCodes(item.pickupCodes).map(c=>[c.code,c.phone])])
+ });
+ return records
+}
+function restorePickup(records,items,check){
+ if(records===undefined)return;
+ check(Array.isArray(records)&&records.length<=items.length);
+ for(const rec of records){
+  check(Array.isArray(rec)&&rec.length>=2&&rec.length<=2+pickupMax);
+  const [i,time,...pairs]=rec;
+  check(Number.isInteger(i)&&i>=0&&i<items.length&&!items[i].pickup);
+  check(typeof time==='string'&&(time===''||!!timeOf(time)));
+  const codes=pairs.map(pair=>{
+   check(Array.isArray(pair)&&pair.length===2);
+   const [code,raw]=pair;
+   check(typeof code==='string'&&code.length<=pickupLen&&typeof raw==='string'&&raw.length<=phoneLen);
+   const phone=phoneOf(raw);
+   check(!phone||phoneOk(phone));
+   return {code,phone}
+  });
+  Object.assign(items[i],{pickup:true,pickupTime:timeOf(time),pickupCodes:pickupCodes(codes)})
+ }
+}
 const fresh=()=>({items:[],demo:false,arrival:'inside',routePlanned:false,panel:'wish',iconStyle:'simple',ticket:'0',gate:'0',mode:'short',pins:{},custom:null,mapId:'',filter:'all',event:'COMICUP 33'});
 let S=fresh(),M=null,active='',pick=null,groups=[],pending=[],trip=[],visited=[],start=null,entrances=[],labels=new Map(),stops=[],W=1120,H=840,toastTime,loadId=0,ready=false,lastFocus='';
 function placeToast(){
@@ -322,6 +350,7 @@ function shiftItem(id,target,after,focus=false){
  if(focus&&handle){handle.focus({preventScroll:true});handle.scrollIntoView({block:'nearest'})}
 }
 const actions={
+ disclaimer:showDisclaimer,acceptNotice,
  appearance:()=>Appearance.menu(),booths:()=>BoothView.toggle(),profiles:()=>Profiles.menu(),
  legView:()=>PassagePanel.toggle(),
  catalog:()=>openDirectory($('search').value),
@@ -379,6 +408,7 @@ document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files
 document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();let file=e.dataTransfer.files[0];if(/\.(xlsx?|csv|tsv)$/i.test(file.name))readList(file);else toast("请拖入心愿单表格（XLSX、CSV 或 TSV）")});
 async function init(){
  const loaded=await Profiles.open();
+ const noticeRead=await Profiles.noticeRead();
  if(loaded){S=loaded.state;M=loaded.map}
  // Only 017 records explicitly flagged as samples receive the empty first-run screen.
  if(S.demo===true){Object.assign(S,{items:[],demo:false,routePlanned:false,panel:'wish',boothsOnly:false,visitTrail:[],deferred:[],manualOrder:null,rankBackup:null,autoRank:false})}
@@ -391,8 +421,17 @@ async function init(){
  if(!Array.isArray(S.deferred))S.deferred=[];
  S.smart={short:!!S.smart?.short};
  const openPaste=!location.hash&&new URLSearchParams(location.search).has('paste');
- S.filter='all';ready=true;indexMap();refresh(false);setupPocket();OfflineTools.start();
- if(openPaste&&!$('dlg').open)paste()
+ S.filter='all';ready=true;indexMap();refresh(false);OfflineTools.start();
+ // Let the user dismiss the notice before opening an incoming wishlist or paste link.
+ function resumeImport(){
+   setupPocket();
+   if(openPaste&&!$('dlg').open)paste()
+ }
+ if(noticeRead)resumeImport();
+ else{
+   $('dlg').addEventListener('close',resumeImport,{once:true});
+   showDisclaimer()
+ }
 }
 init();
 function indexMap(){
@@ -428,11 +467,12 @@ function calc(){
  groups=[...entries].map(([booth,items])=>{
    const pos=locate(booth),un=items.filter(a=>!a.done),live=un.length?un:items;
    const heats=live.map(a=>a.heat).filter(Number.isFinite);
-   const pickupTimes=[...new Set(live.filter(a=>a.pickup&&a.pickupTime).map(a=>a.pickupTime))].sort();
+const pickups=un.filter(a=>a.pickup);
+   const pickupTimes=[...new Set(pickups.map(a=>timeOf(a.pickupTime)).filter(Boolean))].sort();
    // A booth whose open works are all pickup can skip the queue order; the
    // visitor can switch that off in the sort panel.
    const pickupOnly=S.pickupPlan!==false&&un.length>0&&un.every(a=>a.pickup);
-   return {booth,items,done:!un.length,must:live.some(a=>a.must),urgent:live.some(a=>a.urgent),pickup:live.some(a=>a.pickup),pickupOnly,pickupTimes,pickupAt:pickupTimes[0]||'',heat:heats.length?Math.max(...heats):null,pos,hall:pos?.hall||'',x:pos?.x*W,y:pos?.y*H}
+   return {booth,items,done:!un.length,must:live.some(a=>a.must),urgent:live.some(a=>a.urgent),pickup:!!pickups.length,pickupOnly,pickupTimes,pickupAt:pickupTimes[0]||'',heat:heats.length?Math.max(...heats):null,pos,hall:pos?.hall||'',x:pos?.x*W,y:pos?.y*H}
  });
  pending=groups.filter(g=>!g.done&&!g.pos);visited=groups.filter(g=>g.done);
  boothIndex=new Map(groups.map(g=>[g.booth,g]));
@@ -881,9 +921,10 @@ function edit(id,seed=null){
  <div class="pickupBox"><label class="pickupSwitch"><span>是否场取</span><input type="checkbox" role="switch" id="pickup" ${a.pickup?'checked':''}></label>
  <div id="pickupOn" ${a.pickup?'':'hidden'}>
  <div class="pickupPart"><div class="pickupCols" aria-hidden="true"><span>场取码</span><span>手机号</span></div><div id="pickupList" class="pickupList"></div>
- <button type="button" class="btn pickupAdd" id="pickupAdd">${ic('Plus')}添加场取码</button></div>
+ <button type="button" class="btn pickupAdd" id="pickupAdd">${ic('Plus')}添加场取码</button>
+ <p class="pickupNote">场取码和手机号会随清单备份，请勿转发。还没拿到场取码，可以先只填时间。</p></div>
  <div class="pickupPart"><label class="pickupLabel" for="pickupTime">场取时间</label>
- <div class="pickupTimeRow"><input class="textinput" type="text" inputmode="numeric" maxlength="5" id="pickupTime" value="${esc(a.pickupTime||'')}" placeholder="点右侧按钮滑动选择，或输入如 1030" autocomplete="off"><button type="button" class="pickupPick" id="pickupPick" aria-expanded="false" aria-controls="pickupWheel" aria-label="滑动选择场取时间" title="滑动选择">${ic('ChevronDown')}</button></div>
+ <div class="pickupTimeRow"><input class="textinput" type="text" inputmode="numeric" maxlength="5" id="pickupTime" value="${esc(a.pickupTime||'')}" placeholder="选填，如 1030" autocomplete="off"><button type="button" class="pickupPick" id="pickupPick" aria-expanded="false" aria-controls="pickupWheel" aria-label="滑动选择场取时间" title="滑动选择">${ic('ChevronDown')}</button></div>
  <div id="pickupWheel" class="wheel" hidden></div></div>
  </div></div>
  ${a.status||a.original?'<div class="tip">'+esc([a.original,a.type,a.status].filter(Boolean).join(' · '))+'</div>':''}
@@ -894,12 +935,18 @@ function edit(id,seed=null){
  // Each row holds a code and the phone number it belongs to.
  const typed=()=>[...codeList.querySelectorAll('.pickupRow')].map(r=>{const [code,phone]=r.querySelectorAll('input');return {code:code.value,phone:phoneOf(phone.value)}});
  // Redraw so row numbers stay right; focus follows the row that was added or removed.
- const drawCodes=values=>{codeList.innerHTML=values.map(pickupRow).join('');for(const b of codeList.querySelectorAll('.pickupDrop'))b.hidden=values.length<2};
+ const drawCodes=values=>{
+  codeList.innerHTML=values.map(pickupRow).join('');
+  codeList.previousElementSibling.classList.toggle('multiple',values.length>1);
+  for(const b of codeList.querySelectorAll('.pickupDrop'))b.hidden=values.length<2
+ };
  const saved=$('pickup').checked?pickupCodes(a.pickupCodes):[];
  drawCodes(saved.length?saved:[{code:'',phone:''}]);
  // The time picker is two columns, hours and minutes, that scroll and snap to the middle line.
- const pad=n=>String(n).padStart(2,'0'),rowH=col=>col.querySelector('.wheelItem').offsetHeight;
- const shutWheel=()=>{wheelBox.hidden=true;pickBtn.setAttribute('aria-expanded','false')};
+ const rowH=col=>col.querySelector('.wheelItem').offsetHeight;
+ const shutWheel=()=>{
+  for(const col of wheelBox.querySelectorAll(".wheelCol"))col.onscroll=null;
+  wheelBox.hidden=true;pickBtn.setAttribute('aria-expanded','false')};
  const openWheel=()=>{
   const t=timeOf(timeInput.value)||'10:00';
   wheelBox.innerHTML='<div class="wheelHead"><span>上下滑动选择时间</span><button type="button" class="link" data-wheel="clear">清除时间</button></div><div class="wheelBody"><span class="wheelBand" aria-hidden="true"></span>'+wheelCol('小时',24)+'<b class="wheelColon">:</b>'+wheelCol('分钟',60)+'</div><div class="wheelFoot"><button type="button" class="btn" data-wheel="done">完成</button></div>';
@@ -908,13 +955,23 @@ function edit(id,seed=null){
   // A column's choice is the row resting on the middle line. Tapping a row scrolls it there.
   const settle=col=>{
    const items=col.querySelectorAll('.wheelItem'),item=items[clamp(Math.round(col.scrollTop/rowH(col)),0,items.length-1)],was=col.querySelector('.wheelItem.on');
-   if(was!==item){was?.classList.remove('on');item.classList.add('on')}
+   if(was!==item){
+    was?.classList.remove('on');was?.removeAttribute('aria-selected');
+    item.classList.add('on');item.setAttribute('aria-selected','true')
+   }
    return item.textContent
   };
-  const read=()=>{timeInput.value=settle(hourCol)+':'+settle(minCol)};
+  const read=()=>{if(!wheelBox.hidden&&hourCol.offsetHeight)timeInput.value=settle(hourCol)+':'+settle(minCol)};
   for(const col of [hourCol,minCol]){
+   const items=[...col.querySelectorAll('.wheelItem')];
+   const select=i=>{col.scrollTop=clamp(i,0,items.length-1)*rowH(col);read()};
    col.onscroll=read;
-   col.onclick=e=>{const item=e.target.closest('.wheelItem');if(item)col.scrollTo({top:[...col.querySelectorAll('.wheelItem')].indexOf(item)*rowH(col),behavior:'smooth'})}
+   col.onclick=e=>{const item=e.target.closest('.wheelItem');if(item)select(items.indexOf(item))};
+   col.onkeydown=e=>{
+    if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    select(e.key==='Home'?0:e.key==='End'?items.length-1:Math.round(col.scrollTop/rowH(col))+(e.key==='ArrowUp'?-1:1))
+   }
   }
   hourCol.scrollTop=+t.slice(0,2)*rowH(hourCol);minCol.scrollTop=+t.slice(3)*rowH(minCol);read();
   wheelBox.scrollIntoView({block:'nearest'})
@@ -925,6 +982,7 @@ function edit(id,seed=null){
   if(e.target.dataset.wheel==='clear')timeInput.value='';
   shutWheel();pickBtn.focus()
  };
+ timeInput.oninput=shutWheel;
  timeInput.onchange=()=>{const t=timeOf(timeInput.value);if(t)timeInput.value=t};
  $('pickup').onchange=()=>{onBox.hidden=!$('pickup').checked;if(onBox.hidden)shutWheel()};
  addCode.onclick=()=>{
@@ -941,6 +999,7 @@ function edit(id,seed=null){
   if(!valid(booth))return error('请输入包含数字的完整摊位号，例如壹C08。');
   const on=$('pickup').checked,time=timeInput.value.trim(),rows=typed();
   if(on&&time&&!timeOf(time))return error('场取时间请按 24 小时制填写，例如 10:30。');
+  if(on&&rows.some(r=>r.phone&&!r.code.trim()))return error('请补填手机号对应的场取码，或清空该行手机号。');
   const bad=on&&rows.find(r=>r.phone&&!phoneOk(r.phone));
   if(bad)return error('场取码「'+bad.code.trim()+'」的手机号格式不对，请只填数字，例如 13812345678。');
   const o=mk({...(seed?{author:seed.author,day:seed.day,boothName:seed.boothName,type:seed.type,event:seed.event}:{}),booth,title:$('book').value,circle:$('circle').value.trim(),must:$('must').checked,urgent:$('urgent').checked,price:$('price').value===''?null:+$('price').value,heat:$('heat').value===''?null:+$('heat').value,...(on?{pickup:true,pickupCodes:rows,pickupTime:time}:{})});
@@ -963,12 +1022,13 @@ function share(){
  actions.confirm=async()=>{try{await navigator.clipboard.writeText(url);close();toast('已复制工具链接')}catch{$('url').select();error('链接已选中，请复制。')}}
 }
 function guide(){
- modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。无需注册。清单、个人底图和进度保存在当前设备的浏览器中。换浏览器或清理数据前，请先在「更多」做本机备份，另存原始底图。</p>'+
+ modal('怎么用逛本地图','<p>同好自制的非官方工具，免费使用，不盈利。无需注册。</p>'+routeDisclaimer()+
  '<h3>离线逛展</h3><p>提前联网打开，查看「更多」里的离线状态。建议把路线图另存到相册。访问 CPP 官网需要联网。场馆通行以现场指引为准。</p>'+
  '<h3>准备心愿单</h3><p>在「导入心愿单」里选择 CPP 表格、粘贴、浏览器助手或手动添加。也可搜索展品库。点铅笔设置必买。内置地图只定位到馆或片区，点摊位号可手动校正。</p>'+
  '<h3>规划路线</h3><p>选好票种和入口，点「路线规划」。点「逛摊顺序」右侧的排序按钮，可选按热度、按距离、自定义或 AI 智能排序。AI 在本机结合起点、距离、热度和必买标记安排先后。勾选「逛完后用 AI 重排」，每次点「已逛完」都会从这一摊重新安排余下路线。自定义时可以拖动或点击手柄调整顺序。场馆通行以现场指引为准。</p>'+
  '<h3>逛摊与回访</h3><p>点「已逛完」从刚打卡的位置继续。排队太久可以点「稍后再逛」，逛完另外两摊后，顺路时会提醒回访。切到心愿单可核对红色未逛和绿色已逛的摊位，点勾可恢复。拖动地图和清单之间的横条。上拉看完整清单，下拉看全图。双指可以缩放地图。</p>'+
- '<h3>本机数据与隐私</h3><p>仅在本机解析导入文件并计算路线，不向本站上传心愿单。访问网页时托管服务可能处理 IP、请求时间等访问日志。清单持续保留到手动清除或浏览器回收空间，可在「更多 → 本机备份」中清除。共用设备时请留意隐私。</p>'+
+ '<h3>本机数据与隐私</h3><p>清单、个人底图和进度保存在当前设备的浏览器中。换浏览器或清理数据前，请先在「更多」做本机备份，另存原始底图。</p>'+
+ '<p>仅在本机解析导入文件并计算路线，不向本站上传心愿单。访问网页时托管服务可能处理 IP、请求时间等访问日志。清单持续保留到手动清除或浏览器回收空间，可在「更多 → 本机备份」中清除。共用设备时请留意隐私。</p>'+
  '<h3>清单和分享</h3><p>「更多」里可传到手机、保存路线和分享工具。普通分享仅含本站网址。个人码与备份包含清单，持有者可读取，请勿公开。</p>'+
  anchor('https://www.allcpp.cn/allcpp/event/event.do?event=7454','查看 CPP 活动公告','Info'))
 }

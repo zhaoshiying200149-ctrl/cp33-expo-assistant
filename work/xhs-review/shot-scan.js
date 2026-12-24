@@ -245,7 +245,7 @@ const CPPShot = (() => {
       return extract(c,raw,winner);
     }).sort((a,b)=>a.y-b.y);
   }
-  async function read(file){
+  async function read(file,active=()=>true,tick=()=>{}){
     if(!file||!file.size||(file.type&&!/^image\/(jpe?g|png|webp)$/i.test(file.type)))throw Error('请选 JPG、PNG 或 WebP 截图。');
     if(file.size>18*1024*1024)throw Error('图片超过 18 MB，请分段截图。');
     const image=new Image(),url=URL.createObjectURL(file);
@@ -256,7 +256,16 @@ const CPPShot = (() => {
       const width=Math.min(w,1280,Math.floor(Math.sqrt(5200000*w/h))),c=canvas(width,Math.round(h*width/w));
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(image,0,0,c.width,c.height);
       image.removeAttribute('src');
-      try{return scan(c)}finally{c.width=c.height=0}
+      try{
+        if(!active())return [];
+        const fields=typeof WishFields!=='undefined'&&WishFields.scan(c);
+        if(!fields)return scan(c);
+        // Name suggestions are optional. A missing font or unavailable
+        // character decoder must not discard the booth and heat columns.
+        try{await WishLabels.fill(c,fields,active,tick)}
+        catch{for(const r of fields.rows)if(!r.circle)r.nameUncertain=true}
+        return active()?makeFieldShots(c,fields,file):[];
+      }finally{c.width=c.height=0}
     }finally{URL.revokeObjectURL(url)}
   }
   return {read,scan,same,canvas,raster,shape,spans};

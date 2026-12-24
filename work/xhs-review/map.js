@@ -7,10 +7,17 @@ function chosenGate(){
 }
 function indexMap(){
   W=1120;H=840;
-  $('base').innerHTML=Atlas.pic();
+  // Keep the original view dimensions used by the host ranker and print layer.
+  // A point saved against the old diagram has no corresponding booth on the new one.
+  if(S.gate==='own'&&!CPLinked.position(S.diagramStart?.linked)){
+    delete S.diagramStart;S.gate=S.ticket;toast('地图已更新，请重新选择场内起点。')
+  }
   $('world').style.width=W+'px';$('world').style.height=H+'px';
   $('wire').setAttribute('viewBox','0 0 '+W+' '+H);
-  entrances=Atlas.gates.map(([name,x,y],i)=>({name,id:String(i),x:x/W,y:y/H}));
+  entrances=Atlas.gates.slice(0,3).map(([name],i)=>{
+    const [x,y]=[[1283,1477],[1386,265],[1421,809]][i];
+    return {name,id:String(i),x:x/1644,y:y/1618}
+  });
   if(!chosenGate())S.gate=Journey.ok(S.ticket)?String(S.ticket):'0';
   S.gate=String(S.gate);
   fit()
@@ -19,16 +26,16 @@ function setGate(id){
   if(id==='pick'){
     stopZoomAnim();dismiss();lastTap=null;window.phoneHome?.expose();
     clearTimeout(toastTime);$('toast').hidden=true;
-    pick=true;view.classList.add('placing');$('pick').hidden=false;
+    pick='@';view.classList.add('placing');$('pick').hidden=false;draw();
     return
   }
   if(!Journey.ok(id))return;
   S.ticket=String(id);delete S.diagramStart;
   applyStart(S.ticket)
 }
-function assign(x,y){
+function assign(x,y,id){
   if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return toast('请点在示意图范围内');
-  S.diagramStart={x,y};applyStart('own')
+  S.diagramStart={x,y,linked:id};applyStart('own')
 }
 function applyStart(id){
   S.gate=id;
@@ -41,7 +48,7 @@ function applyStart(id){
 document.addEventListener('click',e=>{
   if(pick&&!e.target.closest('#stage,#gateOptions,#bigMap'))dismiss()
 },true);
-function locate(code){return Atlas.locate(code,false)}
+function locate(code){return CPLinked.position(code)}
 function exportMenu(){
  if(!S.items.length)return toast('请先添加摊位或导入心愿单。');
  if(!ordered.length)return visitHistory();

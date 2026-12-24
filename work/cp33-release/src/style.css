@@ -58,10 +58,11 @@ label.field{display:grid;gap:6px;margin-bottom:14px;font-weight:650;font-size:.9
 .pickupSwitch input[type=checkbox]:before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #1323424d;transition:transform .18s}
 .pickupSwitch input[type=checkbox]:checked{background:var(--rose)}.pickupSwitch input[type=checkbox]:checked:before{transform:translateX(18px)}
 .pickupPart+.pickupPart{margin-top:14px}
+.pickupBox .pickupNote{font-size:.8rem;line-height:1.55;margin-top:8px}
 .pickupLabel{display:block;margin-bottom:8px;font-weight:650;font-size:.94rem}
 .pickupList{display:grid;gap:8px;margin-bottom:8px}.pickupRow{display:flex;align-items:center;gap:8px}.pickupRow .textinput{flex:1}
 /* Captions line up with the code and phone columns; the space after them sits over the remove button. */
-.pickupCols{display:flex;gap:8px;margin-bottom:8px;font-weight:650;font-size:.94rem}.pickupCols span{flex:1;min-width:0}.pickupCols:after{content:"";width:40px;flex:none}
+.pickupCols{display:flex;gap:8px;margin-bottom:8px;font-weight:650;font-size:.94rem}.pickupCols span{flex:1;min-width:0}.pickupCols.multiple:after{content:"";width:40px;flex:none}
 @media(max-width:370px){.pickupRow,.pickupCols{gap:6px}.pickupRow .textinput{padding:10px 9px}}
 .pickupDrop{flex:none;width:40px;height:40px;border-radius:10px;color:#607187;display:grid;place-items:center}.pickupDrop:hover{background:#f3f6fa}
 .pickupAdd{width:100%;min-height:38px;border-style:dashed;color:#cd294b}.pickupAdd:hover{background:#fff1f4}

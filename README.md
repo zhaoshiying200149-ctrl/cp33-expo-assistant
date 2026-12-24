@@ -1,6 +1,41 @@
-# 逛本地图 · CP33 逛展助手
+# 我不要上班哈哈哈哈
 
-## V1.0.1 · 双端上线源码
+> **逛本地图 · CP33 逛展助手｜禁止商用**
+>
+> 个人逛展、学习和本地测试可免费使用。未经相关权利人事先书面授权，不得转售、换皮商用、接入广告变现或将项目代码用于商业产品和服务。注明出处不能代替授权。
+>
+> 欢迎分享仓库链接、提交改进。复制或修改须保留署名和许可。另行公开分发或对外托管须取得许可。第三方组件和素材按各自条款使用。详见[非商业使用许可](./LICENSE)。
+
+## V1.1.0 · CP33 联图与红线导航
+
+[下载 V1.1.0 和校验文件](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/V1.1.0) · 设计者 铁狼、江江、pigeonry
+
+放大地图可查看街道和摊位，联图包含 10,745 个点位。红色虚线连接带编号的路线点，绿色标记指示起点或当前位置，金色星标提示下一站。感谢 pigeonry 提供 [CP33 联图](./CP33-Map.html)。
+
+支持识别创摊和企业馆摊位。小红书版可从截图和粘贴的文字中提取摊位号、摊位名和热度，导入前请核对识别结果。两天的清单和打卡进度各自保存在本机。
+
+| 下载文件 | 对应版本 |
+| --- | --- |
+| `CP33-CloudBase.zip` | 腾讯云网页版 030，构建编号 `f45226bb5d35` |
+| `CP33-XHS-Review.zip` | 小红书小工具 1.1.0 送审包，审核状态以小红书为准 |
+| `CP33-XHS.zip` | 备用小工具包 |
+| `CP33-Offline.html`、`CP33-Excel.html` | 今日行程本地版和 Excel 导入助手 |
+
+联图接入代码位于 [fusion](./fusion/)。用 Node.js 24 和 Chrome 运行 `npm ci --ignore-scripts`、`npm test`、`npm run build`、`npm run test:browser`，可在本地构建并验证。下载后可用 `SHA256SUMS.txt` 校验发布包。
+
+## 历史版本 V1.0.2 · 场取清单
+
+在心愿单点作品右侧的「… → 编辑」，或手动添加摊位，然后打开「是否场取」。每件作品可保存最多 20 组场取码和选填的手机号。场取时间可直接输入 1030，也可用滚轮选择。暂时没有码，可以先记时间。
+
+同摊未取作品的时间会按先后显示在清单和路线中。勾选已逛后，对应时间会移除，取消勾选可恢复。关闭场取并保存会清除该作品的场取信息。场取时间不改变路线排序。
+
+**个人码、清单文件和备份会包含你填写的场取码与手机号，请勿公开转发。** 普通的「分享工具」链接不带清单。旧清单仍可导入。
+
+网页版 028 保留进出场指南、票种与入场口、路线底部导入和首次使用提示。网页版和离线版使用 work/cp33-release/web/ 的网页专用文件，未覆盖部分使用 work/cp33-release/src/。两版小红书打包脚本继续读取 src/，送审包为 CP33-XHS-Review.zip。GitHub 发布与小红书审核独立进行，仓库中的包不代表小红书已上线的版本。
+
+网页构建编号为 0f1bc885e2c4。感谢 [BaoxinXing2](https://github.com/BaoxinXing2) 贡献场取功能。构建后运行 node work/test-pickup.cjs 可验证表单、时间滚轮、备份恢复和打卡。
+
+## 历史版本 V1.0.1 · 双端上线源码
 
 这个 GitHub 标签对应腾讯云网页版 020 和小红书已发布的「逛本地图」1.0.0。仓库版本号与平台版本号分别记录。更新仓库不会自动部署到腾讯云或向小红书送审。
 
@@ -9,11 +44,11 @@
 | [腾讯云网页版](https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/) | `work/cp33-release/src/`、`work/cpp-helper/` | `CP33-CloudBase.zip` | Excel、CSV、TSV、粘贴文字、手动添加 |
 | 小红书小工具 | `work/xhs-review/` 与共享网页代码 | `CP33-XHS-Review.zip` | 多选 CPP 心愿单截图、粘贴文字、手动添加、心愿单码 |
 
-`work/xhs/` 生成的 `CP33-XHS.zip` 是备用版本。当前小红书上线版本对应带有 `Review` 的包。
+`work/xhs/` 生成的 `CP33-XHS.zip` 是备用版本。当时小红书上线版本对应带有 `Review` 的包。
 
 从 CPP 导入心愿单后，可按摊位合并展品、标记必买、调整路线和打卡。首次打开显示导入指引。两端的清单与进度各自保存在本机。清除数据或更换设备前请先备份。
 
-### 版本核验
+### V1.0.1 版本核验
 
 - 腾讯云网页构建编号为 `5d8c11dc874a`。上线站点与发布包的 18 个文件逐一比对一致。重新打包时 ZIP 的时间戳可能变化，请对比解压后的内容。
 - 小红书 1.0.0 送审包共 186947 字节，SHA-256 为 `22437dd3c5ee7a6a689edbd1923ef12bf49d0ebd034b752a4e1c8c3fad0f4b64`。
@@ -67,6 +102,7 @@ node work/xhs-review/qa020.cjs full
 
 ## 下载与发布
 
+- [V1.0.2 场取版下载](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/tag/V1.0.2)
 - [V1.0.1 源码与发布包](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/tag/V1.0.1)
 - [最新自动构建](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/latest)
 

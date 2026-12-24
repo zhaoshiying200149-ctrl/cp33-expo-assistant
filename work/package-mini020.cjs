@@ -14,6 +14,7 @@ for(const [dir,name] of [['xhs-review','CP33-XHS-Review.zip'],['xhs','CP33-XHS.z
  assert(css.includes('touch-callout:none')&&css.includes('#wipePanel'));
  assert(!/示例清单|时间规划|上传场地图|requestFullscreen|choosePhoto/.test(html+js));
  assert(!/id="photo"/.test(html));
+ assert(js.includes('禁止商用')&&js.includes('事先书面授权'),name+' 缺少禁止商用声明');
  if(dir==='xhs-review')assert(entries['card-codec.js']&&js.includes('非营利声明')&&js.includes('shotFiles'));
  const dest=path.join(out,name);
  fs.writeFileSync(dest,data);

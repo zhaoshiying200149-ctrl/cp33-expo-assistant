@@ -3,7 +3,7 @@ function cppGuide(){
  modal('电脑助手',`<div class="cppPhone cppImport">
  <p>适用于电脑版 Edge 和 Chrome。扩展由逛本地图提供，尚未上架商店。</p>
  <ol class="cppSteps">
- <li><a class="helperLink" href="./cp33-helper.zip?v=102" download="cp33-helper.zip">下载导入助手 ZIP</a>，解压到固定文件夹。</li>
+ <li><a class="helperLink" href="./cp33-helper.zip?v=103" download="cp33-helper.zip">下载导入助手 ZIP</a>，解压到固定文件夹。</li>
  <li>打开浏览器的扩展管理页，启用开发者模式，点「加载已解压的扩展程序」，选择含 manifest.json 的文件夹。</li>
  <li>在 CPP 官网登录，进入「想看的展品」并选择 <strong>COMICUP 33</strong>。点击工具栏的「逛本地图 · CPP 心愿单助手」，核对本页展品并勾选。</li>
  <li>选「导入逛本地图」打开逛本地图，或「保存清单文件」后在这里打开。多页请逐页导入，重复项会合并。</li>

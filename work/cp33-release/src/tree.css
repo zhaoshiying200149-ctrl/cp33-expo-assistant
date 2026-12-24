@@ -82,11 +82,14 @@
 .treeEntry .pickupTag {
   background: #e7efff;
   color: #1d5bd8;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 0 5px;
   border-radius: 6px;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 .treeEntry.wishStop .idrow { color: #c02848 }
 .treeEntry.wishStop.visited .workText, .treeEntry.wishStop.visited .visit { opacity: .7 }
