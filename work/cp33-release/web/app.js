@@ -15,8 +15,9 @@ const mk=o=>{const a={...o,booth:norm(o.booth),title:o.title?.trim()||o.booth,ui
 // On-site pickup codes exist only while the switch is on, each with the phone number it was ordered under.
 // Earlier records kept a bare code, which is read as a code without a phone.
 const pickupMax=20,pickupLen=64,phoneLen=24;
-// Older drafts attached notes to individual code rows. Keep their context on first edit.
-function pickupNoteOf(item){
+// Keep notes from earlier pickup forms and individual code rows.
+function memoOf(item){
+ if(typeof item.memo==='string')return item.memo
  if(typeof item.pickupNote==='string')return item.pickupNote
  const rows=pickupCodes(item.pickupCodes)
  return rows.map((row,i)=>!row.note?'':rows.length===1?row.note:(row.code||'第 '+(i+1)+' 条')+' · '+row.note).filter(Boolean).join('\n')
@@ -371,13 +372,22 @@ function shiftItem(id,target,after,focus=false){
 function pickupSummary(a){
  if(!a.pickup)return '';
  const lines=pickupCodes(a.pickupCodes).map(r=>[r.code,r.phone].filter(Boolean).map(esc).join(' · ')).filter(Boolean);
- const note=pickupNoteOf(a);
- if(note)lines.push(esc(note));
  return '<details class="pickupPrivate"><summary>查看场取信息 '+esc(a.pickupTime||'')+'</summary>'+
    lines.map(line=>'<p>'+line+'</p>').join('')+
    (a.pickupImage?button('pickupView','查看场取图片','btn','Image',a.uid):'')+'</details>'
 }
+function memoSummary(a){
+ const note=memoOf(a),images=a.memoImages||[];
+ if(!note&&!images.length)return '';
+ return '<details class="pickupPrivate"><summary>查看备注</summary>'+
+   (note?'<p>'+esc(note)+'</p>':'')+
+   (images.length?button('memoView','查看 '+images.length+' 张备注图片','btn','Image',a.uid):'')+'</details>'
+}
 const actions={
+ memoView:id=>{
+   const images=item(id)?.memoImages||[];
+   if(images.length)modal('备注图片','<div class="pickupFull">'+images.map((src,i)=>'<img alt="备注图片 '+(i+1)+'" src="'+esc(src)+'">').join('')+'</div>')
+ },
  pickupView:id=>{
    const src=item(id)?.pickupImage;
    if(src)modal('场取图片','<div class="pickupFull"><img alt="场取凭证" src="'+esc(src)+'"></div>')
@@ -780,7 +790,7 @@ function locateStop(b,focus=true,workId=''){
  $('bubble').innerHTML=`<div class="flex stopHead"><b>${esc(b)} · ${esc(g.pos.zone||g.pos.level)}</b>
    ${tool('linkedDoors','从这里找门','DoorOpen',b)}${tool('edit','编辑','Pencil',selected.uid)}${tool('dismiss','关闭摊位详情','X')}</div>`+
    (!plain&&g.passageNote?'<div class="viaHint">'+esc(g.passageNote)+'</div>':'')+
-   live.map(a=>(a.uid===workId&&live.length>1?'<p class="chosenWork">':'<p>')+(plain?'<b class="'+(a.done?'seen':'unseen')+'">'+(a.done?'✓ 已逛':g.deferred?'○ 待回访':'○ 未逛')+'</b>　':'')+esc(a.title)+'　'+esc(a.circle||'')+(a.quantity?' · '+a.quantity+' 件':'')+(a.price!=null?' · 总价 ¥'+format(a.price):'')+'</p>'+pickupSummary(a)).join('')+
+   live.map(a=>(a.uid===workId&&live.length>1?'<p class="chosenWork">':'<p>')+(plain?'<b class="'+(a.done?'seen':'unseen')+'">'+(a.done?'✓ 已逛':g.deferred?'○ 待回访':'○ 未逛')+'</b>　':'')+esc(a.title)+'　'+esc(a.circle||'')+(a.quantity?' · '+a.quantity+' 件':'')+(a.price!=null?' · 总价 ¥'+format(a.price):'')+'</p>'+pickupSummary(a)+memoSummary(a)).join('')+
    (same.length?'<p>'+area+'　'+same.map(related).join(' ')+'</p>':'')+
    (nearbyIds.length?'<p>附近摊位　'+nearbyIds.map(group).filter(Boolean).map(related).join(' ')+'</p>':'')+stopButtons(g)+(CPLinked.community?.wishEntry(b)||'');
  $('bubble').hidden=false;$('bubble').scrollTop=0;renderList();draw();
@@ -918,9 +928,13 @@ function edit(id){
  <div class="pickupPart"><label class="pickupLabel" for="pickupTime">场取时间</label>
  <div class="pickupTimeRow"><input class="textinput" type="text" inputmode="numeric" maxlength="5" id="pickupTime" value="${esc(a.pickupTime||'')}" placeholder="选填，如 1030" autocomplete="off"><button type="button" class="pickupPick" id="pickupPick" aria-expanded="false" aria-controls="pickupWheel" aria-label="滑动选择场取时间" title="滑动选择">${ic('ChevronDown')}</button></div>
  <div id="pickupWheel" class="wheel" hidden></div></div>
- <div class="pickupPart"><label class="pickupLabel" for="pickupNote">场取备注 <span>（选填）</span></label>
- <textarea class="textinput" id="pickupNote" rows="3" maxlength="4096" placeholder="例如：凭订单截图领取，帮朋友代取一份">${esc(pickupNoteOf(a))}</textarea></div>
  </div></div>
+ <div class="workMemo"><label class="pickupLabel" for="memo">备注 <span>（选填）</span></label>
+ <textarea class="textinput" id="memo" rows="3" maxlength="4096" placeholder="例如：帮朋友留意一份，或记下领取方式">${esc(memoOf(a))}</textarea>
+ <div id="memoImages"></div>
+ <button type="button" id="memoUpload" class="btn pickupAdd">${ic('Image')}添加备注图片（最多 3 张）</button>
+ <input type="file" accept="image/*" id="memoFiles" multiple hidden>
+ <p class="pickupNote">备注和图片仅供自己查看，随清单文件备份。</p></div>
  ${a.status||a.original?'<div class="tip">'+esc([a.original,a.type,a.status].filter(Boolean).join(' · '))+'</div>':''}
  ${end(isNew?'':button('remove','删除','link del','Trash2',a.uid),f(),button('close','取消'),'<button type="submit" class="btn primary">保存摊位</button>')}</form>`);
  $('code').required=true;$('code').maxLength=48;
@@ -928,6 +942,16 @@ function edit(id){
  $('quantity').min='1';$('quantity').max='99999';$('quantity').step='1';
  let pickupImage=a.pickupImage||'',processing=false;
  const file=$('pickupFile'),preview=$('pickupPreview'),upload=$('pickupUpload'),submit=$('editor').querySelector('[type=submit]');
+ const memoUpload=$('memoUpload'),memoFiles=$('memoFiles'),memoPreview=$('memoImages');
+ let memoImages=(a.memoImages||[]).slice(0,3);
+ async function processImages(job){
+   if(processing)return;
+   error('');
+   processing=upload.disabled=memoUpload.disabled=submit.disabled=true;
+   try{await job()}
+   catch(e){if(submit.isConnected)error(e.message)}
+   finally{processing=upload.disabled=submit.disabled=false;memoUpload.disabled=memoImages.length>=3}
+ }
  function drawPickupImage(){
    upload.lastChild.textContent=pickupImage?'替换图片':'上传图片';
    preview.innerHTML=pickupImage?'<button type="button" aria-label="放大场取图片"><img alt="场取凭证" src="'+esc(pickupImage)+'"></button><button class="link del" type="button">移除图片</button>':'';
@@ -941,10 +965,27 @@ function edit(id){
  file.onchange=async()=>{
    const image=file.files[0];file.value='';
    if(!image)return;
-   processing=upload.disabled=submit.disabled=true;
-   try{pickupImage=await compressLocalPhoto(image);drawPickupImage()}
-   catch(e){if(file.isConnected)error(e.message)}
-   finally{processing=upload.disabled=submit.disabled=false}
+   await processImages(async()=>{pickupImage=await compressLocalPhoto(image);drawPickupImage()})
+ };
+ function drawMemoImages(){
+   memoUpload.disabled=processing||memoImages.length>=3;
+   memoPreview.innerHTML=memoImages.map((src,i)=>'<div><button type="button" aria-label="放大备注图片 '+(i+1)+'"><img alt="备注图片 '+(i+1)+'" src="'+esc(src)+'"></button><button class="link del" type="button" aria-label="移除备注图片 '+(i+1)+'">移除</button></div>').join('');
+   Array.from(memoPreview.children).forEach((row,i)=>{
+     row.firstElementChild.onclick=()=>row.classList.toggle('large');
+     row.lastElementChild.onclick=()=>{memoImages.splice(i,1);drawMemoImages()}
+   })
+ }
+ drawMemoImages();
+ memoUpload.onclick=()=>memoFiles.click();
+ memoFiles.onchange=async()=>{
+   const files=Array.from(memoFiles.files);memoFiles.value='';
+   if(!files.length)return;
+   if(files.length+memoImages.length>3)return error('每项备注最多添加 3 张图片。');
+   await processImages(async()=>{
+     const added=[];
+     for(const image of files)added.push(await compressLocalPhoto(image));
+     memoImages=memoImages.concat(added);drawMemoImages()
+   })
  };
  const typed=()=>[...codeList.querySelectorAll('.pickupRow')].map(r=>{const [code,phone]=r.querySelectorAll('input');return {code:code.value,phone:phoneOf(phone.value)}});
  // Redraw so row numbers stay right; focus follows the row that was added or removed.
@@ -1015,11 +1056,11 @@ function edit(id){
   if(on&&time&&!timeOf(time))return error('场取时间请按 24 小时制填写，例如 10:30。');
   const bad=on&&rows.find(r=>r.phone&&!phoneOk(r.phone));
   if(bad)return error('手机号格式不对，请只填数字，例如 13812345678。');
-  const o=mk({booth,title:$('book').value,circle:$('circle').value.trim(),must:$('must').checked,urgent:$('urgent').checked,quantity:+$('quantity').value||1,price:$('price').value===''?null:+$('price').value,heat:$('heat').value===''?null:+$('heat').value,...(on?{pickup:true,pickupCodes:rows,pickupTime:time,pickupImage,pickupNote:$('pickupNote').value.trim()}:{})});
+  const o=mk({booth,title:$('book').value,circle:$('circle').value.trim(),must:$('must').checked,urgent:$('urgent').checked,quantity:+$('quantity').value||1,price:$('price').value===''?null:+$('price').value,heat:$('heat').value===''?null:+$('heat').value,memo:$('memo').value.trim(),memoImages,...(on?{pickup:true,pickupCodes:rows,pickupTime:time,pickupImage}:{})});
   if(S.items.some(b=>b.uid!==id&&sameItem(b)===sameItem(o)))return error('清单已有相同摊位和作品。');
   if(isNew&&S.items.length>=2000)return error('清单最多保留 2,000 项。');
   if(isNew)S.items.push(o)
-  else {const prev=a.booth; Object.assign(a,o,{uid:id,done:a.done}); if(!o.pickup){delete a.pickup;delete a.pickupCodes;delete a.pickupTime;delete a.pickupImage;delete a.pickupNote} if(prev!==booth&&!S.items.some(w=>w.booth===prev)){S.deferred=S.deferred.map(b=>b===prev?booth:b); S.visitTrail=S.visitTrail.map(b=>b===prev?booth:b)}}
+  else {const prev=a.booth; Object.assign(a,o,{uid:id,done:a.done}); delete a.pickupNote; if(!o.pickup){delete a.pickup;delete a.pickupCodes;delete a.pickupTime;delete a.pickupImage} if(prev!==booth&&!S.items.some(w=>w.booth===prev)){S.deferred=S.deferred.map(b=>b===prev?booth:b); S.visitTrail=S.visitTrail.map(b=>b===prev?booth:b)}}
   close();dismiss();refresh(true,true);
   toast('已保存 '+booth+(!locate(booth)?'，点摊位号可核对编号':isPlanned()?'，路线已更新':''));
  };

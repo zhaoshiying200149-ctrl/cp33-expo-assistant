@@ -59,6 +59,22 @@ async function run(b,w,h,full=false){
      await tap('[data-do=lkZoneList]');await tap('.lkResults [data-do=lkZone]');await wait(350)
      assert.equal((await state()).chosen,'蝴蝶蓝的世界')
      if(full)await shot('zonefocus')
+     if(full){
+       for(const [query,zone,street,booth] of [
+         ['夏以昼','临空市','夏以昼街道','肆己16'],
+         ['F1','欧美竞体','F1一级方程式赛车','肆Z51'],
+         ['崩坏：星穹铁道','miHoYo','崩坏：星穹铁道','捌壬27'],
+         ['缘记严选脊骨煲','蓝色彼岸花','缘记严选脊骨煲','贰乙01'],
+         ['DC·超蝙','欧美联盟','DC·超蝙','肆N06']
+       ]){
+         await tap('#lkSearch');await l('#lkQ').fill(query)
+         await p.locator('[data-do=lkZoneList]').filter({hasText:zone}).first().tap()
+         const lane=p.locator('[data-do=lkZone]').filter({hasText:street}).first()
+         assert.ok((await lane.innerText()).includes(booth),street)
+         await lane.tap()
+         await p.waitForFunction(name=>CPLinked.snapshot().chosen===name,zone)
+       }
+     }
      await tap('#lkHalls');await tap('[data-do=lkGo][data-v="1"]');await wait(320)
      assert.equal((await state()).hall,1)
      if(full)await shot('hallfocus')

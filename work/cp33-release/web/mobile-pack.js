@@ -26,12 +26,15 @@ const MobilePack=(()=>{
    if(shared==='unset')p.needsGate=true;
    const pickup=packPickup(s.items);
    if(pickup.length)p.pickup=pickup;
-   const extras=[];
+   const extras=[],notes=[];
    s.items.forEach((a,i)=>{
-     const note=a.pickup?a.pickupNote||'':'';
-     if(a.quantity||a.pickup&&a.pickupImage||note)extras.push([i,a.quantity||1,a.pickup?a.pickupImage||'':'',note])
+     const photo=a.pickup?a.pickupImage||'':'';
+     if(a.quantity||photo)extras.push([i,a.quantity||1,photo])
+     const note=memoOf(a),images=a.memoImages||[];
+     if(note||images.length)notes.push([i,note,images])
    });
    if(extras.length)p.extras=extras;
+   if(notes.length)p.notes=notes;
    if(hand)p.rank=hand.map(a=>ids.get(a.uid));
    const rows=boothRows(s.items);
    function indices(codes,allow){
@@ -63,7 +66,7 @@ const MobilePack=(()=>{
    return p
  }
  function encode(p,base){
-   if(p.extras?.some(row=>row[2]))return null; // Never put a pickup photo in a QR or URL.
+   if(p.extras?.some(row=>row[2])||p.notes?.some(row=>row[2].length))return null;
    const bytes=fflate.strToU8(JSON.stringify(p));
    if(bytes.length>131072)return null;
    const raw=fflate.zlibSync(bytes,{level:8});
@@ -104,17 +107,30 @@ const MobilePack=(()=>{
    });
    const index=i=>{check(Number.isInteger(i)&&i>=0&&i<items.length);return items[i]};
    restorePickup(p.pickup,items,check);
+   const validPhoto=photo=>typeof photo==='string'&&photo.length<655000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(photo);
    if(p.extras!==undefined){
      check(Array.isArray(p.extras)&&p.extras.length<=items.length);
      for(const row of p.extras){
        check(Array.isArray(row)&&(row.length===3||row.length===4));
        const [i,quantity,photo,note='']=row,a=index(i);
-       check(typeof note==='string'&&note.length<=4096&&(!note||a.pickup));
+       check(typeof note==='string'&&note.length<=4096);
        check(!a.quantity&&Number.isInteger(quantity)&&quantity>=1&&quantity<=99999);
-       check(typeof photo==='string'&&(!photo||(a.pickup&&photo.length<655000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(photo))));
+       check(photo===''||a.pickup&&validPhoto(photo));
        a.quantity=quantity;
        if(photo)a.pickupImage=photo;
-       if(note)a.pickupNote=note
+       if(note)a.memo=note
+     }
+   }
+   if(p.notes!==undefined){
+     check(Array.isArray(p.notes)&&p.notes.length<=items.length);
+     const seen=new Set();
+     for(const row of p.notes){
+       check(Array.isArray(row)&&row.length===3);
+       const [i,note,images]=row,a=index(i);
+       check(!seen.has(i)&&typeof note==='string'&&note.length<=4096);
+       check(Array.isArray(images)&&images.length<=3&&images.every(validPhoto));
+       seen.add(i);
+       a.memo=note;a.memoImages=images
      }
    }
    const rank=p.rank;

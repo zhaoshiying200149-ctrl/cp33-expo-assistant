@@ -5,6 +5,7 @@ const { isIP } = require('node:net')
 const { promisify } = require('node:util')
 const { gzipSync } = require('node:zlib')
 const { Worker } = require('node:worker_threads')
+const { streetBoardKey } = require('./board-keys.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const derive = promisify(scrypt)
@@ -17,14 +18,14 @@ function boardLimits() {
   const lines = fs.readFileSync(path.join(__dirname, '../CP33-Map.html'), 'utf8').split('\n')
   const [, booths] = JSON.parse(lines[125].split(',pics=')[0].slice(11))
   const zones = JSON.parse(lines[293].split('.map(')[0].split('zoneIndex=')[1])
-  const limits = new Map([['all', 500]])
-  for (let h = 0; h < 8; h++) limits.set('h'+h, 500)
+  const limits = new Map([['all', 1000]])
+  for (let h = 0; h < 8; h++) limits.set('h'+h, 1000)
   zones.forEach(([, name, groups], index) => {
     const zone = 'z'+index
-    limits.set(zone, 100)
+    limits.set(zone, 300)
     const streets = [...new Set(groups.map(row => row[3] || name))]
     streets.forEach((street, n) => {
-      if (street !== name) limits.set(zone+'.'+n, 100)
+      if (street !== name) limits.set(streetBoardKey(index,n,street), 300)
     })
   })
   for (const [id] of booths) limits.set('b'+id, 1)

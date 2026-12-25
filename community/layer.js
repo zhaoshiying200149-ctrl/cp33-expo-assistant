@@ -21,7 +21,7 @@ function createBoardLayer(map) {
     if(parent)places.get(parent).children.push(key)
     return place
   }
-  const world=add('all','全场公告',null,[plaza[0],plaza[1]+103],()=>go(-1))
+  const world=add('all','全场留言板',null,[plaza[0],plaza[1]+103],()=>go(-1))
   axes.forEach((_,h)=>{
     const point=h===7?middles[h]:uv(h,338,h%2?106:60)
     halls.push(add('h'+h,title(h)+' 馆',null,point,()=>go(h)))
@@ -35,14 +35,14 @@ function createBoardLayer(map) {
     for(const lane of z.streets){
       let street=zone
       if(lane.name!==z.name){
-        street=add(key+'.'+lane.n,lane.name,'h'+z.h,lane.box.mid,()=>jumpIP(z.id,lane.n))
+        street=add(streetBoardKey(z.id,lane.n,lane.name),lane.name,'h'+z.h,lane.box.mid,()=>jumpIP(z.id,lane.n))
         street.zone=z
       }
       laneIds.set(lane,street.key)
       streets.push({place:street,lane})
     }
   }
-  for(const p of arr)add('b'+p.id,displayName(p),laneIds.get(p.lane)||'h'+p.h,p.pt,()=>focusBooth(displayName(p)))
+  for(const p of arr)add('b'+p.id,displayName(p),laneIds.get(p.lane)||'h'+p.h,p.pt,()=>{host.expose();focusBooth(displayName(p))})
 
   let enabled=false, totals=new Map(), activeBooths=[], readAt=0
   const empty={messages:0,threads:0,people:0,intensity:0}
@@ -141,7 +141,7 @@ function createBoardLayer(map) {
       return host.button('cbBoard','<span><b>'+esc(prefix+place.name)+'</b><small>'+ui.previewText(stats(key))+' · 查看与定位</small></span>'+ic('ChevronRight'),'lkRow','',key)
     }).join('')
   }
-  host.bind({cbBoard:ui.board,cbProfile:()=>ui.account(),cbAdmin:ui.admin})
+  host.bind({cbBoard:key=>ui.board(key,true),cbProfile:()=>ui.account(),cbAdmin:ui.admin})
   function heat(){
     if(!enabled)return
     const {vw,vh,zoom,level}=view()
@@ -229,15 +229,6 @@ function createBoardLayer(map) {
     const fromZoom=previousZoom
     previousZoom=zoom
     const used=new Set(),boxes=[]
-    // A badge must not intercept taps on the booth numbers. Prefer a clear
-    // diagonal aisle, even if the nearest free space is on the other side.
-    const stalls=[]
-    if(zoom>=4.9&&activeBooths.length){
-      for(const p of arr){
-        const [x,y]=screen(p.pt)
-        if(x>=-25&&x<=vw+25&&y>=-12&&y<=vh+12)stalls.push([x,y])
-      }
-    }
     if(level)for(const hall of halls){
       const [x,y]=screen(hall.point)
       boxes.push([x-92,y-24,x+92,y+24])
@@ -254,18 +245,17 @@ function createBoardLayer(map) {
       const [cx,cy]=screen(point)
       const count=stats(key)
       const booth=kind==='booth',small=vw<520||vh<440
-      const w=kind==='world'?164:booth?52:small?128:154,h=kind==='world'?54:booth?24:small?40:46
+      const w=kind==='world'?164:booth?22:small?128:154,h=kind==='world'?54:booth?22:small?40:46
       for(const [dx,dy] of offsets){
         const x=cx+dx-w/2,y=cy+dy-h/2
         if(kind==='street'){
           if(x+w < -24||x>vw+24||y+h < -24||y>vh+24)continue
-          hits.push({x:x+w/2,y:y+h/2,w,h,click:()=>ui.board(key)})
+          hits.push({x:x+w/2,y:y+h/2,w,h,click:()=>ui.board(key,true)})
         }else{
           if(x<4||x+w>vw-4||y<4||y+h>vh-4)continue
-          if(stalls.some(([u,v])=>u>x-23&&u<x+w+23&&v>y-11&&v<y+h+11))continue
-          if(boxes.some(b=>x<b[2]+4&&x+w>b[0]-4&&y<b[3]+4&&y+h>b[1]-4))continue
+          if(!booth&&boxes.some(b=>x<b[2]+4&&x+w>b[0]-4&&y<b[3]+4&&y+h>b[1]-4))continue
         }
-        boxes.push([x,y,x+w,y+h])
+        if(!booth)boxes.push([x,y,x+w,y+h])
         used.add(key)
         let node=nodes.get(key)
         if(!node){
@@ -277,7 +267,7 @@ function createBoardLayer(map) {
             const surface=el('linkedSurface')
             node.onpointerdown=e=>surface.onpointerdown(e)
             node.onwheel=e=>surface.onwheel(e)
-            node.onclick=e=>{if(!e.detail)ui.board(key)}
+            node.onclick=e=>{if(!e.detail)ui.board(key,true)}
           }else node.onclick=()=>ui.board(key)
           nodes.set(key,node)
           layer.append(node)
@@ -292,11 +282,12 @@ function createBoardLayer(map) {
         node.style.width=w+'px'
         node.style.height=h+'px'
         node.className='cbBadge '+kind
-        const t=booth?count.messages+' 条':name+(kind==='hall'?'留言板':'')
+        const t=name+(kind==='hall'?'留言板':'')
         const sub=fresh()?ui.previewText(count):'点击查看讨论'
-        const markup='<b>'+esc(t)+'</b>'+(booth?'':'<small>'+sub+'</small>')
+        const markup=booth?'<span class="cbFlame" aria-hidden="true">🔥</span>':'<b>'+esc(t)+'</b><small>'+sub+'</small>'
         if(node.innerHTML!==markup)node.innerHTML=markup
         node.setAttribute('aria-label',name+' · '+sub)
+        if(booth)node.title=name+' · '+sub
         node.style.setProperty('--intensity',intensity)
         return
       }
@@ -313,8 +304,7 @@ function createBoardLayer(map) {
       }
     }
     if(zoom>=5){
-      const boothOffsets=[[54,-44],[-54,44],[-54,-44],[54,44],[0,-65],[0,65]]
-      for(const booth of activeBooths)badge(booth,booth.point,'booth',boothOffsets)
+      for(const booth of activeBooths)badge(booth,booth.point,'booth',[[0,0]])
       if(zoom<13.6){
         if(!anchored)anchorLanes()
         for(const {place,lane,anchor,min,target} of streets){
@@ -346,5 +336,6 @@ function createBoardLayer(map) {
     }
     for(const [key,node] of nodes)if(!used.has(key)){node.remove();nodes.delete(key)}
   }
-  return {heat,labels,entry,wishEntry:b=>entry(resolve(b)),searchRows,get enabled(){return enabled}}
+  const boothFlame=id=>enabled&&view().zoom>=5&&stats('b'+id).messages>0
+  return {heat,labels,entry,wishEntry:b=>entry(resolve(b)),searchRows,boothFlame,get enabled(){return enabled}}
 }

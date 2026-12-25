@@ -119,5 +119,12 @@ aside{border:0}.sidehead{padding:14px 16px 0}.sidehead h2{font-size:1.14rem}.act
 @media(max-width:400px){.itemTotals .field,.pickupCols,.pickupButtons .btn{font-size:12px}.itemTotals input,.pickupRow input.textinput{padding-inline:6px}}
 
 .pickupLabel span{font-weight:400;color:#64778a;font-size:.88em}
-#editor #pickupNote{display:block;width:100%;min-height:96px;line-height:1.55;resize:vertical;font-family:inherit}
+#editor #memo{display:block;width:100%;min-height:96px;line-height:1.55;resize:vertical;font-family:inherit}
+.workMemo{margin-top:14px}
+.workMemo .pickupNote{font-size:.8rem;line-height:1.55;margin-top:8px}
+#memoImages:not(:empty){display:flex;flex-wrap:wrap;gap:10px;margin-block:10px}
+#memoImages>div{display:grid;justify-items:center}
+#memoImages>div.large{width:100%}
+#memoImages img{display:block;width:68px;height:68px;object-fit:contain;background:#f2f6fa;border-radius:9px}
+#memoImages .large img{width:100%;height:auto}
 .pickupPrivate p{white-space:pre-wrap}

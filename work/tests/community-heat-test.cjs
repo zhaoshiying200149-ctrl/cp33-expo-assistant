@@ -3,8 +3,27 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
+const {streetBoardKey}=require('../../community/board-keys.js')
 const source=fs.readFileSync(path.join(__dirname,'../../community/layer.js'),'utf8')
 const applyBoardHeat=Function(source+'\nreturn applyBoardHeat')()
+test('12.25 底图换序后的街道保留 v1.1.1 留言板编号',()=>{
+  const map=fs.readFileSync(path.join(__dirname,'../../CP33-Map.html'),'utf8').split('\n')
+  const zones=JSON.parse(map[293].split('.map(')[0].split('zoneIndex=')[1])
+  const keys=new Map()
+  zones.forEach(([,zone,groups],index)=>{
+    const lanes=[...new Set(groups.map(group=>group[3]||zone))]
+    lanes.forEach((name,position)=>{
+      if(name===zone)return
+      const key=streetBoardKey(index,position,name)
+      assert.ok(!keys.has(key),key)
+      keys.set(key,name)
+    })
+  })
+  for(const [key,name] of Object.entries({
+    'z67.17':'流浪者中心街道','z67.18':'博潘',
+    'z146.3':'祁煜街道','z146.4':'沈星回街道','z146.5':'夏以昼街道'
+  }))assert.equal(keys.get(key),name)
+})
 function measure(counts){
   const totals=new Map(Object.entries(counts).map(([key,messages])=>[key,{messages}]))
   applyBoardHeat(totals)

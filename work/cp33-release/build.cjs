@@ -40,7 +40,7 @@ const linked=name=>fs.readFileSync(path.join(__dirname,'../../fusion',name),'utf
 const engine=require('../../fusion/engine.cjs')();
 const map=linked('map.js').replace('/* LINKED_MAP_CORE */',()=>engine);
 const code=[],styles=[];
-const html=embed(read('index.html').replace('<!-- LINKED_CONTROLS -->',()=>linked('controls.html')).replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));if(file==='app.js')code.push(linked('../community/ui.js'),linked('../community/layer.js'),linked('host.js'),map,'init();watchPassages();');return ''})
+const html=embed(read('index.html').replace('<!-- LINKED_CONTROLS -->',()=>linked('controls.html')).replace(/<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*>\s*<\/script>/gi,(_,file)=>{code.push(read(file));if(file==='app.js')code.push(linked('../community/ui.js'),linked('../community/board-keys.js'),linked('../community/layer.js'),linked('host.js'),map,'init();watchPassages();');return ''})
   .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*"\s*\/?>/gi,(_,file)=>{styles.push(read(file));return ''})).replace(/\n{3,}/g,'\n');
 styles.push(linked('map.css'),linked('../community/style.css'));
 if(code.length<25||styles.length<10||/<script\b/.test(html))throw Error('Unexpected asset list');

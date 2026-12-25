@@ -130,7 +130,7 @@ test('列表只返回标题、首楼和跳转编号，插帖与跟楼不会造�
   const last=await request('board?board='+board+'&before='+page.next)
   assert.equal(last.next,null)
   assert.deepEqual(page.topics.concat(last.topics).map(t=>t.id),ids)
-  for(const [key,cap] of [['z0',100],['h1',500],['all',500]])assert.equal((await request('board?board='+key)).cap,cap)
+  for(const [key,cap] of [['z0',300],['z0.0',300],['h1',1000],['all',1000]])assert.equal((await request('board?board='+key)).cap,cap)
 })
 test('打开最新 30 楼，向前翻页不受新楼影响',async()=>{
   const request=client(),board='b壹F48'

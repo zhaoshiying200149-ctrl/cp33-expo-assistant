@@ -6,7 +6,7 @@ const read = relative => fs.readFileSync(path.join(__dirname, relative), 'utf8')
 const lines = read('../CP33-Map.html').split('\n')
 const data = JSON.parse(lines[125].split(',pics=')[0].slice(11))
 const body = lines.slice(126,231).concat('const plaza=[822,809],title=i=>halls[i]',
-  lines.slice(245,249), lines.slice(252,260), lines.slice(628,629), lines.slice(763,767),
+  lines.slice(245,249), lines.slice(252,260), lines.slice(639,640), lines.slice(774,778),
   read('route.js'), 'return {linkedRoute,linkedOptimize,grid,by,arr,halls}')
 const {linkedRoute,linkedOptimize,grid,by,arr,halls} = new Function('DATA',body.join('\n'))(data)
 function verify(ids, start, detour) {

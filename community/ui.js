@@ -254,7 +254,7 @@ function createBoardUI({host, places, stats, refresh}) {
       managing=session.active
       if(managing){
         show('留言板管理','<p class="cbNotice">已登录。打开任意公告、场馆或街道主帖，即可置顶或删除该帖。</p>'+
-          '<div class="cbBar">'+btn('logout','退出管理','text')+btn('open','全场公告','primary')+'</div>',{
+          '<div class="cbBar">'+btn('logout','退出管理','text')+btn('open',places.get('all').name,'primary')+'</div>',{
             open:()=>board('all'),
             logout:async()=>{await request('admin/logout',{});managing=false;host.close();host.toast('已退出管理')}
           })
@@ -274,11 +274,12 @@ function createBoardUI({host, places, stats, refresh}) {
       panel.querySelector('[type=password]').onkeydown=e=>{if(e.key==='Enter')panel.querySelector('[data-cb=login]').click()}
     }catch(e){if(current(root))root.querySelector('.cbError').textContent=e.message}
   }
-  function board(key) {
+  function board(key,locate=false) {
     const place=places.get(key)
     if(!place)return
+    if(locate)place.locate()
     if(place.booth)return thread(key)
-    const title=key==='all'?'全场公告':place.name+' · 留言板'
+    const title=key==='all'?place.name:place.name+' · 留言板'
     const url='board?board='+encodeURIComponent(key)
     return load(title,url,({topics,cap,total,next})=>{
       const actions={create:()=>compose(key),locate:()=>{host.close();place.locate()},reload:()=>board(key)}
@@ -288,7 +289,7 @@ function createBoardUI({host, places, stats, refresh}) {
       if(children.length){
         content+='<details class="cbRelated"><summary>下属区域讨论 · '+children.length+' 处</summary>'
         for(const child of children){
-          actions[child]=()=>board(child)
+          actions[child]=()=>board(child,true)
           content+=btn(child,esc(places.get(child).name)+' · '+stats(child).messages+' 条')
         }
         content+='</details>'
@@ -374,7 +375,7 @@ function createBoardUI({host, places, stats, refresh}) {
     const query='thread?board='+encodeURIComponent(key)+'&id='+(id||0)
     return load(place.name,query,async ({topic,posts,total})=>{
       const title=place.booth?place.name+' · 留言':topic.title
-      const prefix=place.booth?'':btn('board','‹ '+(key==='all'?'全场公告':esc(place.name)+' 留言板'),'text')
+      const prefix=place.booth?'':btn('board','‹ '+esc(place.name)+(key==='all'?'':' 留言板'),'text')
       const empty='<div class="cbVacant"><span class="cbChatIcon"></span><p>这里空空如也，快来当第一个留言的人吧！</p></div>'
       const actions={board:()=>board(key),reload:()=>thread(key,id)}
       const controls=managing&&!place.booth?'<div class="cbAdmin">'+btn('pin',topic.pinned?'取消置顶':'置顶','text')+btn('remove','删除帖子','text')+'</div>':''
@@ -475,7 +476,7 @@ function createBoardUI({host, places, stats, refresh}) {
   }
   function editor(key) {
     const actions={back:()=>board(key)}
-    const root=show(key==='all'?'发布全场公告':'在'+places.get(key).name+'发帖',
+    const root=show('在'+places.get(key).name+'发帖',
       '<label>帖子标题<input maxlength="60" placeholder="一句话说说主题"></label>'+
       '<label>正文<textarea maxlength="1000" rows="5" placeholder="分享排队情况、现场见闻，或找找同好…"></textarea></label>'+
       tagOptions(key==='all')+'<div class="cbPreviews"></div><label class="cbUpload">'+ic('Plus')+'添加照片（最多 3 张）<input type="file" multiple accept="image/*"></label>'+

@@ -126,7 +126,7 @@ function drawPins(rr){
  const at=start?.pt||rr.traces[0]?.points[0]
  if(at&&rr.order.length)add(at,0,rr.start,start?'当前':'起点',true)
  rr.order.forEach((p,i)=>add(p.pt,i+1,p.id,original(p.id)))
- if(sel&&by.has(sel)&&!rr.order.some(p=>p.id===sel)&&sel!==rr.start)
+ if(sel&&by.has(sel)&&!rr.order.some(p=>p.id===sel)&&sel!==rr.start&&!community?.boothFlame(sel))
    add(by.get(sel).pt,-1,sel,displayName(by.get(sel)))
  for(const p of circles){
    block(p.x,p.y,p.r+1.5,p.r+1.5)

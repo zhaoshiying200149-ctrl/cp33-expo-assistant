@@ -45,6 +45,14 @@
 #linkedView .cbBadge.world{font-size:16px;letter-spacing:.3px}
 #linkedView .cbBadge.world::after{inset:-65% -23%}
 #linkedView .cbBadge.hall{font-size:14px}
+#linkedView .cbBadge.booth::before,#linkedView .cbBadge.booth::after{display:none}
+#linkedView .cbBadge.booth:focus-visible{outline:2px solid #007b70;border-radius:7px}
+#linkedView .cbFlame{
+ display:block;font-size:18px;line-height:1;transform:translateY(-10px);
+ opacity:calc(.75 + .25 * var(--intensity));
+ filter:brightness(calc(.82 + .46 * var(--intensity))) drop-shadow(0 0 3px #fff9);
+ transition:opacity .6s ease,filter .6s ease;
+}
 #linkedView .cbBadge{
  color:rgb(calc(21 + 109 * var(--intensity)),calc(90 - 36 * var(--intensity)),calc(88 - 79 * var(--intensity)));
  transition:color .6s ease
