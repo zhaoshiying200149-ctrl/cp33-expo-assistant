@@ -16,12 +16,12 @@ const Journey=(()=>{
  tickets[5]='常服摊主';groups[5]=['常服摊主'];captions[5]='常服摊主 北厅';direction[5]='北登录厅 NH';
  visitors[5]={key:'vendor',line:'摊主',gate:'北登录厅 NH',
    station:'2 号线 5 / 6 号口 · 17 号线 15 号口',
-   walk:'从国家会展中心站出站，沿外围通道到北广场，在 2、3 号馆之间的北登录厅入场。请认准「摊主入口」。',
-   drop:visitors[1].drop,lot:visitors[1].lot,address:visitors[1].address};
+   walk:'从国家会展中心站出站，按指引至北登录厅入场。建议摊主打车至10号门下车，从北登录厅进入场馆；自驾或货拉拉可由10号门前往北广场停车后入场。',
+   drop:'10 号门',lot:visitors[1].lot,address:visitors[1].address};
  tickets[6]='摊主COSER';groups[6]=['摊主COSER'];captions[6]='摊主COSER 东厅';direction[6]='东登录厅';
  visitors[6]={key:'vendorCoser',line:'摊主COSER',gate:'东登录厅',
    station:'建议打车至 14 号门，遵循现场指引',
-   walk:'特殊装扮摊主由东登录厅入场。摊主COSER通道与游客COSER通道为两条不同队伍，摊主队伍将早于游客队伍提前入场。',
+   walk:'建议打车至14号门，沿北侧外围动线，在2、3号馆之间的分流点分流后，由东登录厅入场。摊主COSER通道与游客COSER通道为两条不同队伍，摊主队伍将早于游客队伍提前入场。',
    drop:'14 号门',lot:'以现场指引为准',address:'高峰期若人流较多，将开启摊主辅助通道，请遵循现场指引。'};
  const ok=id=>/^[01256]$/.test(String(id));
  // The old 3 and 4 coordinates no longer apply. Preserve a custom origin and

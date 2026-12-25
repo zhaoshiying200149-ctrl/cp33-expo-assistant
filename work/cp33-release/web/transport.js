@@ -4,7 +4,7 @@
 const Transport=(()=>{
   const posters=[
     ['入场路线','guide/entry.jpg'],['地铁与票种','guide/metro.jpg'],['打车与停车','guide/parking.jpg'],
-    ['离场路线','guide/exit.jpg'],['离场交通','guide/leaving.jpg'],['摊主入口与停车场','guide/vendor.jpg']
+    ['离场路线','guide/exit.jpg'],['离场交通','guide/leaving.jpg'],['摊主入口与停车场','guide/vendor.jpg'],['摊主入场通知','guide/vendor-notice.jpg']
   ];
   const modes=[['metro','地铁 2 号线','TrainFront'],['shuttle','接驳车','BusFront'],['taxi','网约车','CarFront']];
   const exits={
@@ -38,8 +38,8 @@ const Transport=(()=>{
         '<p><b>上海南站</b>　乘 15 号线至娄山关路，换乘 2 号线。</p>'+
         '<p><b>浦东国际机场</b>　从浦东 1 号 2 号航站楼乘 2 号线直达。</p>'+
         '<p>乘 2 号线往蟠祥路·国家会计学院方向，到国家会展中心站下车。该站已非终点站。</p>'+original(1,'地铁换乘原图')+'</details>'+
-      '<p class="tg-note">'+(vendorCoser?'摊主COSER与游客COSER通道不同，请以现场分流和工作人员指引为准。':vendor?'下车点参考北广场方向，车辆通行及停车以现场指引为准。':'车位有限，电子围栏可能限制下车点，以现场为准。')+'</p>'+
-      '<div class="tg-links">'+original(vendor?5:0,'入场路线')+original(1,'地铁换乘')+original(2,'停车原图')+'</div>'
+      '<p class="tg-note">'+(vendorCoser?'摊主COSER与游客COSER通道不同，请以现场分流和工作人员指引为准。':vendor?'停车收费标准：6元/小时（48元封顶，不可过夜）；车辆通行及停车以现场指引为准。':'车位有限，电子围栏可能限制下车点，以现场为准。')+'</p>'+
+      '<div class="tg-links">'+original(vendor?5:0,'入场路线')+original(vendor?6:1,vendor?'摊主通知':'地铁换乘')+original(2,'停车原图')+'</div>'
   }
   function depart(key){
     const schedule=key==='shuttle'?'<div class="tg-hours"><strong>接驳车服务时间</strong><div>国展 P2 停车场<b>15:00–19:00</b></div><div>北广场停车场<b>16:00–19:00</b></div></div>':'';

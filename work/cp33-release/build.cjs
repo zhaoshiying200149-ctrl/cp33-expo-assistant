@@ -4,12 +4,14 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const src=path.join(__dirname,'src'),dist=path.join(__dirname,'dist');
 // The web app needs compression for wishlists and backups, but no map reader.
 const assets=path.join(__dirname,'assets');
-// Keep the reference posters byte-for-byte intact. Include their digests
+// Keep the reference posters and route images byte-for-byte intact. Include their digests
 // in the public URLs so an older browser or CDN cache cannot mix releases.
-const posters=['entry','exit','parking','leaving','metro','vendor'].map(key=>'guide/'+key+'.jpg');
+const posters=['entry','exit','parking','leaving','metro','vendor','vendor-notice'].map(key=>'guide/'+key+'.jpg');
+const routeMaps=['vendor-coser-route','vendor-route'].map(key=>'guide/'+key+'.png');
+const guides=[...posters,...routeMaps];
 fs.cpSync(assets,dist,{recursive:true,filter:file=>{
   const rel=path.relative(assets,file).split(path.sep).join('/');
-  if(rel.startsWith('guide/'))return posters.includes(rel);
+  if(rel.startsWith('guide/'))return guides.includes(rel);
   if(rel.startsWith('vendor/'))return ['vendor/fflate.js','vendor/fflate.LICENSE.txt'].includes(rel);
   return rel!=='bunny/train.svg'&&rel!=='bunny/upload.svg'
 }});
@@ -46,9 +48,10 @@ styles.push(linked('map.css'),linked('../community/style.css'));
 if(code.length<25||styles.length<10||/<script\b/.test(html))throw Error('Unexpected asset list');
 const sample=Object.fromEntries(['map','wish','route'].map(k=>[k,images['bunny/'+k+'.svg']]));
 let rawJS='const CP33Look='+JSON.stringify(sample)+';\n'+embed(code.join('\n;\n').replace(/(['"])bunny\/\1\s*\+\s*([A-Za-z_$][\w$.]*)\s*\+\s*(['"])\.svg\3/g,(_,a,key)=>'CP33Look['+key+']'));
-const guideUrls=posters.map(name=>{
+const guideUrls=guides.map(name=>{
   const bytes=fs.readFileSync(path.join(assets,name));
-  if(bytes.readUInt16BE(0)!==0xffd8||!rawJS.includes(name))throw Error('Invalid or unused guide: '+name);
+  const valid=name.endsWith('.png')?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):bytes.readUInt16BE(0)===0xffd8;
+  if(!valid||!rawJS.includes(name))throw Error('Invalid or unused guide: '+name);
   const url=name+'?v='+crypto.createHash('sha256').update(bytes).digest('hex').slice(0,16);
   rawJS=rawJS.replaceAll(name,url);
   return './'+url;

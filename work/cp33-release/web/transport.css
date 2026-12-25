@@ -50,6 +50,7 @@
 .tg-picks [data-visitor="2"]::before{background:#d76a00}
 .tg-body{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
 .tg-map{position:sticky;top:74px}
+.tg-route-image{display:block;width:100%;height:auto;border-radius:16px;background:#eef5f9}
 #tg .tg-line{justify-content:space-between;min-height:35px;color:var(--tg);font-size:16px;gap:3px}
 #tg .tg-line span,#tg .tg-line button{font-size:13px;gap:3px;flex:none}
 #tg .tg-line button{background:var(--tg);color:white;border-radius:10px;padding:0 10px;min-height:36px}
