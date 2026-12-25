@@ -32,12 +32,12 @@ patch('出发前用常用浏览器打开一次。离线时请从同一浏览器�
       '打开同一个文件继续使用。移动文件、清理数据或切换浏览器前，请先在本机备份。');
 patch('href="./cp33-helper.zip?v=103"', 'href="data:application/zip;base64,' + read('cp33-helper.zip','base64') + '"');
 const embedded=new Set();
-js=js.replace(/guide\/(?:entry|exit|parking|leaving|metro|vendor)\.jpg\?v=[a-f0-9]{16}/g,url=>{
+js=js.replace(/guide\/[\w-]+\.(?:jpg|png)\?v=[a-f0-9]{16}/g,url=>{
   const name=url.split('?')[0];
   embedded.add(name);
-  return 'data:image/jpeg;base64,'+read(name,'base64');
+  return 'data:image/'+(name.endsWith('.png')?'png':'jpeg')+';base64,'+read(name,'base64');
 });
-assert(embedded.size===6&&!/guide\/[\w-]+\.jpg/.test(js),'Expected all six guide posters embedded');
+assert(embedded.size===9&&!/guide\/[\w-]+\.(?:jpg|png)/.test(js),'Expected all nine guide images embedded');
 new vm.Script(js, {filename:script});
 assert(!/<\/script\b/i.test(js) && !/<\/style\b/i.test(css), 'Unexpected closing tag');
 
