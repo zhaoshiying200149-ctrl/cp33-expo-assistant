@@ -161,7 +161,7 @@ function createBoardLayer(map) {
     if(zoom<2.5)halls.forEach((place,h)=>glow(place,Math.min(105,32+zoom*78),middles[h]))
     if(level&&zoom<5)for(const place of zones)glow(place,40)
     if(zoom>=5)for(const {place,lane} of streets)if(place.key.includes('.'))glow(place,32,lane.box.mid)
-    if(zoom>=2.5)for(const booth of activeBooths)glow(booth,Math.min(52,10+zoom*1.5))
+    if(zoom>=2.5&&zoom<5)for(const booth of activeBooths)glow(booth,Math.min(52,10+zoom*1.5))
   }
   const nodes=new Map()
   // Choose aisle anchors once in map coordinates, even for offscreen streets.
@@ -284,7 +284,7 @@ function createBoardLayer(map) {
         node.className='cbBadge '+kind
         const t=name+(kind==='hall'?'留言板':'')
         const sub=fresh()?ui.previewText(count):'点击查看讨论'
-        const markup=booth?'<span class="cbFlame" aria-hidden="true">🔥</span>':'<b>'+esc(t)+'</b><small>'+sub+'</small>'
+        const markup=booth?'':'<b>'+esc(t)+'</b><small>'+sub+'</small>'
         if(node.innerHTML!==markup)node.innerHTML=markup
         node.setAttribute('aria-label',name+' · '+sub)
         if(booth)node.title=name+' · '+sub
@@ -336,6 +336,6 @@ function createBoardLayer(map) {
     }
     for(const [key,node] of nodes)if(!used.has(key)){node.remove();nodes.delete(key)}
   }
-  const boothFlame=id=>enabled&&view().zoom>=5&&stats('b'+id).messages>0
-  return {heat,labels,entry,wishEntry:b=>entry(resolve(b)),searchRows,boothFlame,get enabled(){return enabled}}
+  const boothHeatMarker=id=>enabled&&view().zoom>=5&&stats('b'+id).messages>0
+  return {heat,labels,entry,wishEntry:b=>entry(resolve(b)),searchRows,boothHeatMarker,get enabled(){return enabled}}
 }

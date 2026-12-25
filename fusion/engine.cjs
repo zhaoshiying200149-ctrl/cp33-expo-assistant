@@ -26,7 +26,7 @@ function buildEngine({vendorEntrance=true}={}){
  .replace("j>=0?String(j+1):n?'★ '+n:'✓'","n?n+'摊':'✓'").replace('t.length*7+12','t.length*8+13')
  .replaceAll('zoom<.56','zoom<.48').replace('zoom>=.56','zoom>=.48')
  .replace("if(sel&&by.has(sel)&&zoom>=.48)pin(by.get(sel),sel,blue,true)",
-   "if(sel&&by.has(sel)&&zoom>=.48&&!community?.boothFlame(sel))pin(by.get(sel),fromLinked(sel)||sel,navRose,true)")
+   "if(sel&&by.has(sel)&&zoom>=.48&&!community?.boothHeatMarker(sel))pin(by.get(sel),fromLinked(sel)||sel,navRose,true)")
  .replace("zoom>3?id:'★'","zoom>3?fromLinked(id):'★'"),
  part(879,890)+'\n return opts\n}',part(902,908),
  part(923,970).replace('paintLanes();drawLines(rr);','paintLanes();community?.heat();drawLines(rr);')
