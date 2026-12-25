@@ -10,7 +10,7 @@ async function compressLocalPhoto(file,avatarOnly=false) {
       const crop=avatarOnly?Math.min(w,h):0
       const ctx=canvas.getContext('2d')
       let last=0
-      for(const edge of avatarOnly?[320,240]:[2048,1600,1280,960]){
+      for(const edge of avatarOnly?[320,240]:[1600,1280,960,720]){
         const scale=Math.min(1,edge/(crop||Math.max(w,h)))
         if(last===scale)continue
         last=scale
@@ -19,9 +19,9 @@ async function compressLocalPhoto(file,avatarOnly=false) {
         ctx.fillStyle='#fff'
         ctx.fillRect(0,0,canvas.width,canvas.height)
         ctx.drawImage(image,crop?(w-crop)/2:0,crop?(h-crop)/2:0,crop||w,crop||h,0,0,canvas.width,canvas.height)
-        for(const quality of [.93,.87,.8,.72]){
+        for(const quality of [.86,.8,.72,.65]){
           const result=canvas.toDataURL('image/jpeg',quality)
-          if(result.length<(avatarOnly?155000:655000))return result
+          if(result.length<(avatarOnly?130000:465000))return result
         }
       }
       throw Error()
@@ -31,7 +31,8 @@ async function compressLocalPhoto(file,avatarOnly=false) {
 
 function createBoardUI({host, places, stats, refresh}) {
   const {el,esc,modal,ic} = host
-  const api = '/api/community/'
+  const api = typeof CP33_BOARD_URL==='string'?CP33_BOARD_URL:'/api/community/'
+  let adminSession=''
   const img = id => api+'photo?id='+id
   const photoLink = (id,description) => '<a href="'+img(id)+'" target="_blank" rel="noopener" aria-label="打开大图"><img loading="lazy" alt="'+description+'" src="'+img(id)+'&amp;size=thumb"></a>'
   const inner = el('inner')
@@ -43,7 +44,15 @@ function createBoardUI({host, places, stats, refresh}) {
   async function request(url,data) {
     let r
     try {
-      r = await fetch(api+url,data?{method:'POST',headers:{'Content-Type':'application/json','X-CP33':'board'},body:JSON.stringify(data)}:{cache:'no-store'})
+      const admin = url.startsWith('admin/')
+      const headers = {'Content-Type':'application/json','X-CP33':'board'}
+      if(admin && adminSession)headers['X-CP33-Admin']=adminSession
+      r = await fetch(api+url,data?{method:'POST',headers,body:JSON.stringify(data),redirect:'error'}:{cache:'no-store'})
+      if(admin && r.ok){
+        const value=r.headers.get('X-CP33-Admin')
+        if(value==='logout')adminSession=''
+        else if(value && /^[a-f0-9]{64}$/.test(value))adminSession=value
+      }
     } catch {}
     if (!r?.headers.get('Content-Type')?.includes('application/json')) throw Error('暂时连接不上留言服务，请联网后再试')
     const result = await r.json()

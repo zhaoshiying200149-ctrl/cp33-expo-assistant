@@ -82,6 +82,34 @@ async function check(browser,width){
   assert(!await at('#pickup').isChecked());await tap('#pickup');
   for(const field of [code,tel,'#pickupTime'])assert.equal(await value(field),'');
   await tap('#dlg .close');
+  if(phone){
+   // Older versions exported JSON above their own 8 MiB import limit.
+   // Import the old shape, persist it, then verify both download controls.
+   const photo='data:image/jpeg;base64,'+fs.readFileSync(image).toString('base64');
+   const entries=Array.from({length:12},(_,i)=>i);
+   const large={...backup,
+     items:entries.map(i=>['壹C08','图片测试 '+i,'',null,null,0]),
+     extras:entries.map(i=>[i,2,photo]),
+     notes:entries.map(i=>[i,'备注 '+i,[photo,photo,photo]]),
+     pickup:entries.map(i=>[i,'10:30',['Q'+i,'']])
+   };
+   const buffer=Buffer.from(JSON.stringify(large));
+   assert.ok(buffer.length>8*1024*1024);
+   await at('#loadPocket').setInputFiles({name:'old.cp33.json',mimeType:'application/json',buffer});
+   await tap('#takePocket');await tap('[data-do=acceptPocket]');
+   await p.waitForFunction(()=>Profiles.persistence().saved&&!Profiles.persistence().pending);
+   await p.reload();await at('#list .moreAct').waitFor();
+   for(const [action,sel] of [['profiles','#profileBackup'],['mobileHome','[data-do=savePocketFile]']]){
+     await menu(action);
+     const [saved]=await Promise.all([p.waitForEvent('download'),tap(sel)]);
+     const pack=JSON.parse(fs.readFileSync(await saved.path(),'utf8'));
+     for(const key of ['items','extras','notes','pickup']){
+       assert.ok(JSON.stringify(pack[key])===JSON.stringify(large[key]),action+' lost '+key)
+     }
+     await tap('#dlg .close');
+   }
+   console.log(width,'PASS legacy photo backup, reload, profile and transfer exports',buffer.length);
+  }
   // Reload a list with multiple deadlines at the same booth; exercise wrapping and partial check-ins.
   backup.pickup=[];backup.items=[];delete backup.extras;delete backup.notes;
   for(let i=0;i<8;i++){

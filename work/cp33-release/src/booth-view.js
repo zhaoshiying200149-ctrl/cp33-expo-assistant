@@ -32,7 +32,8 @@ const BoothView=(()=>{
   function downloadText(copy=false){
     const text=['逛本地图 · 待逛清单',S.event||'CP33','',...ordered.filter(a=>!a.done).map(a=>{
       const g=boothIndex.get(a.booth);
-      return [a.booth,g.pos?Journey.hall(g):'待定位',a.title,a.circle,a.must?'必买':'',a.urgent?'限量':'',a.heat!=null?'热度 '+a.heat:''].filter(Boolean).join('　')
+      return [a.booth,g.pos?Journey.hall(g):'待定位',a.title,a.circle,a.must?'必买':'',a.urgent?'限量':'',
+        a.quantity?a.quantity+' 件':'',a.price!=null?'总价 ¥'+a.price:'',a.heat!=null?'热度 '+a.heat:''].filter(Boolean).join('　')
     })].join('\n');
     if(copy===true)return text;
     download(new Blob(['\ufeff',text],{type:'text/plain;charset=utf-8'}),'我的待逛清单-无路线.txt');close()

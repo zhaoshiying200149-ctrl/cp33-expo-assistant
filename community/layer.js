@@ -72,15 +72,35 @@ function createBoardLayer(map) {
     paint()
   }
   // Keep exactly one public summary, bounded by the map's known places.
-  let timer, pending, watching=false, afterPost=0
-  const fresh=()=>readAt && Date.now()-readAt<60000
+  let timer, expiry, pending, watching=false, afterPost=0
+  const maxAge=60000
+  const fresh=()=>readAt && Date.now()-readAt<maxAge
   const people=key=>fresh()?stats(key).people+' 人在聊':'查看讨论'
+  function summary(key){
+    if(navigator.onLine===false)return '当前离线'
+    if(fresh())return ui.previewText(stats(key))
+    return pending?'正在加载讨论统计…':'讨论统计暂不可用'
+  }
+  function updateCounts(){
+    for(const node of document.querySelectorAll('[data-cb-count]'))node.textContent=people(node.dataset.cbCount)
+    // Update the current results only. Don't replace the query, focus or scroll position.
+    for(const node of document.querySelectorAll('#lkMatches [data-cb-summary]'))node.textContent=summary(node.dataset.cbSummary)+' · 查看与定位'
+  }
+  function invalidate(){
+    clearTimeout(expiry)
+    readAt=0
+    totals.clear()
+    activeBooths=[]
+    updateCounts()
+    if(enabled)paint()
+  }
   const needsStats=()=>!document.hidden && (enabled || !!document.querySelector(
     '#dlg[open] [data-cb-count],#bubble:not([hidden]) [data-cb-count],#dlg[open] .cbRelated,#dlg[open] .cbBoardTools'))
   function schedule(){
     clearTimeout(timer)
-    if(!watching||pending)return
-    const delay=afterPost?Math.max(0,afterPost-Date.now()):12000+Math.random()*6000
+    if(!watching||pending||navigator.onLine===false)return
+    // Spread background reads across visitors. Keep the fast read after posting.
+    const delay=afterPost?Math.max(0,afterPost-Date.now()):27000+Math.random()*6000
     timer=setTimeout(()=>refresh(),delay)
   }
   function published(){
@@ -94,19 +114,28 @@ function createBoardLayer(map) {
     watching=visible
     clearTimeout(timer)
     if(!visible)return
-    if(!fresh()){totals.clear();activeBooths=[];readAt=0}
+    if(readAt&&!fresh())invalidate()
     refresh(force)
   }
   async function refresh(warn=false){
     if(pending||!needsStats())return
+    if(navigator.onLine===false){
+      if(warn&&enabled)host.toast('当前离线，联网后可查看留言')
+      return
+    }
     if(afterPost<=Date.now())afterPost=0
+    let reading=true, failed=false, request
     try {
-      pending=ui.request('stats')
-      const rows=await pending
-      readAt=Date.now()
+      pending=request=ui.request('stats')
+      if(!fresh())updateCounts()
+      const rows=await request
+      if(request!==pending)return
+      reading=false
+      if(!Array.isArray(rows))throw Error('无效的留言统计')
       totals=new Map()
       activeBooths=[]
       for(const row of rows){
+        if(typeof row.board!=='string'||![row.messages,row.threads,row.people].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('无效的留言统计')
         let item=places.get(row.board)
         if(item?.booth)activeBooths.push(item)
         while(item){
@@ -116,12 +145,30 @@ function createBoardLayer(map) {
         }
       }
       applyBoardHeat(totals)
-      for(const node of document.querySelectorAll('[data-cb-count]'))node.textContent=people(node.dataset.cbCount)
+      readAt=Date.now()
+      clearTimeout(expiry)
+      expiry=setTimeout(invalidate,maxAge)
+      updateCounts()
       if(enabled)paint()
-    }catch{
-      if(warn)host.toast('暂时连接不上留言服务，请稍后重试')
-    }finally{pending=null;schedule()}
+    }catch(err){
+      if(request!==pending)return
+      failed=true
+      if(warn&&enabled)host.toast(!reading?'留言标记加载失败，请刷新地图':!navigator.onLine?'当前离线，联网后可查看留言':err.status?'留言服务暂时不可用（'+err.status+'），请稍后重试':'留言连接失败，请检查网络后重试')
+    }finally{
+      if(request===pending){
+        pending=null
+        if(failed)invalidate()
+        schedule()
+      }
+    }
   }
+  window.addEventListener('offline',()=>{
+    // A late response from the old connection must not replace the new snapshot.
+    pending=null
+    clearTimeout(timer)
+    invalidate()
+  })
+  window.addEventListener('online',()=>sync(true))
   const observer=new MutationObserver(()=>sync())
   observer.observe(el('dlg'),{attributes:true,attributeFilter:['open']})
   observer.observe(el('inner'),{childList:true})
@@ -138,7 +185,7 @@ function createBoardLayer(map) {
     return [...keys].map(key=>{
       const place=places.get(key)
       const prefix=title(z.h)+' 馆 · '+(place.name===z.name?'':z.name+' · ')
-      return host.button('cbBoard','<span><b>'+esc(prefix+place.name)+'</b><small>'+ui.previewText(stats(key))+' · 查看与定位</small></span>'+ic('ChevronRight'),'lkRow','',key)
+      return host.button('cbBoard','<span><b>'+esc(prefix+place.name)+'</b><small data-cb-summary="'+esc(key)+'">'+summary(key)+' · 查看与定位</small></span>'+ic('ChevronRight'),'lkRow','',key)
     }).join('')
   }
   host.bind({cbBoard:key=>ui.board(key,true),cbProfile:()=>ui.account(),cbAdmin:ui.admin})
@@ -245,7 +292,8 @@ function createBoardLayer(map) {
       const [cx,cy]=screen(point)
       const count=stats(key)
       const booth=kind==='booth',small=vw<520||vh<440
-      const w=kind==='world'?164:booth?22:small?128:154,h=kind==='world'?54:booth?22:small?40:46
+      const compact=kind==='world'&&zoom<.36
+      const w=kind==='world'?(compact?112:164):booth?22:small?128:154,h=kind==='world'?(compact?40:54):booth?22:small?40:46
       for(const [dx,dy] of offsets){
         const x=cx+dx-w/2,y=cy+dy-h/2
         if(kind==='street'){
@@ -281,7 +329,7 @@ function createBoardLayer(map) {
         node.dataset.state=state
         node.style.width=w+'px'
         node.style.height=h+'px'
-        node.className='cbBadge '+kind
+        node.className='cbBadge '+kind+(compact?' compact':'')
         const t=name+(kind==='hall'?'留言板':'')
         const sub=fresh()?ui.previewText(count):'点击查看讨论'
         const markup=booth?'':'<b>'+esc(t)+'</b><small>'+sub+'</small>'
@@ -293,7 +341,10 @@ function createBoardLayer(map) {
       }
     }
     const byHeat=(a,b)=>stats(b.key).messages-stats(a.key).messages
-    if(level && zoom>=Math.max(.36,minZoom*1.35))badge(world,world.point,'world',[[0,0]])
+    // At fit-to-screen zoom there used to be no clickable board at all.
+    if(!level||zoom<Math.max(.36,minZoom*1.35)){
+      badge(world,world.point,'world',zoom<.36?[[0,14],[0,-54],[0,0]]:[[0,64],[0,-116],[0,0]])
+    }else badge(world,world.point,'world',[[0,0]])
     if(level&&(zoom>=.64||active>=0)){
       const order=halls.slice().sort((a,b)=>Number(b.key==='h'+active)-Number(a.key==='h'+active)||byHeat(a,b))
       for(const hall of order){

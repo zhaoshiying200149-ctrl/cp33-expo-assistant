@@ -20,3 +20,6 @@ test-results/
 .DS_Store
 Thumbs.db
 /output/playwright/
+
+/community/cloud-runtime/config.json
+/community/cloud-runtime/limits.json

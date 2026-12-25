@@ -129,8 +129,11 @@
     return n;
   }
   // Treat numbers in book titles as ordinary text. An event is a header, a labeled column or a location line.
-  function eventOf(value) {
-    const s=normal(value).replace(/^(?:(?:参展)?活动(?:名称)?|展会(?:名称)?|场次|心愿单|当前活动)\s*[:·|]?\s*/,'').trim();
+  function eventOf(value,explicit=false) {
+    const raw=normal(value);
+    // CPG01 is a booth in 8.1, including when copied on its own line.
+    if(!explicit&&/^CPG01(?=$|\s)/.test(raw))return '';
+    const s=raw.replace(/^(?:(?:参展)?活动(?:名称)?|展会(?:名称)?|场次|心愿单|当前活动)\s*[:·|]?\s*/,'').trim();
     if(/^(?:COMICUP|CP)\s*33(?=$|\s|【|\[|[-·(]|心愿单|想看的展品)/.test(s))return 'COMICUP 33';
     if(/^(?:COMICUP(?:\s|[0-9])|CP(?:GZ?|TF?|SP|PLUS)?\s*\d)/.test(s))return 'other';
     return '';
@@ -138,7 +141,7 @@
   function parseLines(input,seed={},hint='') {
     const lines=(Array.isArray(input)?input:String(input).split(/\r?\n/)).map(clean).filter(Boolean);
     const f={...seed},loose=[];
-    let held='',ev=eventOf(f.event),bad=!!f.event&&!ev;
+    let held='',ev=eventOf(f.event,true),bad=!!f.event&&!ev;
     for(let line of lines) {
       const loc=normal(line).match(/^(.*?)\s*[【\[]([^【】\[\]]+)[】\]]$/);
       let e=eventOf(line);
@@ -157,14 +160,14 @@
         for(let j=0;j<matches.length;j++) {
           const m=matches[j],k=field(m[1]),val=clean(line.slice(m.index+m[0].length,matches[j+1]?.index));
           if(!val){held=k;continue;}
-          if(k==='event'){ev=eventOf(val);if(ev!=='COMICUP 33')bad=true;}
+          if(k==='event'){ev=eventOf(val,true);if(ev!=='COMICUP 33')bad=true;}
           if(k==='booth'&&f.booth&&booth(f.booth)!==booth(val))bad=true;
           if(k&&!f[k])f[k]=val;
         }
         continue;
       }
       if(held) {
-        if(held==='event'){ev=eventOf(line);if(ev!=='COMICUP 33')bad=true;}
+        if(held==='event'){ev=eventOf(line,true);if(ev!=='COMICUP 33')bad=true;}
         if(!f[held]&&!rejectLine.test(line))f[held]=line;
         if(held==='price'&&/^[￥¥]/.test(line))f.price=line;
         held='';continue;
@@ -252,7 +255,7 @@
         .replace(/((?:COMICUP|CP[A-Z]*)[ \t]*\d+)(?=[ \t]*国家会展中心|[ \t]+20\d\d[-./年]|[ \t]*\n[ \t]*(?:共|摊位号))/gi,'\n$1 ')
         .replace(/[ \t](相关推荐|猜你喜欢|热门推荐|推荐展品|其他活动|已有的展品|广告)(?=\s|$)/g,'\n$1\n')
         .replace(/((?:[壹贰叁肆伍陆柒捌玖](?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)[-·]?[\d０-９]{1,5}[A-Za-z]?[/、,，;；|&+~]?)+)[ \t]*(?=[【《\[])/g,'\n$1\t')
-        .replace(/[ \t]((?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:号馆)?(?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)|CP[ABS])[-·]?[\d０-９]{1,5}[A-Za-z]?)(?=\s)/g,'\n$1')
+        .replace(/[ \t]((?:[壹贰叁肆伍陆柒捌玖一二三四五六七八九1-9](?:号馆)?(?:[A-Za-zＡ-Ｚａ-ｚ]{1,3}|[甲乙丙丁戊己庚辛壬癸]|创摊?|游|原创游戏|企业?)|CP[ABS]|CPG(?=01\s))[-·]?[\d０-９]{1,5}[A-Za-z]?)(?=\s)/g,'\n$1')
         .replace(metadata,(all,type,a,heat,b,state,index,source)=>{
           const glue=index&&!/\s/.test(source[index-1]);
           if(!glue&&a&&b)return all;

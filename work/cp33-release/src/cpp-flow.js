@@ -152,6 +152,8 @@ function preview({items,event,exhibits=0,jointGroups=[],skipped=0,duplicates=0,i
 }
 function commitWishImport(merged,keepProgress,event,count){
   if(merged.length>2000)return error('合并后超过 2,000 项，请减少导入数量。');
+  // Unit/total labels describe the input column only. Store the resulting total.
+  for(const item of merged)delete item.priceBasis;
   forgetRemoval();
   if(!keepProgress){
     S.visitTrail=[];S.deferred=[];S.pins={};S.manualOrder=null;S.rankBackup=null;
@@ -208,7 +210,8 @@ function parseWishLines(raw){
     if(/^(?:相关推荐|猜你喜欢|热门推荐|推荐展品|其他活动|已有的展品|广告)$/.test(s))break;
     if(/^(?:我的)?(?:想看的展品|心愿单)$|^(?:摊位号|展位号|摊号)(?:\s+(?:展品名称|作品名称|作品名|展品名))?$/.test(s))continue;
     const ev=s.normalize('NFKC').match(/^(?:(?:活动|展会|场次|当前活动)(?:名称)?\s*:?\s*)?(COMICUP|CP(?:GZ?|TF?|SP|PLUS)?)\s*(\d+)(?=$|\s|[-·(]|心愿单|想看的展品)/i);
-    if(ev){
+    // A bare CPG01 at the start of a list entry is the 8.1 booth.
+    if(ev&&!/^CPG01(?=$|\s)/i.test(s.normalize('NFKC'))){
       inOther=ev[2]!=='33'||!/^(COMICUP|CP)$/i.test(ev[1]);
       if(inOther)other=true;else data.event='COMICUP 33';
       continue

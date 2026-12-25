@@ -6,4 +6,33 @@
  </div>
  <div class="lkBottom"><button id="lkHalls" data-do="lkHalls"><i data-i="Layers"></i><span>展馆</span></button><button id="lkExit" data-do="linkedDoors" hidden>找门</button><button id="lkWalk" data-do="lkWalk" hidden>跨馆指引</button></div>
  <button id="lkBack" data-do="lkBack" hidden></button>
+ <div class="lkRight">
+   <button id="lkAround" type="button" aria-pressed="false" aria-controls="lkAroundPanel" aria-haspopup="dialog" aria-label="周边交通与门号"><i data-i="MapPinned"></i>周边</button>
+ </div>
 </div>
+<dialog id="lkAroundPanel" aria-labelledby="lkAroundTitle">
+ <div class="arHead">
+   <h2 id="lkAroundTitle"><b>CP33</b> 会场周边</h2>
+   <button type="button" id="lkAroundClose" autofocus aria-label="关闭周边，返回地图"><i data-i="X"></i>关闭</button>
+ </div>
+ <div id="lkAroundFilters" role="group" aria-label="筛选周边标识"></div>
+ <div id="lkAroundMap">
+   <div class="arNorth" aria-hidden="true">N<i></i></div>
+   <div class="arZoom">
+     <button type="button" id="lkAroundLess" aria-label="缩小周边图"><i data-i="Minus"></i></button>
+     <button type="button" id="lkAroundReset" aria-label="周边全景"><i data-i="Expand"></i></button>
+     <button type="button" id="lkAroundMore" aria-label="放大周边图"><i data-i="Plus"></i></button>
+   </div>
+ </div>
+ <div class="arFoot">
+   <div id="lkAroundDetail" aria-live="polite" hidden></div>
+   <div class="arSummary">
+     <div><b id="lkAroundHint">点标记看详情</b><small>12*、15* 为推定编号，通行以现场为准</small></div>
+     <button type="button" id="lkAroundKey" aria-expanded="false" aria-controls="lkAroundList"><i data-i="Menu"></i>点位清单</button>
+   </div>
+ </div>
+ <div id="lkAroundList" hidden>
+   <div class="arListHead"><strong>周边点位</strong><button type="button" id="lkAroundHide" aria-label="收起点位清单"><i data-i="X"></i></button></div>
+   <div id="lkAroundRows"></div>
+ </div>
+</dialog>

@@ -1,4 +1,4 @@
-// Linked canvas adapted from cn：pigeonry, CP33-Map.html @ 5a7f36a.
+// Linked canvas adapted from cn：pigeonry, CP33-Map.html V8.
 // Keep drawing, hit testing and routing private. Only the 030 guest state is saved.
 const CPLinked=((host)=>{
  const {el,esc,ic,button,modal,toast}=host
@@ -11,6 +11,7 @@ const CPLinked=((host)=>{
  const displayName=p=>fromLinked(p.id)||p.id
  const hallName=h=>['捌','壹','贰','叁','肆','CPB','CPA'][h]
  const area=p=>[title(p.h)+' 馆',p.name||p.row,p.band].filter(Boolean).join(' · ')
+ const scatterHalls=[1,2,3,4,0].map(h=>({h,booths:pts[h].filter(p=>p.scatter)})).filter(g=>g.booths.length)
  const resolve=b=>toLinked(host.state().pins[b]?.linked||b)
  const original=id=>items()[id]?.booth||fromLinked(id)
  const startID=()=>{
@@ -18,6 +19,7 @@ const CPLinked=((host)=>{
    return gate?.booth?resolve(gate.booth):gate?.id==='own'?toLinked(manual?.linked)||'广场':({0:'普票',1:'VIP',2:'东厅',5:'北厅'})[gate?.id]||'广场'
  }
  let printing=false
+ const around=createAround()
  const community=host.community?.({
    host,arr,zoneIndex,axes,middles,uv,plaza,ctx,screen,paint,jumpIP,title,displayName,go,focusBooth,
    view:()=>({vw,vh,zoom,minZoom,level,active,chosen,lanePick,hits}),resolve
@@ -25,7 +27,19 @@ const CPLinked=((host)=>{
  function position(code){
    const p=by.get(resolve(code))
    if(!p)return null
-   return {hall:hallName(p.h),zone:p.zone?.name||'',level:'摊位示意',x:p.pt[0]/1644,y:p.pt[1]/1618}
+   return {hall:hallName(p.h),zone:p.zone?.name||'',scatter:!!p.scatter,level:p.scatter?'散摊':'摊位示意',x:p.pt[0]/1644,y:p.pt[1]/1618}
+ }
+ // Pre-035 exports only stored the normalized coordinates. Restore a booth
+ // only on a unique exact match. A nearby booth can be in a different aisle.
+ function idAtPoint(x,y){
+   if(!Number.isFinite(x)||!Number.isFinite(y))return null
+   let id=null
+   for(const p of arr){
+     if(p.pt[0]/1644!==x||p.pt[1]/1618!==y)continue
+     if(id!==null)return null
+     id=p.id
+   }
+   return id
  }
  function reorder(result,hand){
    if(!result.trip.length)return
@@ -100,7 +114,7 @@ const CPLinked=((host)=>{
    let id=resolve(b),p=by.get(id);if(!p)return
    resetIP();sel=id;tracked=b;hall=p.h;escapeLine=null
    scene(false)
-   let z=p.fan?17:p.cp?6.8:17
+   let z=p.fan?21:p.cp?6.8:17
    moveTo([p.pt[0],p.pt[1]+Math.min(85,vh*.19)/z],z,true)
  }
  function pickHere(w){
@@ -145,10 +159,18 @@ const CPLinked=((host)=>{
  function row(act,v,t,s,icon='ChevronRight'){
    return button(act,'<span><b>'+esc(t)+'</b><small>'+esc(s||'')+'</small></span>'+ic(icon),'lkRow','',String(v))
  }
+ function spotRow(p){
+   return row('lkSpot',p.id,displayName(p)+(items()[p.id]?' · 已在清单':''),area(p),'MapPin')
+ }
+ function nearbyChoices(booths){
+   modal('附近摊位','<div class="lkResults">'+booths.map(spotRow).join('')+'</div>')
+ }
  function detail(id){
    const p=by.get(id);if(!p)return
    if(items()[id]){closeSheet();host.expose();host.locate(original(id));return}
-   modal(displayName(p)+' · '+title(p.h)+' 馆','<div class="lkDetail"><strong>'+esc(p.name||p.row)+'</strong><p>'+esc(p.band?'所在摊段 '+p.band:'摊位位置按终宣图示意')+'</p></div><div class="lkActions">'+
+   const caption=p.scatter?'白底摊位，可加入心愿单和路线。':
+     p.band?(p.fan&&!p.lane?.sub?'普通区 · 无具名街道 · ':'所在摊段 ')+p.band:'摊位位置按终宣图示意'
+   modal(displayName(p)+' · '+title(p.h)+' 馆','<div class="lkDetail'+(p.scatter?' lkLoose':'')+'"><strong>'+esc(p.name||p.row)+'</strong><p>'+esc(caption)+'</p></div><div class="lkActions">'+
     button('lkLocate','地图定位','btn','MapPin',id)+button('lkAdd','加入心愿单','btn primary','Plus',id)+
     button('linkedDoors','从这里找门','btn','DoorOpen',id)+button('lkStart','从这里出发','btn','Flag',id)+'</div>'+
     (p.zone?row('lkZoneList',p.zone.id,p.zone.name,'查看专区与街道'):'')+(community?.entry(id)||''))
@@ -163,18 +185,45 @@ const CPLinked=((host)=>{
  function zoneList(i){
    const z=zoneIndex[+i];if(!z)return
    modal(title(z.h)+' 馆 · '+z.name,'<p class="lkNote">按终宣分区估算，点街道高亮对应摊段。</p>'+
-    button('lkZone','高亮整个专区','btn primary wide','Layers',z.id+',-1')+'<div class="lkResults">'+z.streets.map(g=>row('lkZone',z.id+','+g.n,g.name,g.runs.map(r=>r.caption).join(' · '),'MapPin')).join('')+'</div>')
+    button('lkZone','高亮整个专区','btn primary wide','Layers',z.id+',-1')+'<div class="lkResults">'+z.streets.map(g=>row('lkZone',z.id+','+g.n,g.sub?g.name:'普通区（无具名街道）',g.runs.map(r=>r.caption).join(' · '),'MapPin')).join('')+'</div>')
+ }
+ // Browse white booths by hall and row without adding fictional zones to the index.
+ function scatterResults(h){
+   const hall=scatterHalls.find(g=>g.h===h)
+   if(!hall){
+     const count=scatterHalls.reduce((n,g)=>n+g.booths.length,0)
+     return '<div class="lkDetail lkLoose"><strong>全场 '+count+' 个散摊</strong><p>白底摊位不属于任何专区或街道。</p></div>'+
+       scatterHalls.map(({h,booths})=>{
+         const keys=[...new Set(booths.map(p=>p.row))]
+         return row('lkScatter',h,title(h)+' 馆 · '+booths.length+' 个散摊',
+           keys.slice(0,4).join('、')+(keys.length>4?' 等 '+keys.length+' 排':''))
+       }).join('')
+   }
+   const rows=new Map()
+   for(const p of hall.booths){
+     if(!rows.has(p.row))rows.set(p.row,[])
+     rows.get(p.row).push(p)
+   }
+   return '<div class="lkScHead">'+button('lkScatter','全部场馆','btn','ChevronLeft','-1')+
+     '<b>'+title(h)+' 馆 · '+hall.booths.length+' 个散摊</b></div>'+
+     [...rows].map(([key,ps])=>'<div class="lkScRow"><strong>'+esc(key)+'</strong><div>'+
+       ps.sort((a,b)=>Number(a.num)-Number(b.num)).map(p=>button('lkSpot',esc(p.id)+(items()[p.id]?' ✓':''),'btn','',p.id)).join('')+'</div></div>').join('')
+ }
+ function showMatches(out){
+   const list=el('lkMatches')
+   list.innerHTML=out;list.scrollTop=0
  }
  function search(){
-   modal('搜全场','<div class="lkSearchBox">'+ic('Search')+'<input id="lkQ" type="search" placeholder="摊号、IP、街道或展商" aria-label="搜全场" autocomplete="off" maxlength="60"></div><div class="lkSteps" id="lkQuick">'+['全职高手','恋与深空','创摊','CPS75','捌A01'].map(t=>button('lkQuick',t,'btn','',t)).join('')+'</div><div class="lkResults" id="lkMatches"></div>')
+   modal('搜全场','<div class="lkSearchBox">'+ic('Search')+'<input id="lkQ" type="search" placeholder="摊号、IP、街道或展商" aria-label="搜全场" autocomplete="off" maxlength="60"></div><div class="lkSteps" id="lkQuick">'+['散摊','全职高手','恋与深空','创摊','CPS75','捌A01'].map(t=>button('lkQuick',t,'btn','',t)).join('')+'</div><div class="lkResults" id="lkMatches"></div>')
    const input=el('lkQ')
    input.oninput=()=>{
     const raw=input.value.trim(),q=norm(raw)
     let out='',ix=0
+    el('lkQuick').hidden=q==='散摊'
+    if(q==='散摊')return showMatches(scatterResults())
     if(q){
      const main=by.get(toLinked(host.code(raw)))||exact(q)
-     const put=p=>row('lkSpot',p.id,displayName(p)+(items()[p.id]?' · 已在清单':''),area(p),'MapPin')
-     if(main)out+=put(main)
+     if(main)out+=spotRow(main)
      let zones=zoneIndex.filter(z=>norm(z.key).includes(q)||z.streets.some(g=>norm(g.name).includes(q)))
      for(const z of zones.slice(0,18)){
        let hit=z.streets.filter(g=>norm(g.name).includes(q))
@@ -187,16 +236,16 @@ const CPLinked=((host)=>{
      for(const p of arr){
        if(p===main)continue
        if(p.id.includes(q)||displayName(p).includes(q)||(!p.fan&&norm(p.name||'').includes(q))||items()[p.id]&&norm(items()[p.id].note||'').includes(q)){
-         out+=put(p);if(++ix>=55)break
+         out+=spotRow(p);if(++ix>=55)break
        }
      }
      if(!out)out='<p class="lkNote">未找到，试试完整摊号或专区名称。</p>'
     }else{
       out='<p class="lkNote">按展馆浏览专区与街道</p>'+[1,2,3,4,0].map(h=>row('lkTopics',h,title(h)+' 馆 · '+kind(h),topics[h])).join('')
     }
-    el('lkMatches').innerHTML=out;el('lkMatches').scrollTop=0
+    showMatches(out)
    }
-   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)el('lkMatches').querySelector('button')?.click()}
+   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){if(norm(input.value)==='散摊')input.blur();else el('lkMatches').querySelector('button')?.click()}}
    input.oninput();input.focus()
  }
 
@@ -211,7 +260,7 @@ const CPLinked=((host)=>{
    b.hidden=(!rr?.order.length||!!escapeLine||h>=0&&h<7)&&!host.state().only
    const walkLabel=host.state().only?'显示路线':'跨馆指引'
    if(b.textContent!==walkLabel)b.textContent=walkLabel
-   let message=escapeLine?'结束找门 · '+escapeLine.d.dir+'门':chosen?(lanePick?.name||chosen.name)+' ×':sel&&!items()[sel]?displayName(by.get(sel))+' · 查看':''
+   let message=escapeLine?'结束找门 · '+escapeLine.d.dir+'门':chosen?(lanePick?.name||chosen.name)+' ×':sel&&!items()[sel]?displayName(by.get(sel))+(by.get(sel).scatter?' · 散摊':'')+' · 查看':''
    r.hidden=!message;if(r.textContent!==message)r.textContent=message
    const name=h>=0?title(h)+'馆':'展馆'
    if(c.lastChild.textContent!==name)c.lastChild.textContent=name
@@ -226,6 +275,7 @@ const CPLinked=((host)=>{
   lkGo:s=>go(+s),lkSpot:id=>detail(id),
   lkGate:v=>{let [h,i]=v.split(',');closeSheet();moveTo(gates[h][i].p,2.6)},
   lkQuick:v=>{el('lkQ').value=v;el('lkQ').oninput();el('lkQ').blur()},
+  lkScatter:v=>{el('lkQ').blur();showMatches(scatterResults(Number(v)))},
   lkTopics:v=>modal(title(+v)+' 馆 · 专区','<div class="lkResults">'+zonesByHall[+v].map(z=>row('lkZoneList',z.id,z.name,z.streets.length+' 条街道')).join('')+'</div>'),
   lkDay:dayMenu,lkSwitch:d=>d===linkedDay?closeSheet():host.updateDay(d),
   lkZone:v=>{let [i,n]=v.split(',').map(Number);jumpIP(i,n)},lkZoneList:zoneList,
@@ -237,6 +287,7 @@ const CPLinked=((host)=>{
  el('lkDay').innerHTML='12.'+linkedDay+ic('ChevronDown')
  document.querySelector('.lkBottom').append(el('mapkey'))
  document.querySelector('.lkTop').append(el('transport'))
+ document.querySelector('.lkRight').prepend(el('openMap'))
  const resize=()=>scene(false)
  new ResizeObserver(resize).observe(cvs)
  surface.addEventListener('keydown',e=>{if(['+','=','-','0'].includes(e.key)){e.preventDefault();if(e.key==='0')home();else scale(e.key==='-'?1/1.6:1.6)}})
@@ -263,6 +314,6 @@ const CPLinked=((host)=>{
      draw()
    }
  }
- return {community,position,update,reorder,focusBooth,home,resize,clearPin,showLeg,magnify:scale,print,origin,
-   snapshot:()=>({markers:navPins.map(({x,y,n,id,more})=>({x,y,n,id,more:more.map(a=>a.n)})),level,hall:active,sel,links,zoom,chosen:chosen?.name,exit:escapeLine?.d.dir,route:drawRoute?getRoute().order.map(displayName):[],start:startID(),points:arr.length,segments:drawRoute?getRoute().traces.length:0})}
+ return {community,position,idAtPoint,update,reorder,focusBooth,home,resize,clearPin,showLeg,magnify:scale,print,origin,
+   snapshot:()=>({around:around.snapshot(),markers:navPins.map(({x,y,n,id,more})=>({x,y,n,id,more:more.map(a=>a.n)})),level,hall:active,sel,links,zoom,chosen:chosen?.name,exit:escapeLine?.d.dir,route:drawRoute?getRoute().order.map(displayName):[],start:startID(),points:arr.length,segments:drawRoute?getRoute().traces.length:0})}
 })(linkedHost)

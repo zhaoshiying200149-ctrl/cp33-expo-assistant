@@ -1,0 +1,13 @@
+{
+  "name": "cp33-board",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@cloudbase/node-sdk": "4.2.4",
+    "jpeg-js": "0.4.4"
+  },
+  "main": "index.js"
+}

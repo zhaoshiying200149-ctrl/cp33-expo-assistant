@@ -6,9 +6,25 @@
 >
 > 欢迎分享仓库链接、提交改进。复制或修改须保留署名和许可。另行公开分发或对外托管须取得许可。第三方组件和素材按各自条款使用。详见[非商业使用许可](./LICENSE)。
 
-当前源码使用 [12 月 25 日第 7 版 CP33 底图](./CP33-Map.html)。新版校正了部分街道名称、摊段归属和专区边界，保留 10,745 个点位的摊号与坐标。已有街道留言板沿用原编号。
+## v1.1.3 · 腾讯云网页版 035
 
-## v1.1.2 · 街道底图、留言板扩容与清单备注
+[打开逛展助手](https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/map-035.html) · [下载腾讯云网页包](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/download/v1.1.3/CP33-CloudBase.zip) · [全部文件和校验值](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/v1.1.3)
+
+- **地图和交通**　[第 8 版底图](./CP33-Map.html)保留 10,745 个点位。搜索「散摊」可找到 398 个散摊。放大后，路线编号对准摊位。打开周边交通图可查看地铁、停车、上下车点和场馆入口。
+- **留言地图**　打开地图即可查看全场讨论。搜索街道或摊位时，讨论数会在加载完成后显示。街道调整后沿用原留言板编号，旧页面更新缓存后可继续访问留言。
+- **清单和备份**　修复导入时漏掉 `CPG01` 的问题。合并清单时保留手填总价和件数。个人码会打开对应展日，跨日文件无法覆盖另一日的清单。备份可保留自定起点，支持最大 64 MiB 的含图清单文件。
+
+**已有清单的用户**可直接打开上方新版入口。请在原浏览器中使用，换设备或清除浏览器数据前先备份。个人码和备份可能含场取信息，请勿公开分享。
+
+### 构建与核验
+
+腾讯云 035 的构建号为 `8f7bbd72fb75`。使用 Node.js 24，执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm run build:cloud` 可生成 `outputs/CP33-CloudBase.zip`，共 28 个静态文件。该包的 SHA-256 为 `8941261eb656f37a57afe1dac53665731c036bea6b7b96921c1ea3bc6fb08d1b`。
+
+本机预览请运行 `npm run build:web` 和 `npm start`，打开 [本地预览](http://127.0.0.1:58633/)。完整构建 `npm run build` 会先生成腾讯云 ZIP，再为本机测试生成使用同源留言服务的 `dist/`。静态 ZIP 不含数据库或用户内容。正式留言服务只允许指定站点访问，独立部署请配置自己的 `CP33_PUBLIC_URL` 和 `CP33_BOARD_URL`。参见[云函数说明](./community/cloud-runtime/README.md)。
+
+本次发布仅更新 GitHub。附带的小红书包由仓库自动构建，平台审核和上架状态请以小红书为准。
+
+## 历史版本 v1.1.2 · 街道底图、留言板扩容与清单备注
 
 [查看 v1.1.2 源码](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/tree/v1.1.2) · 设计者 铁狼、江江、pigeonry
 
@@ -147,9 +163,9 @@ node work/xhs-review/qa020.cjs full
 
 ## 下载与发布
 
-- [V1.0.2 场取版下载](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/tag/V1.0.2)
-- [V1.0.1 源码与发布包](https://github.com/zhaoshiying200149-ctrl/cp33-expo-assistant/releases/tag/V1.0.1)
+- [V1.0.2 场取版下载](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/V1.0.2)
+- [V1.0.1 源码与发布包](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/V1.0.1)
 - [v1.1.2 发布与下载](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/v1.1.2)
-- [最新自动构建](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/latest)
+- [最新发布](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/latest)
 
 推送到 `main` 后，GitHub Actions 会自动测试、打包并发布到 GitHub Releases。与主分支一起推送的版本标签（例如 `v1.1.2`）优先用作发布版本。普通提交继续按构建编号发布。

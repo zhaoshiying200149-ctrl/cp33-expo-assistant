@@ -26,6 +26,7 @@ const OfflineTools=(()=>{
       $('offlineDetails').textContent=message;
       $('prepareBtn').hidden=phase==='ready'||phase==='checking'||phase==='unsupported';
       $('prepareBtn').textContent=phase==='update'?'刷新进入新版':'重新准备';
+      $('prepareBtn').disabled=phase==='update'&&(s.pending||!s.saved||!s.mapSaved);
     }
   }
   function state(p,m){phase=p;message=m;clearTimeout(blink);paint()}
@@ -76,7 +77,15 @@ const OfflineTools=(()=>{
       if(id!==running)return;
       if(!info.ready)throw Error('missing');
       version=info.build;
-      if(version!==document.querySelector('meta[name="cp33-build"]').content)return state('update','新版离线资源已准备好。保存当前编辑后刷新即可使用。');
+      if(version!==document.querySelector('meta[name="cp33-build"]').content){
+        // A fresh versioned link can run before the old controller is replaced.
+        // Never offer to reload into an older offline shell.
+        if(location.pathname.endsWith('/map-035.html')&&!info.release){
+          return state('missing','新版网页已打开，旧版离线资源正在更新。请保持联网，等待显示「离线可用」。')
+        }
+        if(phase!=='update'&&!$('dlg').open)toast('新版已备好。保存编辑后，点离线状态刷新进入新版。');
+        return state('update','新版离线资源已准备好。保存当前编辑后刷新即可使用。')
+      }
       state('ready','场馆图、清单和排序程序已备好。可以断网查看、打卡、回访和重新规划。')
     }catch{
       if(id===running)state('missing','离线资源不完整。请联网重新准备，或将路线图保存到相册。')
@@ -105,7 +114,14 @@ const OfflineTools=(()=>{
       (S.demo?'':button('profiles','本机备份','btn wide','Save')));
     paint();if(phase!=='checking')check()
   }
-  function retry(){if(phase==='update'){if(saved().pending)return;location.reload();return}check(true)}
+  function retry(){
+    if(phase==='update'){
+      const s=saved();
+      if(s.pending||!s.saved||!s.mapSaved){paint();return}
+      location.reload();return
+    }
+    check(true)
+  }
   // On mobile render only the current sheet. The original PNG remains available
   // for the system long-press menu without retaining every large bitmap in RAM.
   async function images(n,name,make){

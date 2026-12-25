@@ -1,6 +1,6 @@
 {
   "name": "cp33-expo-assistant",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "description": "逛本地图 · CP33 逛展助手",
@@ -8,12 +8,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build:web && node work/package-map-web.cjs && npm run build:xhs && node work/package-mini020.cjs && npm run build:offline",
+    "build": "npm run build:cloud && npm run build:web && npm run build:xhs && node work/package-mini020.cjs && npm run build:offline",
+    "build:cloud": "node work/cp33-release/build.cjs --cloudbase && node work/package-map-web.cjs",
     "build:web": "node work/cp33-release/build.cjs",
     "build:xhs": "node work/xhs/build.cjs && node work/xhs-review/build.cjs",
     "build:offline": "node work/local3.cjs && node work/xlsx-companion/build.cjs && node work/xlsx-companion/build.cjs --cards",
     "start": "node work/release3-server.cjs",
-    "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs && node fusion/ids-test.cjs && node fusion/route-test.cjs",
+    "test": "node --test work/tests/*.cjs && node work/xhs/test-profiles.cjs && node work/xhs-review/test-profiles.cjs && node fusion/ids-test.cjs && node fusion/route-test.cjs && node fusion/qa-scatter.cjs",
     "test:browser": "node work/test-notice-022.cjs && node work/xlsx-companion/check.cjs && node work/xhs-review/review-flow.cjs && node work/qa-paste-pack.cjs && node work/test-pickup.cjs && npm run test:linked",
     "test:shots": "node work/xhs-review/check-shots.cjs",
     "icons": "node work/icons.cjs && node work/draw-bunny.cjs",

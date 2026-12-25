@@ -314,7 +314,7 @@ const Profiles=(()=>{
       end('<button type="button" class="link del" id="clearLocalProfile">清除本机数据</button>',button('close','完成','btn primary')));
     if(count)$('profileBackup').onclick=()=>{
       const pack=MobilePack.pack(S,M);
-      download(new Blob([JSON.stringify(pack)],{type:'application/json'}),'逛本地图-个人备份.cp33.json')
+      downloadPocket(pack,'逛本地图-个人备份.cp33.json')
     };
     $('clearLocalProfile').onclick=()=>question('清除当天数据？','仅删除本机 12 月 '+linkedDay+' 日的心愿单、进度、场地图、手动标记和偏好设置，无法撤销。已下载的备份、CPP 收藏和离线程序不受影响。','确认清除',clearLocal)
   }

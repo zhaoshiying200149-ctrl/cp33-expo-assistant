@@ -1,7 +1,29 @@
 'use strict';
 // No raw credentials, third-party URLs, device identifiers or account data.
 const MobilePack=(()=>{
- const prefix='#cp33=',limit=1450,maxFile=8*1024*1024;
+ const prefix='#cp33=',limit=1450,maxMiB=64,maxFile=maxMiB*1024*1024;
+ // Keep the v1 JSON format. Encode photo rows separately so a phone never
+ // needs one UTF-16 string containing all the JPEGs just to export a file.
+ function fileBlob(p){
+   const {extras,notes,...fields}=p;
+   const parts=[JSON.stringify(fields).slice(0,-1)];
+   let bytes=0;
+   for(const [name,rows] of [['extras',extras],['notes',notes]]){
+     if(!rows?.length)continue;
+     parts.push(',"'+name+'":[');
+     for(const [i,row] of rows.entries()){
+       const data=new Blob([JSON.stringify(row)]);
+       bytes+=data.size;
+       if(bytes>maxFile)return null;
+       if(i)parts.push(',');
+       parts.push(data)
+     }
+     parts.push(']')
+   }
+   parts.push('}');
+   const blob=new Blob(parts,{type:'application/json'});
+   return blob.size<=maxFile?blob:null
+ }
  // Point to one existing row per booth, preferring its first unfinished work.
  // Only an explicit check-in establishes order or current location.
  function boothRows(items){
@@ -22,7 +44,7 @@ const MobilePack=(()=>{
      while(row.length>2&&(row.at(-1)===''||row.at(-1)==null))row.pop();
      return row
    });
-   const p={v:1,event:s.event,items,mode:s.mode,gate,arrival:'inside'};
+   const p={v:1,day:linkedDay,event:s.event,items,mode:s.mode,gate,arrival:'inside'};
    if(shared==='unset')p.needsGate=true;
    const pickup=packPickup(s.items);
    if(pickup.length)p.pickup=pickup;
@@ -56,7 +78,11 @@ const MobilePack=(()=>{
    if(s.smart?.short)p.strategy=1;
    if(s.mustFirst===false)p.mustFirst=false;
    if(!map){
-     if(s.gate==='own'&&s.custom)p.own=[s.custom.x,s.custom.y];
+     if(s.gate==='own'&&s.custom){
+       // Keep the v1 coordinate pair intact for older readers.
+       p.own=[s.custom.x,s.custom.y];
+       if(s.custom.linked)p.ownLinked=s.custom.linked
+     }
      const pins=[];
      for(const [i,a] of s.items.entries()){
        const v=s.pins?.[a.booth];if(v)pins.push([i,v.x,v.y])
@@ -72,7 +98,9 @@ const MobilePack=(()=>{
    const raw=fflate.zlibSync(bytes,{level:8});
    if(raw.length>limit)return null;
    const b64=btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-   const url=base+prefix+b64;
+   // The older offline shell ignores query strings on the root URL.
+   // Only personal links need the dated entry point. Count its full length.
+   const url=base+(p.day?'map-035.html?day='+p.day:'')+prefix+b64;
    return url.length<=limit?url:null
  }
  function check(v){if(!v)throw Error('清单不完整或格式不支持，请重新生成个人码或传输文件。')}
@@ -93,6 +121,7 @@ const MobilePack=(()=>{
    const num=n=>{check(n==null||Number.isFinite(n)&&n>=0&&n<=1e12);return n??null};
    const point=(x,y)=>{check([x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=1));return {x,y}};
    check(p?.v===1&&Array.isArray(p.items)&&p.items.length>0&&p.items.length<=2000);
+   check(p.day===undefined||p.day==='26'||p.day==='27');
    check(['short','hot','custom'].includes(p.mode)&&typeof p.gate==='string'&&/^[0-5]$/.test(p.gate));
    check(p.needsGate===undefined||typeof p.needsGate==='boolean');
    const ticket=p.needsGate?'unset':Journey.gateId(p.gate);
@@ -168,11 +197,19 @@ const MobilePack=(()=>{
    const pins={};
    for(const rec of p.pins||[]){check(Array.isArray(rec)&&rec.length===3);pins[index(rec[0]).booth]=point(rec[1],rec[2])}
    if(p.own)check(Array.isArray(p.own)&&p.own.length===2);
-   const custom=p.own?point(p.own[0],p.own[1]):null;
+   let custom=null;
+   if(p.ownLinked!==undefined)check(p.own&&str(p.ownLinked,48).length);
+   if(p.own){
+     const {x,y}=point(p.own[0],p.own[1]);
+     // 033 exported just the coordinates. Only a unique exact match is safe.
+     const linked=p.ownLinked??CPLinked.idAtPoint(x,y);
+     const pos=linked&&CPLinked.position(linked);
+     if(pos)custom={x:pos.x,y:pos.y,linked}
+   }
    const strategy=p.strategy??0;
    check(Number.isInteger(strategy)&&strategy>=0&&strategy<=3);
    // Older files may set bit 2. Only distance mode still has a strategy switch.
    return {items,manualOrder,...progress,pins,custom,arrival:'inside',ticket,gate:custom?'own':ticket,mode:p.mode,event:str(p.event??'COMICUP 33',500),mustFirst:p.mustFirst!==false,smart:{short:!!(strategy&1)},filter:'all',demo:false,mapId:''}
  }
- return {prefix,pack,encode,decode,restore,maxFile}
+ return {prefix,pack,encode,decode,restore,maxFile,maxMiB,fileBlob}
 })();

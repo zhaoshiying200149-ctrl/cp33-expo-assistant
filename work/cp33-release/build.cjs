@@ -55,14 +55,24 @@ const guideUrls=posters.map(name=>{
 });
 new vm.Script(rawJS);
 const common={charset:'utf8',minify:true,legalComments:'inline',target:['chrome90','safari15','firefox100']};
+// Only the CloudBase package uses the public board endpoint by default.
+const boardUrl=process.env.CP33_BOARD_URL||(process.argv.includes('--cloudbase')?"https://inclined-wasp-d5gs75cyr39464f92-1571704865.ap-shanghai.app.tcloudbase.com/cp33-board/api/community/":'');
+if(boardUrl){
+ const boardEndpoint=new URL(boardUrl);
+ if(boardEndpoint.protocol!=='https:'||boardEndpoint.username||boardEndpoint.password||boardEndpoint.search||boardEndpoint.hash||!boardEndpoint.pathname.endsWith('/api/community/'))throw Error('Invalid board API base');
+ rawJS='const CP33_BOARD_URL='+JSON.stringify(boardEndpoint.href)+';\n'+rawJS;
+}
 const js=esbuild.transformSync(rawJS,{...common,loader:'js'}).code;
 const css=esbuild.transformSync(embed(styles.join('\n')),{...common,loader:'css'}).code;
-const sw=read('worker.template.js');
+const sw=read('worker.template.js').replace('__BOARD__',JSON.stringify(boardUrl?new URL(boardUrl).href:''));
 const build=crypto.createHash('sha256').update([js,css,html,sw].join('\n')).digest('hex').slice(0,12);
 const script='cp33-'+build+'.js',style='cp33-'+build+'.css';
 const worker=sw.replaceAll('__BUILD__',build).replace('__ASSETS__',JSON.stringify(['./'+script,'./'+style,...guideUrls]));
 const page=html.replace('</head>','<meta name="cp33-build" content="'+build+'">\n<link rel="stylesheet" href="'+style+'">\n<script defer src="'+script+'"></script>\n</head>');
 new vm.Script(js);new vm.Script(worker);
 write(script,js);write(style,css);write('index.html',page);write('sw.js',worker);
+// A previous worker serves '/' from cache even with a query string.
+// Retain existing shared URLs and give users an uncached entry to this release.
+for(const alias of ['map-034.html','map-035.html'])write(alias,page);
 for(const name of fs.readdirSync(dist))if(/^cp33-[a-f0-9]{12}\.(js|css)$/.test(name)&&![script,style].includes(name))fs.unlinkSync(path.join(dist,name));
 console.log({build,scripts:code.length,styles:styles.length,bytes:[page,js,css].map(s=>Buffer.byteLength(s)),gzip:[page,js,css].map(s=>require('node:zlib').gzipSync(s).length)});

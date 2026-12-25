@@ -140,7 +140,7 @@ function exportMenu(){
  (count?button('boothPng','仅摊位图 PNG · 无路线',S.boothsOnly?'btn primary wide':'btn wide','MapPinned'):'<div class="tip">先给摊位标记位置，即可导出地图。</div>')+
  button('txt',S.boothsOnly?'下载无路线清单 TXT':'下载待逛清单 TXT','btn wide','ListOrdered')+
  (phoneWidth()?button('copyList','复制完整待逛清单','btn wide','ClipboardPaste'):'')+
- '<p>圆点字母对应下方索引，同片区或相邻摊位会合并显示。手机可长按保存图片，多页请逐张保存。电脑端多页会打包为 ZIP。</p><p>图片含个人清单。分享空白工具请使用「分享工具」。</p>')
+ '<p>圆点编号对应下方索引，同片区或相邻摊位可能共用一个编号。手机可长按保存图片，多页请逐张保存。电脑端多页会打包为 ZIP。</p><p>图片含个人清单。分享空白工具请使用「分享工具」。</p>')
 }
 function download(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
@@ -454,10 +454,15 @@ async function init(){
  if(S.demo===true){Object.assign(S,{items:[],demo:false,routePlanned:false,panel:'wish',boothsOnly:false,visitTrail:[],deferred:[],manualOrder:null,rankBackup:null,autoRank:false})}
  S.arrival="inside";if(!S.routePlanned)S.boothsOnly=false;
  let gateChanged=Journey.normalizeGate(S);
- // The two projections have different origins. Do not route from a stale pixel.
+ // Some restored lists still have the exact map coordinates but no booth ID.
  if(S.gate==='own'&&!S.custom?.linked){
-   S.gate=S.ticket;gateChanged=true;
-   toast('旧版自定起点需在新地图上重新点选，已保留清单和打卡。')
+   const id=CPLinked.idAtPoint(S.custom?.x,S.custom?.y);
+   if(id)S.custom.linked=id;
+   else{
+     S.gate=S.ticket;S.custom=null;
+     toast('未能定位原起点，请在地图上重新选择。已保留清单和打卡。')
+   }
+   gateChanged=true
  }
  const codesChanged=migrateBoothCodes(S);
  if(!Object.hasOwn(modeNames,S.mode))S.mode='short';

@@ -8,7 +8,7 @@ const source=fs.readFileSync(path.join(__dirname,'../../community/layer.js'),'ut
 const applyBoardHeat=Function(source+'\nreturn applyBoardHeat')()
 test('12.25 底图换序后的街道保留 v1.1.1 留言板编号',()=>{
   const map=fs.readFileSync(path.join(__dirname,'../../CP33-Map.html'),'utf8').split('\n')
-  const zones=JSON.parse(map[293].split('.map(')[0].split('zoneIndex=')[1])
+  const zones=JSON.parse(map.find(l=>l.startsWith('const zoneIndex=')).split('.map(')[0].split('zoneIndex=')[1])
   const keys=new Map()
   zones.forEach(([,zone,groups],index)=>{
     const lanes=[...new Set(groups.map(group=>group[3]||zone))]
@@ -20,6 +20,10 @@ test('12.25 底图换序后的街道保留 v1.1.1 留言板编号',()=>{
     })
   })
   for(const [key,name] of Object.entries({
+    'z3.1':'国产纸媒漫画二创街道','z13.6':'扇花茶楼','z13.7':'鼬佐鼬',
+    'z54.1':'星尘街道','z54.2':'Vsinger·乐正绫中心街道','z54.3':'Vsinger',
+    'z79.1':'低智商犯罪·宋仁之量','z79.2':'庆余年','z79.3':'庆余年·闲泽街道',
+    'z79.4':'九龙城寨','z79.5':'影版镖人·谛刀','z108.2':'敏颖敏',
     'z67.17':'流浪者中心街道','z67.18':'博潘',
     'z146.3':'祁煜街道','z146.4':'沈星回街道','z146.5':'夏以昼街道'
   }))assert.equal(keys.get(key),name)

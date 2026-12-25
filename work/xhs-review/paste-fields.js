@@ -52,7 +52,18 @@ const WishPaste=(()=>{
     const h=flatHead.exec(text);
     if(!h)return [text];
     const body=text.slice(h.index+h[0].length).trim();
-    const rows=body.split(/\s(?=(?:[壹贰叁肆伍陆柒捌1-8](?:[A-Za-z甲乙丙丁戊己庚辛壬癸游]|创摊?)|CP[ABS])\d{1,5}(?:\s|[【《\[壹贰叁肆伍陆柒捌]|CP[ABS]))/);
+    // Match a whole alias so "5.1馆 CPB 15" is only one boundary. Narrow
+    // full-width characters solely for matching, preserving titles and names.
+    const probe=body.replace(/[Ａ-Ｚａ-ｚ０-９．]/g,c=>c.normalize('NFKC'));
+    const start=/(?:^|\s)(?:[壹贰叁肆伍陆柒捌1-8](?:[A-Z甲乙丙丁戊己庚辛壬癸游]|创摊?)|创摊?|原创摊|原创游戏|企(?:业)?(?:馆|区)?(?:\s*(?:CP\s*)?[ABS])?|CP\s*[ABS]|[56]\.1馆(?:\s*CP\s*[ABS])?|CPG(?=01(?!\d)))\s*\d{1,5}(?=\s|[【《\[壹贰叁肆伍陆柒捌]|CP[ABS])/gi;
+    const rows=[];
+    let begin=0,match;
+    while((match=start.exec(probe))){
+      if(!match.index)continue;
+      rows.push(body.slice(begin,match.index));
+      begin=match.index+1;
+    }
+    rows.push(body.slice(begin));
     return [text.slice(0,h.index),h[0],...rows];
   }
   // Some keyboards emit one spreadsheet cell per line. Keep exact column

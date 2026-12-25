@@ -1,6 +1,18 @@
 // Decorative geometry is in screen pixels, independent of map zoom.
 // The itinerary and the actual booth coordinates never move to avoid overlaps.
 const navRose='#f43f5e',navHere='#007965'
+// At booth scale keep the badge centered on its own diamond. An offset
+// balloon would cover the next booth in the diagonal row.
+function tileBadge(p,t,c,focus,x,y){
+ const size=clamp(zoom*.72,11,15)
+ font(size,800)
+ const w=Math.ceil(ctx.measureText(t).width)+9,h=size+6
+ if(focus)poly(p.tile.map(screen),'#fff1f3',c,2.6)
+ round(x-w/2-1,y-h/2-1,w+2,h+2,h/2,'white')
+ round(x-w/2,y-h/2,w,h,h/2,c)
+ txt(x,y,t,size,'white',800)
+ hits.push({x,y,w,h,click:()=>detail(p.id,true)})
+}
 let navPins=[],navCaptions=[]
 function hallBox(){
  const s=clamp(zoom*54,13,23),sub=zoom>.163?clamp(zoom*33,9.5,14):0

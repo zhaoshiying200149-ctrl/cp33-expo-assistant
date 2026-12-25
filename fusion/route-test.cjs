@@ -1,14 +1,8 @@
 'use strict'
-const fs = require('node:fs')
-const path = require('node:path')
 const assert = require('node:assert/strict')
-const read = relative => fs.readFileSync(path.join(__dirname, relative), 'utf8')
-const lines = read('../CP33-Map.html').split('\n')
-const data = JSON.parse(lines[125].split(',pics=')[0].slice(11))
-const body = lines.slice(126,231).concat('const plaza=[822,809],title=i=>halls[i]',
-  lines.slice(245,249), lines.slice(252,260), lines.slice(639,640), lines.slice(774,778),
-  read('route.js'), 'return {linkedRoute,linkedOptimize,grid,by,arr,halls}')
-const {linkedRoute,linkedOptimize,grid,by,arr,halls} = new Function('DATA',body.join('\n'))(data)
+// Use the same data, projection and routing code as the map itself.
+const load = new Function('$',require('./engine.cjs')()+'\nreturn {linkedRoute,linkedOptimize,grid,by,arr,halls}')
+const {linkedRoute,linkedOptimize,grid,by,arr,halls} = load(()=>({getContext:()=>({})}))
 function verify(ids, start, detour) {
   const rr = linkedRoute(ids,start,detour)
   const expected = [...new Set(ids)].filter(id=>by.has(id))

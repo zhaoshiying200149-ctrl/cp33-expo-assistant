@@ -19,7 +19,9 @@
     status:['筹备状态','展品状态','制品状态','状态','籌備狀態','STATUS'],
     event:['活动名称','展会名称','展会','参展活动','EVENT'],
     day:['参展日期','参展日','展会日期','日期','DAY','DATE'],
-    price:['价格','售价','单价','场贩价','场贩价格','展品价格','金额','参考价格','PRICE','PRICECNY']
+    totalPrice:['总价','总金额'],
+    unitPrice:['单价'],
+    price:['价格','售价','场贩价','场贩价格','展品价格','金额','参考价格','PRICE','PRICECNY']
   };
   function layout(row) {
     const columns=row.map(header), map={};
@@ -59,6 +61,9 @@
     return one?[one]:[];
   }
   const eventName=v=>text(v).normalize('NFKC').slice(0,250).match(/^(?:(?:活动|展会|场次|当前活动)(?:名称)?\s*:?\s*)?((?:COMICUP|CP(?:GZ?|TF?|SP|PLUS)?)\s*\d+)(?=$|\s|[-·(]|心愿单|想看的展品)/i)?.[1].toUpperCase().replace(/\s+/g,' ')||'';
+  // CPG01 is the printed 8.1 booth. Only disambiguate a leading booth
+  // cell, never an explicit event field, sheet name or labeled heading.
+  const rowHeading=(v,boothColumn,first=v)=>boothColumn===0&&norm(first)==='CPG01'?'':eventName(v);
   function eventDay(v) {
     const date=text(v).normalize('NFKC').match(/(?:^|[\s)])(20\d\d)[-./年](\d{1,2})[-./月](\d{1,2})日?(?=\s|$)/);
     if(!date)return '';
@@ -78,7 +83,7 @@
           const first=text(row[0]);
           // Event headers can recur after a header or between two data rows.
           // Never interpret a title in an ordinary row as a section header.
-          const heading=eventName(first);
+          const heading=rowHeading(first,keys?.booth);
           if(heading&&(!keys||!text(row[keys.booth])||keys.booth===0)){
             event=heading;groupDay=eventDay(row.map(text).join(' '));
             if(foreign(event))other=true;
@@ -115,14 +120,20 @@
           if(rowEvent)events.add(rowEvent);
           if(day&&!/^\d{5}(?:\.\d+)?$/.test(day))days.add(day);
           const title=get('title'),circle=get('circle',150);
+          const total=number(get('totalPrice'),true),unit=number(get('unitPrice'),true);
+          const price=total??unit??number(get('price'),true);
           const firstIndex=unique.size;
           for(const code of codes){
-            const item={booth:code,title:title||circle||code,heat:number(get('heat')),circle,status:get('status',60),original:get('original',120),type:get('type',60),price:number(get('price'),true)};
+            const item={booth:code,title:title||circle||code,heat:number(get('heat')),circle,status:get('status',60),original:get('original',120),type:get('type',60),price};
+            if(total!==null||unit!==null)item.priceBasis=total!==null?'total':'unit';
             const id=JSON.stringify([code,norm(title),norm(circle)]);
             if (unique.has(id)) {
               const prev=unique.get(id);
               if(item.heat!==null&&(prev.heat===null||item.heat>prev.heat))prev.heat=item.heat;
-              if(prev.price===null)prev.price=item.price;
+              if(prev.price===null){
+                prev.price=item.price;
+                if(item.priceBasis)prev.priceBasis=item.priceBasis;
+              }
               duplicates++;skipped++;continue;
             }
             unique.set(id,item);
@@ -213,10 +224,10 @@
         return map.booth!==undefined&&map.title!==undefined&&Object.keys(map).length===fields.length
       });
       if(headerRow<0)return null;
-      const labels=sample[headerRow].trim().split(/\s+/),index=layout(labels).title;
+      const labels=sample[headerRow].trim().split(/\s+/),{title:index,booth}=layout(labels);
       rows=raw.split('\n').map((line,i)=>{
-        if(i<headerRow||eventName(line)||/^共\s*[\d,]+\s*件展品/.test(line))return [line];
         const values=line.trim().split(/\s+/);
+        if(i<headerRow||rowHeading(line,booth,values[0])||/^共\s*[\d,]+\s*件展品/.test(line))return [line];
         if(values.length>labels.length)values.splice(index,values.length-labels.length+1,values.slice(index,index+values.length-labels.length+1).join(' '));
         return values
       })

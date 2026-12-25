@@ -105,6 +105,16 @@ function parseCPP(){
  }catch{error('无法识别这段文字。请分段粘贴，或返回并选择 Excel。')}
 }
 function importKey(a){return JSON.stringify([key(a.booth),String(a.title).normalize('NFKC').replace(/\s+/g,'').toLowerCase()])}
+function mergedPrice(old,incoming){
+ // The web editor always saves a quantity, even when the user leaves it at 1.
+ // Its price is a user-entered total. Ordinary imports still refresh their price.
+ if(!('quantity' in old))return incoming.price??old.price;
+ if(old.price!=null||incoming.price==null)return old.price;
+ if(!(old.quantity>1)||incoming.priceBasis==='total')return incoming.price;
+ if(incoming.priceBasis!=='unit')return old.price;
+ const cents=Math.round(incoming.price*100)*old.quantity;
+ return Number.isSafeInteger(cents)&&cents<=1e14?cents/100:old.price
+}
 function combinedRows(previous,items){
  const result=[...previous],exact=new Map(),byWork=new Map();
  function remember(a,i){
@@ -122,7 +132,11 @@ function combinedRows(previous,items){
    }
    if(i==null){remember(a,result.length);result.push(a);continue}
    const old=result[i];
-   const updated={...old,price:a.price??old.price,heat:a.heat??old.heat};
+   const updated={...old,price:mergedPrice(old,a),heat:a.heat??old.heat};
+   if(!('quantity' in old)&&a.price!=null){
+     if(a.priceBasis)updated.priceBasis=a.priceBasis;
+     else delete updated.priceBasis
+   }
    for(const k of ['circle','type','original','status','day'])if(a[k])updated[k]=a[k];
    result[i]=updated;exact.delete(sameItem(old));remember(updated,i)
  }

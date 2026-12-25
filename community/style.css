@@ -61,6 +61,12 @@
 #linkedView .cbBadge b{max-width:150px;overflow:hidden;text-overflow:ellipsis;font-weight:800}
 #linkedView .cbBadge small{font:550 11px/1.35 system-ui;color:#344f5b;letter-spacing:-.2px}
 #linkedView .cbBadge.world small{font-size:12px}
+#linkedView .cbBadge.world.compact{
+ border-radius:20px;background:#fff;border:1px solid #aad4c9;box-shadow:0 3px 10px #14554f24;
+ justify-items:center;font-size:14px
+}
+#linkedView .cbBadge.world.compact b::after{content:' ›';color:#087568}
+#linkedView .cbBadge.world.compact small{display:none}
 #linkedView .cbBadge:hover b,#linkedView .cbBadge:focus-visible b{text-decoration:underline;text-underline-offset:3px}
 #bubble .cbEntry,#dlg .cbEntry{display:flex;align-items:center;gap:9px;border:0;background:#e9f8f5;color:#006a60;width:100%;font-size:14px;font-weight:700;margin-top:12px;padding:13px;border-radius:12px}
 .cbEntry [data-cb-count]{margin-left:auto;font-weight:500}
