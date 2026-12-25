@@ -225,26 +225,12 @@ function createCommunity(filename, { nginxProxyToken, adminPassword, legacyAuth 
     check(Number.isSafeInteger(data.id)&&data.id>0)
     return transaction(()=>{
       const topic=get('SELECT board FROM threads WHERE id=?',data.id)
-      check(topic?.board&&topic.board===data.board&&limits.get(topic.board)>1,'帖子不存在',404)
+      check(topic?.board&&topic.board===data.board&&limits.get(topic.board)>=1,'帖子不存在',404)
       if(action==='admin/pin'){
         check(typeof data.pinned==='boolean')
         run('UPDATE threads SET pinned=? WHERE id=?',Number(data.pinned),data.id)
       }else{
-        // Leave an empty row outside all boards so SQLite cannot recycle the thread URL.
-        const signatures=all('SELECT DISTINCT signature FROM posts WHERE thread=? AND signature IS NOT NULL',data.id)
-        run('DELETE FROM photos WHERE id IN (SELECT j.value FROM posts p,json_each(p.images) j WHERE p.thread=?)',data.id)
-        run('DELETE FROM posts WHERE thread=?',data.id)
-        run("UPDATE threads SET title='',board='',pinned=0 WHERE id=?",data.id)
-        for(const {signature} of signatures){
-          const {device}=get('SELECT device FROM signatures WHERE id=?',signature)
-          if(!hasPosts(device)){
-            const latest=get('SELECT signature FROM public_cards WHERE device=?',device)
-            run('DELETE FROM public_cards WHERE device=?',device)
-            if(latest&&!signatures.some(row=>row.signature===latest.signature))releaseSignature(latest.signature)
-          }
-          releaseSignature(signature)
-        }
-        statsUntil=0
+        deleteThread(data.id)
       }
       return {}
     })
@@ -355,6 +341,64 @@ function createCommunity(filename, { nginxProxyToken, adminPassword, legacyAuth 
       return {thread:id,floor,ref}
     })
   }
+  function ownership(data) {
+    const device=deviceKey(data.device)
+    check(typeof data.board==='string'&&limits.has(data.board)&&Number.isSafeInteger(data.id)&&data.id>0)
+    const topic=get('SELECT id FROM threads WHERE id=? AND board=?',data.id,data.board)
+    check(topic,'帖子不存在',404)
+    const floors=all(`SELECT p.floor FROM posts p JOIN signatures s ON s.id=p.signature
+      WHERE p.thread=? AND s.device=? ORDER BY p.floor`,data.id,device).map(row=>row.floor)
+    return {topic:floors.includes(1),floors}
+  }
+  function editTitle(data) {
+    const device=deviceKey(data.device),title=field(data.title,60)
+    check(limits.get(data.board)>1&&Number.isSafeInteger(data.id)&&data.id>0)
+    return transaction(()=>{
+      const owned=get(`SELECT 1 FROM threads t JOIN posts p ON p.thread=t.id AND p.floor=1
+        JOIN signatures s ON s.id=p.signature WHERE t.id=? AND t.board=? AND s.device=?`,data.id,data.board,device)
+      check(owned,'只能修改自己发布的帖子标题',403)
+      run('UPDATE threads SET title=? WHERE id=?',title,data.id)
+      return {}
+    })
+  }
+  function deleteThread(id) {
+    // Leave an empty row outside all boards so SQLite cannot recycle the thread URL.
+    const signatures=all('SELECT DISTINCT signature FROM posts WHERE thread=? AND signature IS NOT NULL',id)
+    run('DELETE FROM photos WHERE id IN (SELECT j.value FROM posts p,json_each(p.images) j WHERE p.thread=?)',id)
+    run('DELETE FROM posts WHERE thread=?',id)
+    run("UPDATE threads SET title='',board='',pinned=0 WHERE id=?",id)
+    for(const {signature} of signatures){
+      const {device}=get('SELECT device FROM signatures WHERE id=?',signature)
+      if(!hasPosts(device)){
+        const latest=get('SELECT signature FROM public_cards WHERE device=?',device)
+        run('DELETE FROM public_cards WHERE device=?',device)
+        if(latest&&!signatures.some(row=>row.signature===latest.signature))releaseSignature(latest.signature)
+      }
+      releaseSignature(signature)
+    }
+    statsUntil=0
+  }
+  function deletePost(data) {
+    const device=deviceKey(data.device)
+    check(limits.has(data.board)&&Number.isSafeInteger(data.id)&&data.id>0&&Number.isSafeInteger(data.floor)&&data.floor>0)
+    return transaction(()=>{
+      const owned=get(`SELECT p.signature FROM threads t JOIN posts p ON p.thread=t.id
+        JOIN signatures s ON s.id=p.signature
+        WHERE t.id=? AND t.board=? AND p.floor=? AND s.device=?`,data.id,data.board,data.floor,device)
+      check(owned,'只能删除自己发布的留言',403)
+      if(data.floor===1){deleteThread(data.id);return {}}
+      run('DELETE FROM photos WHERE id IN (SELECT j.value FROM posts p,json_each(p.images) j WHERE p.thread=? AND p.floor=?)',data.id,data.floor)
+      run('DELETE FROM posts WHERE thread=? AND floor=?',data.id,data.floor)
+      if(!hasPosts(device)){
+        const latest=get('SELECT signature FROM public_cards WHERE device=?',device)
+        run('DELETE FROM public_cards WHERE device=?',device)
+        if(latest&&latest.signature!==owned.signature)releaseSignature(latest.signature)
+      }
+      releaseSignature(owned.signature)
+      statsUntil=0
+      return {}
+    })
+  }
   function currentUser(sid) {
     const session = get('SELECT user FROM sessions WHERE id=? AND expires>?',sid,Date.now())
     return session ? profile(session.user) : null
@@ -377,6 +421,9 @@ function createCommunity(filename, { nginxProxyToken, adminPassword, legacyAuth 
     if (req.method === 'POST') {
       const data = await readBody(req)
       if(action==='post')return publish(data)
+      if(action==='ownership')return ownership(data)
+      if(action==='edit-title')return editTitle(data)
+      if(action==='delete-post')return deletePost(data)
       if(action==='card/status'){
         const device=deviceKey(data.device)
         const owns=Number.isSafeInteger(data.author)&&data.author<0&&
@@ -460,11 +507,13 @@ function createCommunity(filename, { nginxProxyToken, adminPassword, legacyAuth 
         : get('SELECT * FROM threads WHERE board=? AND id=?',board,Number(params.get('id')))
       if (!topic && cap===1) return {posts:[],total:0}
       check(topic,'帖子不存在',404)
-      const total = get('SELECT max(floor) n FROM posts WHERE thread=?',topic.id).n
-      const before = Number(params.get('before')) || total+1
-      const posts = all(`SELECT coalesce(-p.signature,p.author) author,coalesce(s.cn,u.cn) cn,
-        coalesce(s.avatar,s.bunny,u.avatar) avatar,floor,body,tag,p.images,created FROM posts p
+      const total = get('SELECT count(*) n FROM posts WHERE thread=?',topic.id).n
+      const latestFloor = get('SELECT coalesce(max(floor),0)+1 n FROM posts WHERE thread=?',topic.id).n
+      const before = Number(params.get('before')) || latestFloor
+      const posts = all(`SELECT coalesce(-p.signature,p.author) author,coalesce(c.cn,s.cn,u.cn) cn,
+        coalesce(c.avatar,c.bunny,s.avatar,s.bunny,u.avatar) avatar,floor,body,tag,p.images,created FROM posts p
         LEFT JOIN users u ON u.id=p.author LEFT JOIN signatures s ON s.id=p.signature
+        LEFT JOIN public_cards m ON m.device=s.device LEFT JOIN signatures c ON c.id=m.signature
         WHERE thread=? AND floor<? ORDER BY floor DESC LIMIT 30`,topic.id,before)
       for (const post of posts) post.images = JSON.parse(post.images)
       return {topic,posts:posts.reverse(),total}

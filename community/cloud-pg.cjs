@@ -273,6 +273,23 @@ function createCloudCommunity({rpc, photos, adminPassword, adminDigest, limits =
         const id = positiveInt(-data.author) && typeof data.author === 'number' ? -data.author : null
         return call(action, {device:deviceKey(data.device), id})
       }
+      if (action === 'ownership') {
+        check(limits.has(data.board) && positiveInt(data.id))
+        return call(action, {device:deviceKey(data.device), board:data.board, id:data.id})
+      }
+      if (action === 'edit-title') {
+        check(limits.get(data.board) > 1 && positiveInt(data.id))
+        return call(action, {device:deviceKey(data.device), board:data.board, id:data.id, title:field(data.title,60)})
+      }
+      if (action === 'delete-post') {
+        check(limits.has(data.board) && positiveInt(data.id) && positiveInt(data.floor))
+        const {_purge = [], ...answer} = await call(action, {
+          device:deviceKey(data.device), board:data.board, id:data.id, floor:data.floor
+        })
+        snapshot = refreshing = undefined
+        await discard(_purge, true)
+        return answer
+      }
       if (action.startsWith('admin/')) return admin(action,data,req,res)
       check(false, '未找到请求内容', 404)
     }

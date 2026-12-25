@@ -63,7 +63,7 @@ test('免登录，只需 CN，名片和图片对其他访客可读，设备标�
   await a('post',message('b壹F999'),404)
 })
 
-test('共享统计缓存两秒到期，同设备修改名片不重复计人数，旧楼保留发言时署名',async t=>{
+test('共享统计缓存两秒到期，同设备改名不重复计人数，历史发言同步最新署名',async t=>{
   t.mock.timers.enable({apis:['Date'],now:10000})
   const a=client(),b=client(),post=message('b壹F47')
   const before=await a('stats')
@@ -77,7 +77,7 @@ test('共享统计缓存两秒到期，同设备修改名片不重复计人数�
   assert.equal(updated.messages,row(before).messages+2)
   assert.equal(updated.people,row(before).people+1)
   const {posts}=await a('thread?board='+post.board)
-  assert.deepEqual(posts.slice(-2).map(p=>p.cn),['路过','新名字'])
+  assert.deepEqual(posts.slice(-2).map(p=>p.cn),['新名字','新名字'])
   assert.equal(typeof posts.at(-1).avatar,'number')
 })
 
@@ -191,6 +191,41 @@ test('管理员鉴权、置顶、撤销、删除、退出，删帖不影响其�
   assert.equal((await b('board?board=all')).total,1)
   await a('admin/logout',{})
   await a('admin/delete',{...target,id:another.thread},401)
+})
+
+test('作者修改标题和删除自己的内容，其他设备与同 CN 均不能越权',async()=>{
+  const password=nonce(),service=createCommunity(':memory:',{adminPassword:password})
+  const a=client(service),b=client(service),admin=client(service)
+  const first=message('h2'),second=message('h2')
+  second.signature.cn=first.signature.cn
+  const {thread}=await a('post',first)
+  await b('post',{...second,thread})
+  await a('post',{...message('h2'),thread,signature:first.signature})
+  await b('post',{...message('h2'),thread,signature:second.signature})
+  assert.deepEqual(await a('ownership',{board:'h2',id:thread,device:first.signature.device}),{topic:true,floors:[1,3]})
+  assert.deepEqual(await b('ownership',{board:'h2',id:thread,device:second.signature.device}),{topic:false,floors:[2,4]})
+  await b('edit-title',{board:'h2',id:thread,device:second.signature.device,title:'越权标题'},403)
+  await b('delete-post',{board:'h2',id:thread,floor:1,device:second.signature.device},403)
+  await a('edit-title',{board:'h2',id:thread,device:first.signature.device,title:'修改后的标题'})
+  assert.equal((await b('board?board=h2')).topics.find(row=>row.id===thread).title,'修改后的标题')
+  await a('delete-post',{board:'h2',id:thread,floor:3,device:first.signature.device})
+  let page=await b('thread?board=h2&id='+thread)
+  assert.equal(page.total,3)
+  assert.deepEqual(page.posts.map(row=>row.floor),[1,2,4])
+  const next=await b('post',{...message('h2'),thread,signature:second.signature})
+  assert.equal(next.floor,5)
+  await b('delete-post',{board:'h2',id:thread,floor:2,device:second.signature.device})
+  page=await b('thread?board=h2&id='+thread)
+  assert.deepEqual(page.posts.map(row=>row.floor),[1,4,5])
+  await a('delete-post',{board:'h2',id:thread,floor:1,device:first.signature.device})
+  await b('thread?board=h2&id='+thread,null,404)
+
+  const booth=message('b壹F47')
+  const boothThread=(await a('post',booth)).thread
+  await admin('admin/login',{login:'admin',password})
+  await admin('admin/pin',{board:booth.board,id:boothThread,pinned:true})
+  await admin('admin/delete',{board:booth.board,id:boothThread})
+  assert.equal((await b('thread?board='+booth.board)).total,0)
 })
 
 test('旧格式图片按需生成共享缩略图，大图字节不变，删除帖子清理两种尺寸',async()=>{

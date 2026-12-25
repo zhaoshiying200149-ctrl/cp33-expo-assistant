@@ -6,23 +6,28 @@
 >
 > 欢迎分享仓库链接、提交改进。复制或修改须保留署名和许可。另行公开分发或对外托管须取得许可。第三方组件和素材按各自条款使用。详见[非商业使用许可](./LICENSE)。
 
-## v1.1.3 · 腾讯云网页版 035
+## v1.1.4 · 腾讯云网页版 037
 
-[打开逛展助手](https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/map-035.html) · [下载腾讯云网页包](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/download/v1.1.3/CP33-CloudBase.zip) · [全部文件和校验值](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/v1.1.3)
+[打开逛展助手](https://cp33-route-inclined-wasp-d5gs75cyr39464f92.webapps.tcloudbase.com/map-035.html?release=037) · [下载腾讯云网页包](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/download/v1.1.4/CP33-CloudBase.zip) · [全部文件和校验值](https://github.com/zhaoshiying200149-ctrl/wobuyaoshangban/releases/tag/v1.1.4)
 
 - **地图和交通**　[第 8 版底图](./CP33-Map.html)保留 10,745 个点位。搜索「散摊」可找到 398 个散摊。放大后，路线编号对准摊位。打开周边交通图可查看地铁、停车、上下车点和场馆入口。
 - **留言地图**　打开地图即可查看全场讨论。搜索街道或摊位时，讨论数会在加载完成后显示。街道调整后沿用原留言板编号，旧页面更新缓存后可继续访问留言。
+- **作者管理**　发帖人可在自己的帖子详情页修改标题或删除主帖，跟帖人可删除自己的楼层。主帖删除会同时清除全部跟楼和照片，且不可恢复；删除普通楼层不影响其他楼层，原楼层编号不会被复用。
+- **身份与权限**　所有权由当前浏览器的随机设备凭证判断，相同 CN 不能越权。修改 CN 后，历史发言同步显示最新署名，原有管理权限仍然有效。换浏览器、使用无痕窗口或清除网站数据后，旧内容需由管理员处理。管理员可在全场、场馆、街道和摊位楼帖中置顶或删除。
+- **名称修正**　八丁 19–41 所属街道更正为「鸬鹚风云街道」。
 - **清单和备份**　修复导入时漏掉 `CPG01` 的问题。合并清单时保留手填总价和件数。个人码会打开对应展日，跨日文件无法覆盖另一日的清单。备份可保留自定起点，支持最大 64 MiB 的含图清单文件。
 
 **已有清单的用户**可直接打开上方新版入口。请在原浏览器中使用，换设备或清除浏览器数据前先备份。个人码和备份可能含场取信息，请勿公开分享。
 
 ### 构建与核验
 
-腾讯云 035 的构建号为 `8f7bbd72fb75`。使用 Node.js 24，执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm run build:cloud` 可生成 `outputs/CP33-CloudBase.zip`，共 28 个静态文件。该包的 SHA-256 为 `8941261eb656f37a57afe1dac53665731c036bea6b7b96921c1ea3bc6fb08d1b`。
+腾讯云 037 的构建号为 `64bd9b994114`。使用 Node.js 24，执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm run build:cloud` 可生成 `outputs/CP33-CloudBase.zip`，共 28 个静态文件。该包的 SHA-256 为 `94b4f21fe910e9661871f3765f525dfb65e894bc5f31cf4b0cd9107516dfb27d`。
+
+本地测试共 185 项，184 项通过、1 项可选 SDK 测试跳过，无失败。预览环境已验证设备所有权、同名越权拦截、改名同步、标题修改、主帖和单楼删除、楼层编号及管理员权限；正式环境已验证管理员登录和现有帖子渲染。PostgreSQL 预览与正式迁移保存在 [`cloudbase/migrations`](./cloudbase/migrations)。
 
 本机预览请运行 `npm run build:web` 和 `npm start`，打开 [本地预览](http://127.0.0.1:58633/)。完整构建 `npm run build` 会先生成腾讯云 ZIP，再为本机测试生成使用同源留言服务的 `dist/`。静态 ZIP 不含数据库或用户内容。正式留言服务只允许指定站点访问，独立部署请配置自己的 `CP33_PUBLIC_URL` 和 `CP33_BOARD_URL`。参见[云函数说明](./community/cloud-runtime/README.md)。
 
-本次发布仅更新 GitHub。附带的小红书包由仓库自动构建，平台审核和上架状态请以小红书为准。
+本次已同步部署腾讯云网页版 037 和 `cp33-board` 云函数。附带的小红书包由仓库自动构建，平台审核和上架状态请以小红书为准。
 
 ## 历史版本 v1.1.2 · 街道底图、留言板扩容与清单备注
 

@@ -46,7 +46,7 @@ function legacyBoard(req,u){
  if(req.method==='GET'&&['stats','board','thread','profile','photo'].includes(action)){
    return fetch(BOARD+action+u.search,opts);
  }
- if(req.method==='POST'&&['card/status','card/save','post'].includes(action)&&
+ if(req.method==='POST'&&['card/status','card/save','post','ownership','edit-title','delete-post'].includes(action)&&
    req.headers.get('x-cp33')==='board'&&req.headers.get('content-type')==='application/json'){
    return req.arrayBuffer().then(body=>fetch(BOARD+action,{...opts,method:'POST',body,
      headers:{'X-CP33':'board','Content-Type':'application/json'}}));

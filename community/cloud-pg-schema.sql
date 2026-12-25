@@ -120,13 +120,18 @@ BEGIN
     RETURN '{"error":"帖子不存在","status":404}'::jsonb;
   END IF;
   SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.floor),'[]'::jsonb) INTO rows_ FROM (
-    SELECT -p.signature AS author,s.cn,coalesce(to_jsonb(s.avatar),to_jsonb(s.bunny)) AS avatar,
+    SELECT -p.signature AS author,coalesce(c.cn,s.cn) AS cn,
+      coalesce(to_jsonb(c.avatar),to_jsonb(c.bunny),to_jsonb(s.avatar),to_jsonb(s.bunny)) AS avatar,
       p.floor,p.body,p.tag,p.images,p.created
     FROM cp33_board_preview.posts p JOIN cp33_board_preview.signatures s ON s.id=p.signature
-    WHERE p.thread=t.id AND p.floor<coalesce((a->>'before')::bigint,t.post_count+1)
+    LEFT JOIN cp33_board_preview.public_cards m ON m.device=s.device
+    LEFT JOIN cp33_board_preview.signatures c ON c.id=m.signature
+    WHERE p.thread=t.id AND p.floor<coalesce((a->>'before')::bigint,
+      (SELECT max(p2.floor)+1 FROM cp33_board_preview.posts p2 WHERE p2.thread=t.id))
     ORDER BY p.floor DESC LIMIT 30
   ) x;
-  RETURN jsonb_build_object('topic',to_jsonb(t)-'post_count','posts',rows_,'total',t.post_count);
+  RETURN jsonb_build_object('topic',to_jsonb(t)-'post_count','posts',rows_,
+    'total',(SELECT count(*) FROM cp33_board_preview.posts p WHERE p.thread=t.id));
 END;
 $body$;
 
@@ -161,6 +166,16 @@ BEGIN
       ),'owns',EXISTS(
         SELECT FROM cp33_board_preview.signatures s WHERE s.id=(a->>'id')::integer AND s.device=dev
       ));
+  ELSIF action_='ownership' THEN
+    IF NOT EXISTS(SELECT FROM cp33_board_preview.threads t WHERE t.id=(a->>'id')::integer AND t.board=a->>'board') THEN
+      RETURN '{"status":404,"error":"帖子不存在"}'::jsonb;
+    END IF;
+    RETURN jsonb_build_object(
+      'topic',EXISTS(SELECT FROM cp33_board_preview.posts p JOIN cp33_board_preview.signatures s ON s.id=p.signature
+        WHERE p.thread=(a->>'id')::integer AND p.floor=1 AND s.device=dev),
+      'floors',coalesce((SELECT jsonb_agg(p.floor ORDER BY p.floor) FROM cp33_board_preview.posts p
+        JOIN cp33_board_preview.signatures s ON s.id=p.signature
+        WHERE p.thread=(a->>'id')::integer AND s.device=dev),'[]'::jsonb));
   END IF;
   RETURN '{"status":404,"error":"未找到请求内容"}'::jsonb;
 END;
@@ -216,7 +231,8 @@ BEGIN
   IF action_='card/save' THEN
     RETURN jsonb_build_object('published',true,'ref',fp,'_keep',keep,'_purge',purge);
   END IF;
-  UPDATE cp33_board_preview.threads SET updated=now_ms,post_count=post_count+1 WHERE id=tid RETURNING post_count INTO n;
+  SELECT coalesce(max(floor),0)+1 INTO n FROM cp33_board_preview.posts WHERE thread=tid;
+  UPDATE cp33_board_preview.threads SET updated=now_ms,post_count=post_count+1 WHERE id=tid;
   INSERT INTO cp33_board_preview.posts(thread,floor,signature,body,tag,images,created,nonce)
     VALUES(tid,n,sid,a->>'body',a->>'tag',cp33_board_preview.store_images(a->'images'),now_ms,a->>'nonce');
   RETURN jsonb_build_object('thread',tid,'floor',n,'ref',fp,'_keep',keep||(a->'images'),'_purge',purge);
@@ -228,8 +244,50 @@ CREATE OR REPLACE FUNCTION cp33_board_preview.moderate(action_ text,a jsonb) RET
 LANGUAGE plpgsql SET search_path = '' AS $body$
 DECLARE
   sid text := a->>'sid'; tid integer := (a->>'id')::integer; dev text;
+  owner_ text := a->>'device'; floor_ integer := (a->>'floor')::integer; sig_id integer;
   keys_ integer[]; sigs integer[]; old_id integer; x integer;
 BEGIN
+  IF action_='edit-title' THEN
+    IF NOT EXISTS(SELECT FROM cp33_board_preview.threads t
+      JOIN cp33_board_preview.posts p ON p.thread=t.id AND p.floor=1
+      JOIN cp33_board_preview.signatures s ON s.id=p.signature
+      WHERE t.id=tid AND t.board=a->>'board' AND s.device=owner_) THEN
+      RETURN '{"status":403,"error":"只能修改自己发布的帖子标题"}'::jsonb;
+    END IF;
+    UPDATE cp33_board_preview.threads SET title=a->>'title' WHERE id=tid;
+    RETURN '{}'::jsonb;
+  END IF;
+  IF action_='delete-post' THEN
+    SELECT p.signature INTO sig_id FROM cp33_board_preview.threads t
+      JOIN cp33_board_preview.posts p ON p.thread=t.id
+      JOIN cp33_board_preview.signatures s ON s.id=p.signature
+      WHERE t.id=tid AND t.board=a->>'board' AND p.floor=floor_ AND s.device=owner_;
+    IF NOT FOUND THEN RETURN '{"status":403,"error":"只能删除自己发布的留言"}'::jsonb; END IF;
+    IF floor_>1 THEN
+      SELECT array_agg(image_id) INTO keys_ FROM cp33_board_preview.posts p,unnest(p.images) AS image_id
+        WHERE p.thread=tid AND p.floor=floor_;
+      DELETE FROM cp33_board_preview.posts WHERE thread=tid AND floor=floor_;
+      UPDATE cp33_board_preview.threads SET post_count=(SELECT count(*) FROM cp33_board_preview.posts WHERE thread=tid) WHERE id=tid;
+      IF NOT EXISTS(SELECT FROM cp33_board_preview.signatures s JOIN cp33_board_preview.posts p ON s.id=p.signature WHERE s.device=owner_) THEN
+        DELETE FROM cp33_board_preview.public_cards WHERE device=owner_ RETURNING signature INTO old_id;
+        IF old_id IS NOT NULL AND old_id<>sig_id THEN keys_ := keys_||cp33_board_preview.prune_signature(old_id); END IF;
+      END IF;
+      keys_ := keys_||cp33_board_preview.prune_signature(sig_id);
+      RETURN jsonb_build_object('_purge',cp33_board_preview.forget_photos(coalesce(keys_,'{}'::integer[])));
+    END IF;
+    sigs := ARRAY(SELECT DISTINCT signature FROM cp33_board_preview.posts WHERE thread=tid);
+    keys_ := ARRAY(SELECT unnest(images) FROM cp33_board_preview.posts WHERE thread=tid);
+    DELETE FROM cp33_board_preview.threads WHERE id=tid;
+    FOREACH x IN ARRAY sigs LOOP
+      SELECT device INTO dev FROM cp33_board_preview.signatures WHERE id=x;
+      IF NOT EXISTS(SELECT FROM cp33_board_preview.signatures s JOIN cp33_board_preview.posts p ON s.id=p.signature WHERE s.device=dev) THEN
+        DELETE FROM cp33_board_preview.public_cards WHERE device=dev RETURNING signature INTO old_id;
+        IF old_id IS NOT NULL THEN keys_ := keys_||cp33_board_preview.prune_signature(old_id); END IF;
+      END IF;
+      keys_ := keys_||cp33_board_preview.prune_signature(x);
+    END LOOP;
+    RETURN jsonb_build_object('_purge',cp33_board_preview.forget_photos(keys_));
+  END IF;
   IF action_='admin/login' THEN
     DELETE FROM cp33_board_preview.admin_sessions WHERE expires<=now() OR digest=a->>'previous';
     DELETE FROM cp33_board_preview.admin_sessions WHERE digest IN (
@@ -246,7 +304,7 @@ BEGIN
     RETURN '{"status":401,"error":"请先登录管理员账号"}'::jsonb;
   END IF;
   IF action_='admin/status' THEN RETURN '{"active":true}'::jsonb; END IF;
-  IF NOT EXISTS(SELECT FROM cp33_board_preview.threads WHERE id=tid AND board=a->>'board' AND left(board,1)<>'b') THEN
+  IF NOT EXISTS(SELECT FROM cp33_board_preview.threads WHERE id=tid AND board=a->>'board') THEN
     RETURN '{"status":404,"error":"帖子不存在"}'::jsonb;
   END IF;
   IF action_='admin/pin' THEN
@@ -279,7 +337,7 @@ BEGIN
   RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
   AS $body$
   BEGIN
-    IF p_action IN ('post','card/save','admin/login','admin/logout','admin/pin','admin/delete') THEN
+    IF p_action IN ('post','card/save','edit-title','delete-post','admin/login','admin/logout','admin/pin','admin/delete') THEN
       -- A write is one compact SQL transaction. Serialize board caps, floor
       -- allocation, idempotent retries and cross-board card reclamation.
       PERFORM pg_catalog.pg_advisory_xact_lock(330032, 121);

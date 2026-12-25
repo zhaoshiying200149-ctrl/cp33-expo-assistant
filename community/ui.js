@@ -372,9 +372,9 @@ function createBoardUI({host, places, stats, refresh}) {
       if(current(root))thread(key,result.thread)
     }
   }
-  function floorHTML(p) {
+  function floorHTML(p,removable=false) {
     return '<article class="cbPost" data-floor="'+p.floor+'"><div class="cbByline">'+author(p)+
-      '<time>'+date(p.created)+' · '+p.floor+' 楼</time></div>'+
+      '<time>'+date(p.created)+' · '+p.floor+' 楼</time>'+(removable?'<button type="button" class="cbButton text" data-cb="deleteFloor" data-floor="'+p.floor+'">删除</button>':'')+'</div>'+
       '<div class="cbBody"><small># '+esc(p.tag)+'</small><p>'+esc(p.body)+'</p><div class="cbImages">'+
       p.images.map(id=>photoLink(id,'留言照片')).join('')+'</div></div></article>'
   }
@@ -383,11 +383,19 @@ function createBoardUI({host, places, stats, refresh}) {
     const cacheKey=key+':'+(place.booth?0:id)
     const query='thread?board='+encodeURIComponent(key)+'&id='+(id||0)
     return load(place.name,query,async ({topic,posts,total})=>{
+      const profile=localProfile()
+      let ownership={topic:false,floors:[]}
+      if(profile&&topic?.id){
+        try { ownership=await request('ownership',{board:key,id:topic.id,device:profile.device}) }
+        catch { ownership={topic:false,floors:[]} }
+      }
       const title=place.booth?place.name+' · 留言':topic.title
       const prefix=place.booth?'':btn('board','‹ '+esc(place.name)+(key==='all'?'':' 留言板'),'text')
       const empty='<div class="cbVacant"><span class="cbChatIcon"></span><p>这里空空如也，快来当第一个留言的人吧！</p></div>'
       const actions={board:()=>board(key),reload:()=>thread(key,id)}
-      const controls=managing&&!place.booth?'<div class="cbAdmin">'+btn('pin',topic.pinned?'取消置顶':'置顶','text')+btn('remove','删除帖子','text')+'</div>':''
+      const adminControls=managing&&topic?.id?btn('pin',topic.pinned?'取消置顶':'置顶','text')+btn('remove','删除帖子','text'):''
+      const ownControls=ownership.topic?(!place.booth?btn('editTitle','修改标题','text'):'')+(managing?'':btn('removeOwn','删除帖子','text')):''
+      const controls=adminControls||ownControls?'<div class="cbAdmin">'+adminControls+ownControls+'</div>':''
       const moderate=async action=>{
         try{
           await request('admin/'+action,{id:topic.id,board:key,pinned:!topic.pinned})
@@ -403,10 +411,36 @@ function createBoardUI({host, places, stats, refresh}) {
       actions.remove=()=>{
         if(confirm('确认删除《'+topic.title+'》及全部跟楼和留言照片？删除后无法恢复。'))return moderate('delete')
       }
+      async function deleteOwn(floor){
+        await request('delete-post',{board:key,id:topic.id,floor,device:profile.device})
+        recent.delete(cacheKey)
+        refresh()
+        if(floor===1)board(key)
+        else thread(key,id)
+      }
+      actions.removeOwn=()=>{
+        if(confirm('确认删除《'+topic.title+'》及全部跟楼和留言照片？删除后无法恢复。'))return deleteOwn(1)
+      }
+      actions.deleteFloor=button=>{
+        const floor=Number(button.dataset.floor)
+        if(confirm('确认删除自己在 '+floor+' 楼发布的留言及照片？删除后无法恢复。'))return deleteOwn(floor)
+      }
+      actions.editTitle=()=>{
+        const editorActions={back:()=>thread(key,id)}
+        const editorRoot=show('修改帖子标题','<label>帖子标题<input maxlength="60" value="'+esc(topic.title)+'"></label>'+
+          '<div class="cbBar">'+btn('back','取消','text')+btn('save','保存标题','primary')+'</div>',editorActions)
+        editorActions.save=async()=>{
+          const value=editorRoot.querySelector('input').value.trim()
+          await request('edit-title',{board:key,id:topic.id,title:value,device:profile.device})
+          recent.delete(cacheKey)
+          thread(key,id)
+        }
+      }
+      const floorMarkup=p=>floorHTML(p,ownership.floors.includes(p.floor)&&p.floor!==1)
       const root=show(title,
         '<div class="cbThreadHead">'+prefix+'<span>共 '+total+' 层</span>'+btn('reload','刷新','text')+'</div>'+controls+
         '<div class="cbFeed" tabindex="0" aria-label="留言楼层">'+
-        '<div class="cbEarlier" hidden></div><div class="cbFloors">'+(posts.length?posts.map(floorHTML).join(''):empty)+'</div></div>'+
+        '<div class="cbEarlier" hidden></div><div class="cbFloors">'+(posts.length?posts.map(floorMarkup).join(''):empty)+'</div></div>'+
         '<div class="cbComposer"><div class="cbExtras" hidden>'+tagOptions(false)+'<div class="cbPreviews"></div></div>'+
         '<div class="cbReply"><textarea aria-label="回复内容" maxlength="1000" rows="1" placeholder="'+(total?'写下你的回复…':'写下第一条留言…')+'"></textarea>'+
         '<label class="cbUpload" title="添加照片（最多 3 张）">'+ic('Plus')+'<input type="file" multiple accept="image/*" aria-label="添加照片（最多 3 张）"></label>'+
@@ -434,7 +468,7 @@ function createBoardUI({host, places, stats, refresh}) {
           if(!current(root)||!result.posts.length)return
           const previousHeight=feed.scrollHeight,offset=feed.scrollTop
           first=result.posts[0].floor
-          floors.insertAdjacentHTML('afterbegin',result.posts.map(floorHTML).join(''))
+          floors.insertAdjacentHTML('afterbegin',result.posts.map(floorMarkup).join(''))
           updateEarlier()
           feed.scrollTop=offset+feed.scrollHeight-previousHeight
         }catch{
