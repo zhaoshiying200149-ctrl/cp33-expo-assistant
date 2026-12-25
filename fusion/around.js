@@ -23,6 +23,7 @@ function createAround(){
  add('bridge','rail',-164,809,'天桥','西侧天桥','连接会场西侧与国展 P2 停车场方向，附近有地铁 2 号线出入口。','Footprints')
  add('vip','entry',1386,265,'VIP','VIP 入口','经北广场，走 1.1 馆与 2.1 馆之间的通道，含特殊着装 VIP。','Ticket')
  add('cos','entry',1421,809,'COS','东登录厅 · COS 普票入口','特殊着装普票在东南侧分流，沿 8.1 馆东侧前往东登录厅。','Ticket')
+ add('vendorCoser','entry',1421,875,'摊主COSER','摊主COSER入口 · 东登录厅','特殊装扮摊主由东登录厅入场，建议打车至14号门。摊主与游客COSER分队。','Ticket')
  add('ordinary','entry',1032,1224,'普票','7.1 馆 · 常服普票入口','经南广场前往 7.1 馆，安检验票后进入缓冲区。','Ticket')
  add('vendor','entry',822,232,'摊主','摊主 · 北登录厅 NH','位于 3 馆与 2.1 馆之间的北登录厅。','Ticket')
  add('exhibitor','entry',268,252,'展商','展商入口','位于 3 馆与 4.1 馆之间的通道。','Ticket')
@@ -318,7 +319,7 @@ function createAround(){
    if(p.symbol==='SquareParking'||mode==='park'){
      txt(0,.2,'P',13,c,850)
    }else if(p.type==='entry'){
-     ctx.rotate(({exhibitor:1,vip:3,ordinary:-3,vendor:2,invite:3,cos:4}[p.id]||0)*Math.PI/4)
+     ctx.rotate(({exhibitor:1,vip:3,ordinary:-3,vendor:2,invite:3,cos:4,vendorCoser:4}[p.id]||0)*Math.PI/4)
      path([[-5.8,0],[5,0]]);path([[.5,-4.6],[5,0],[.5,4.6]])
    }else if(p.symbol==='CarFront'){
      path([[-5.4,3],[-5.4,-.5],[-3.7,-4],[3.7,-4],[5.4,-.5],[5.4,3],[-5.4,3]])

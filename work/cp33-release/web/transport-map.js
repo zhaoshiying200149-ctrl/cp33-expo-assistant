@@ -4,6 +4,7 @@
 const TransportMap=(()=>{
   const blue='#196ad2',green='#388314',orange='#d76a00',red='#cc4057',slate='#465d73';
   const descriptions={
+    vendorCoser:'摊主COSER建议打车至14号门，遵循现场指引，由东登录厅入场；摊主与游客COSER分队。',
     vendor:'摊主从 2 号线 5、6 号口或 17 号线 15 号口前往北广场，经 2、3 号馆之间的北登录厅 NH 入场。',
     regular:'常服普票从2号线5、6号口出站，沿蓝线经南广场到7.1馆安检。',
     coser:'普票 COSER 从2号线5、6号口出站，沿蓝线经南广场，在分流点改走橙线到东登录厅。',
@@ -52,7 +53,13 @@ const TransportMap=(()=>{
       text(180-37*sx-inset,132-60*sy-inset,a===7?'7.1':a,slate,17);
       text(180-60*sx,132-37*sy,b,slate,17);
     }
-    if(key==='vendor'){
+    if(key==='vendorCoser'){
+      const purple='#9b4aae';
+      line('M305 132H243',purple);arrow(243,132,180,purple);dot(305,132,purple);
+      tag(309,84,'14号门',72,purple);tag(283,117,'东登录厅',78,purple);
+      text(309,154,'摊主COSER',purple,13);
+      text(309,177,'入口',purple,13);
+    }else if(key==='vendor'){
       const teal='#087669';
       line('M68 132V94L141 21H180V91',teal)
       line('M76 21H141',teal)
@@ -61,7 +68,7 @@ const TransportMap=(()=>{
       tag(36,111,'2号线',54,'#257640');text(36,134,'5/6口')
       tag(36,21,'17号线',64,'#995043');text(36,44,'15口')
       text(217,21,'北广场',teal,13)
-      tag(180,48,'摊主入口',78,teal)
+      tag(180,48,'常服摊主',78,teal)
       text(180,127,'北登录厅',teal,12);text(180,143,'NH',teal,12);
     }else if(entering){
       tag(36,111,'2号线',54,'#257640');

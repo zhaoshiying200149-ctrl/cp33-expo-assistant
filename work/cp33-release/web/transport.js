@@ -26,10 +26,10 @@ const Transport=(()=>{
     const canSwitch=(!M||M.known)&&!start?.booth&&entrances.some(g=>g.id===String(id));
     const use=canSwitch&&!active?'<button type="button" data-use="'+id+'">设为入场口'+ic('ArrowRight')+'</button>':
       (active?'<span>'+ic('Check')+'已选入口</span>':'');
-    const vendor=id===5;
+    const vendor=id===5||id===6,vendorCoser=id===6;
     const station=v.station||'2 号线 · 国家会展中心站 5 / 6 号口';
     return '<div class="tg-line"><strong>'+v.line+' · '+v.gate+'</strong>'+use+'</div>'+
-      '<div class="tg-station">'+ic('TrainFront')+station+'</div><p>'+v.walk+'</p>'+
+      '<div class="tg-station">'+ic(vendorCoser?'CarFront':'TrainFront')+station+'</div><p>'+v.walk+'</p>'+
       '<div class="tg-car"><div>'+ic('CarFront')+(vendor?'网约车参考':'网约车下车点')+'<b>'+v.drop+'</b></div>'+
       '<div>'+ic('SquareParking')+'自驾停车<b>'+v.lot+'</b></div><small>'+v.address+'</small></div>'+
       '<details class="tg-more"><summary>火车站、机场怎么换乘？'+ic('ChevronDown')+'</summary>'+
@@ -38,7 +38,7 @@ const Transport=(()=>{
         '<p><b>上海南站</b>　乘 15 号线至娄山关路，换乘 2 号线。</p>'+
         '<p><b>浦东国际机场</b>　从浦东 1 号 2 号航站楼乘 2 号线直达。</p>'+
         '<p>乘 2 号线往蟠祥路·国家会计学院方向，到国家会展中心站下车。该站已非终点站。</p>'+original(1,'地铁换乘原图')+'</details>'+
-      '<p class="tg-note">'+(vendor?'下车点参考北广场方向，车辆通行及停车以现场指引为准。':'车位有限，电子围栏可能限制下车点，以现场为准。')+'</p>'+
+      '<p class="tg-note">'+(vendorCoser?'摊主COSER与游客COSER通道不同，请以现场分流和工作人员指引为准。':vendor?'下车点参考北广场方向，车辆通行及停车以现场指引为准。':'车位有限，电子围栏可能限制下车点，以现场为准。')+'</p>'+
       '<div class="tg-links">'+original(vendor?5:0,'入场路线')+original(1,'地铁换乘')+original(2,'停车原图')+'</div>'
   }
   function depart(key){
@@ -93,12 +93,12 @@ const Transport=(()=>{
     function update(focus){
       const kind=outgoing?key:Journey.visitors[id].key;
       root.dataset.kind=kind;
-      header.dataset.poster=outgoing?'3':id===5?'5':'0';
+    header.dataset.poster=outgoing?'3':id>=5?'5':'0';
       find('.tg-tabs').innerHTML=selector('phase','entry',ic('Ticket')+'入场路线',!outgoing)+selector('phase','exit',ic('DoorOpen')+'离场交通',outgoing);
       const picks=find('.tg-picks');
       picks.setAttribute('aria-label',outgoing?'离场方式':'票种与入场口');
       picks.innerHTML=outgoing?modes.map(([k,label,icon])=>selector('ride',k,ic(icon)+label,k===key)).join(''):
-        [0,2,1,5].map(i=>selector('visitor',i,'<span>'+(i===1?'VIP<br>含 COSER':Journey.groups[i].join('<br>'))+'</span>',i===id)).join('');
+        [0,2,1,5,6].map(i=>selector('visitor',i,'<span>'+(i===1?'VIP<br>含 COSER':Journey.groups[i].join('<br>'))+'</span>',i===id)).join('');
       find('.tg-map').innerHTML=TransportMap.render(kind);
       find('.tg-content').innerHTML=outgoing?depart(key):arrive(id);
       $('dlg').scrollTop=0;

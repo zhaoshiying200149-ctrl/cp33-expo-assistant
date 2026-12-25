@@ -1,0 +1,43 @@
+'use strict'
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const load=(file,name)=>new Function(fs.readFileSync(file,'utf8')+';return '+name)()
+const Journey=load('work/cp33-release/web/journey.js','Journey')
+const TransportMap=load('work/cp33-release/web/transport-map.js','TransportMap')
+
+test('常服摊主保留原编号，摊主COSER使用独立编号和东登录厅',()=>{
+  assert.equal(Journey.tickets[5],'常服摊主')
+  assert.equal(Journey.tickets[6],'摊主COSER')
+  assert.equal(Journey.gateId('5'),'5')
+  assert.equal(Journey.gateId('6'),'6')
+  assert.equal(Journey.gateId('3'),'unset')
+  assert.equal(Journey.gateId('4'),'unset')
+  assert.equal(Journey.visitors[5].gate,'北登录厅 NH')
+  assert.equal(Journey.visitors[6].gate,'东登录厅')
+  assert.equal(Journey.visitors[6].drop,'14 号门')
+  const plan=Journey.plan({ticket:'6'},{id:'6'},null)
+  assert.equal(plan.ticket,'摊主COSER')
+  assert.equal(plan.side,'东登录厅')
+})
+
+test('入场指南分别绘制北厅常服摊主与东厅摊主COSER',()=>{
+  const regular=TransportMap.render('vendor')
+  assert.match(regular,/北登录厅/)
+  assert.match(regular,/常服摊主/)
+  const coser=TransportMap.render('vendorCoser')
+  assert.match(coser,/东登录厅/)
+  assert.match(coser,/14号门/)
+  assert.match(coser,/摊主COSER/)
+  assert.doesNotMatch(coser,/北登录厅 NH/)
+})
+
+test('主地图和周边地图同时包含两类 COSER 入口',()=>{
+  const map=fs.readFileSync('CP33-Map.html','utf8')
+  assert.match(map,/普票COSER/)
+  assert.match(map,/摊主COSER入口/)
+  const around=fs.readFileSync('fusion/around.js','utf8')
+  assert.match(around,/vendorCoser/)
+  const itinerary=fs.readFileSync('work/cp33-release/web/itinerary.js','utf8')
+  assert.match(itinerary,/gate==='6'\?map\.gates\[2\]/)
+})

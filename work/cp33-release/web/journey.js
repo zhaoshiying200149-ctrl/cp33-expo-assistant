@@ -13,12 +13,17 @@ const Journey=(()=>{
     drop:'涞港路',lot:'进博会 P8 地面停车场',address:'闵行区华翔路与舟虹路交叉口南 120 米'}
  ];
  // 3 and 4 were retired in older backups. Never reinterpret them as the NH entrance.
- tickets[5]='摊主';groups[5]=['摊主'];captions[5]='摊主 北厅';direction[5]='北登录厅 NH';
+ tickets[5]='常服摊主';groups[5]=['常服摊主'];captions[5]='常服摊主 北厅';direction[5]='北登录厅 NH';
  visitors[5]={key:'vendor',line:'摊主',gate:'北登录厅 NH',
    station:'2 号线 5 / 6 号口 · 17 号线 15 号口',
    walk:'从国家会展中心站出站，沿外围通道到北广场，在 2、3 号馆之间的北登录厅入场。请认准「摊主入口」。',
    drop:visitors[1].drop,lot:visitors[1].lot,address:visitors[1].address};
- const ok=id=>/^[0125]$/.test(String(id));
+ tickets[6]='摊主COSER';groups[6]=['摊主COSER'];captions[6]='摊主COSER 东厅';direction[6]='东登录厅';
+ visitors[6]={key:'vendorCoser',line:'摊主COSER',gate:'东登录厅',
+   station:'建议打车至 14 号门，遵循现场指引',
+   walk:'特殊装扮摊主由东登录厅入场。摊主COSER通道与游客COSER通道为两条不同队伍，摊主队伍将早于游客队伍提前入场。',
+   drop:'14 号门',lot:'以现场指引为准',address:'高峰期若人流较多，将开启摊主辅助通道，请遵循现场指引。'};
+ const ok=id=>/^[01256]$/.test(String(id));
  // The old 3 and 4 coordinates no longer apply. Preserve a custom origin and
  // visit history, and leave profiles without an identifiable ticket unselected.
  function gateId(id){
@@ -48,7 +53,7 @@ const Journey=(()=>{
  function notes(p){
    const v=p.native&&visitors[p.ti];
    return [
-     ...(v?[p.ti===5?'摊主 → 北登录厅 NH · '+v.station:p.ticket+' → '+p.side+' · 地铁 2 号线国家会展中心站 5 / 6 号口',v.walk]:[]),
+     ...(v?[p.ti>=5?p.ticket+' → '+p.side+' · '+v.station:p.ticket+' → '+p.side+' · 地铁 2 号线国家会展中心站 5 / 6 号口',v.walk]:[]),
      '西出口（4、5 号馆间）约 15:00 关闭。西南、北、东出口约 15:00 启用，以现场为准。',
      '地铁 2 号线走西或西南。接驳车在国展 P2（15:00–19:00）、北广场（16:00–19:00）。'
    ]
